@@ -1,0 +1,115 @@
+# MickeyDuck hardware architecture
+
+Project priority (2026-12-01): follow the [walking demo roadmap](ROADMAP.md) toward the first A-to-B milestone, with CAD/URDF targeted for Dec 3 and Isaac Sim/default-policy evaluation targeted for Dec 5. Hardware bring-up and calibration support rollout after simulation validation.
+
+Recorded: 2026-11-28. Source: the three hardware diagrams supplied by the project owner in chat, plus the owner's current delivery status.
+
+Datasheet follow-up (2026-11-29): see [hardware adaptation review](research/DATASHEET_ADAPTATION.md). USB jumper B is confirmed by Waveshare documentation. The owner proposes reusing the Mickey17 camera; its wrist-camera pipeline requests OpenCV capture at 640×480 / 30 fps, but the exact camera model and Pi 5 compatibility remain unverified. Review the per-board 5 A power constraint and BNO055 address selection before assembly.
+
+This is the project hardware baseline for the Raspberry Pi 5 port. It records the intended configuration, not a completed electrical or motion validation. Use this architecture when planning software and assembly rather than assuming the upstream replica's mainboard, HAT, or bus IMU arrangement.
+
+## Current status and physical arrangement
+
+- The Raspberry Pi 5 has arrived. Its OS, networking, and SSH setup are reported complete; this session has not connected to it yet.
+- The owner reports that all accessories have been purchased and 3D printing is scheduled. Other hardware has not arrived yet.
+- The diagrams predate that status update. Their dashed outlines and “in cart / to buy” legends are historical annotations, not the current procurement checklist. Exact delivered models and optional items still need inventory confirmation.
+- The illustrated initial setup is a **tethered bench configuration**: the Pi, its PSU, three Waveshare boards, and their batteries sit on an external bench rack. The robot carries its servos, torso IMU, head camera, and beak ToF sensor. Cables connect the rack to the robot.
+- An untethered onboard installation, its mounting, mass distribution, and Pi power source are not defined by these diagrams.
+
+## Compute and peripherals
+
+| Component | Intended connection / role |
+|---|---|
+| Raspberry Pi 5 | Main computer for the planned ROS 2, estimation, task planning, and policy runtime integration |
+| USB-C PSU | 5.1 V, 5 A; powers the Pi only |
+| microSD | OS, software, and policy storage |
+| Waveshare A / board 1 | Pi USB-A connection to board USB-C; right-leg servo chain |
+| Waveshare B / board 2 | Pi USB-A connection to board USB-C; left-leg servo chain |
+| Waveshare C / board 3 | Pi USB-A connection to board USB-C; head and neck servo chain |
+| USB camera | Fourth Pi USB-A connection; UVC intended, exact model and compatibility unverified; mounted in head |
+| BNO055 IMU | Shared GPIO I²C bus; mounted in torso |
+| ToF sensor, labeled “L8CX” | Shared GPIO I²C bus; mounted on beak; full module designation to confirm |
+| Wireless gamepad | Bluetooth intended; pairing and runtime mapping unverified |
+| Active cooler | Optional in diagram; Pi fan header |
+
+USB-A #1–#4 in the diagram are logical assignments, not verified physical port numbering. All four USB-A connections are allocated: three servo boards and one camera. Map servo boards to persistent device identities during bring-up rather than relying on USB enumeration order.
+
+The labels **A/B/C identify the three board instances**. They do not establish distinct Waveshare product models. Each board is drawn with its jumper on **B**; the actual model, jumper function, and compatibility must be checked against the delivered boards before connection.
+
+## Servo groups and IDs
+
+The design contains **15 Feetech HD-1910 servos**, divided into three independent groups of five.
+
+| Group | Board label | Region | Intended servo IDs | Supply |
+|---|---|---|---|---|
+| Chain 1 | Waveshare A / 1 | Right leg | 10, 11, 12, 13, 14 | LiPo A / 1 |
+| Chain 2 | Waveshare B / 2 | Left leg | 20, 21, 22, 23, 24 | LiPo B / 2 |
+| Chain 3 | Waveshare C / 3 | Neck, head, mouth | 30, 31, 32, 33, 34 | LiPo C / 3 |
+
+- IDs 10 and 20: hip yaw, inside the trunk.
+- IDs 30–31: neck.
+- IDs 32–33: head.
+- ID 34: mouth.
+- The remaining leg joint names, axes, sign conventions, zero offsets, and policy index mapping are not specified by the drawings and must be recorded during integration.
+- Each board connects through a DIY adapter to its group's D / V / G servo bus. The diagram uses blue for data, red for servo supply, and gray for ground. Adapter pinout and connector orientation are not yet verified.
+
+The proposal's control diagram specifies **14 joint observations and 14 joint targets**, while this hardware has 15 actuators including the mouth. The runtime must explicitly define which actuators belong to the locomotion policy and how the remaining actuator is controlled. Do not infer policy order directly from numeric servo IDs.
+
+## Power topology
+
+| Power source | Diagram specification | Intended destination |
+|---|---|---|
+| USB-C PSU | 5.1 V, 5 A | Pi only |
+| LiPo A | 2S, XT60, 2200 mAh | Waveshare A DC+ / DC− and right-leg group |
+| LiPo B | 2S, XT60, 2200 mAh | Waveshare B DC+ / DC− and left-leg group |
+| LiPo C | 2S, XT60, 2200 mAh | Waveshare C DC+ / DC− and head/neck group |
+
+Each battery feeds its own board only. The drawings do not join battery positive terminals or show a series/parallel battery arrangement. Red battery leads go to DC+; black battery leads go to DC−. Gray is the drawing's color for negative/ground wiring.
+
+USB connections to the Pi also exist, so separate battery packs should not be interpreted as proof of galvanically isolated circuits. Actual USB/servo power interaction, voltage compatibility, current capacity, and power-off behavior remain bring-up checks; they are not established by the diagrams.
+
+## Shared GPIO I²C wiring
+
+Physical header pin numbers, as shown in the supplied diagram:
+
+| Pi 5 physical pin | Signal | BNO055 connection | ToF connection |
+|---|---|---|---|
+| 1 | 3V3 | VIN | VIN |
+| 3 | SDA | SDA | SDA |
+| 5 | SCL | SCL | SCL |
+| 6 | GND | GND | GND |
+
+Both sensors share these four nets in parallel, using shared breadboard rows or Y-splits. Their appearance in sequence on the drawing does not mean series wiring.
+
+| Sensor | Intended I²C address in diagram |
+|---|---|
+| BNO055 | `0x28` |
+| ToF “L8CX” | `0x29` |
+
+These are diagram values, not scanned device results. Confirm the exact breakout boards, their supply and logic requirements, address conventions, and detected addresses before accepting the wiring as tested. The IMU is a GPIO I²C device in this design, not an additional servo-bus device.
+
+## Consequences for the software port
+
+1. Support three serial servo buses with an explicit bus-to-ID mapping and a consistent timestamped robot state.
+2. Verify the proposal's 50 Hz control target across all three buses, including read/write latency and handling of a missing group.
+3. Add the BNO055 I²C acquisition path and define how its frame and output format feed the policy and estimator.
+4. Add the ToF I²C path and verify camera capture on the chosen USB camera. Define the ToF's task role separately; the proposal's ball EKF is based on camera observations.
+5. Record camera-to-head and IMU-to-body transforms. Account for neck/head joint motion when projecting the ball into the body frame.
+6. Resolve the 14-policy-joint / 15-servo mapping, including mouth control, before enabling whole-body commands.
+7. Validate the tethered configuration first. Any later onboard mounting or power redesign needs its own mechanical, electrical, and control validation.
+
+## Original reference diagrams
+
+These copies preserve the owner's supplied diagrams without alteration. Procurement legends are superseded by the current status above.
+
+### Power and servo buses
+
+![Pi power, three servo boards, and separate battery packs](assets/hardware/power-and-servo-buses.png)
+
+### Pi 5 peripherals and sensor wiring
+
+![Pi USB allocation and shared I²C sensor wiring](assets/hardware/pi5-peripherals.png)
+
+### Physical arrangement and servo IDs
+
+![Robot servo IDs, sensor locations, and external bench rack](assets/hardware/physical-layout-and-servo-ids.png)
