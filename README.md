@@ -9,13 +9,9 @@ Shared checklists, walking-demo roadmap, printable parts and hardware references
 - [Datasheets](datasheets/)
 - [Replica BOM and purchase links](references/REPLICA_BOM.md)
 
-## Sync edits
+## Update the checklist
 
-Edit **CHECKLIST.md in this folder**, save, then double-click **sync.command** in Finder. Or run `./sync.command` from this directory. It commits changes in this repository, pulls GitHub updates with rebase, and pushes your changes. GitHub authentication is required on each computer used to sync.
-
-Run `git pull --ff-only` before editing to pick up teammates' updates. If sync reports a conflict, your local commit is retained; resolve the conflicting changes before retrying. File deletions in this folder are included in sync.
-
-The checklist and notes here are the shared copies. Editing the separate Hardware or Obsidian copies does not automatically update this repository.
+Edit [CHECKLIST.md](CHECKLIST.md) here or on GitHub. For local edits, use Git to commit and push changes to this repository.
 
 ## Printable parts and attribution
 
