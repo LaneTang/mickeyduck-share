@@ -1,7 +1,5 @@
 # Pretrained MicroDuck policy inputs and Feetech adaptation
 
-Planning alignment (2026-12-01): the [walking demo roadmap](../ROADMAP.md) places the default-policy check on Dec 5, followed by fine-tuning, Kevin's simulation rollout, harness integration, whole-system simulation, and hardware rollout. This audit supplies the existing artifact/interface evidence; closed-loop results determine the required fine-tuning work.
-
 Checked 2026-11-29. This is a source and desktop inference audit; no Pi, servo, or closed-loop simulation was operated.
 
 ## Check 1: Pretrained policy inputs

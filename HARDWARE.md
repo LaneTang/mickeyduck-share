@@ -1,7 +1,5 @@
 # MickeyDuck hardware architecture
 
-Project priority (2026-12-01): follow the [walking demo roadmap](ROADMAP.md) toward the first A-to-B milestone, with CAD/URDF targeted for Dec 3 and Isaac Sim/default-policy evaluation targeted for Dec 5. Hardware bring-up and calibration support rollout after simulation validation.
-
 Recorded: 2026-11-28. Source: the three hardware diagrams supplied by the project owner in chat, plus the owner's current delivery status.
 
 Datasheet follow-up (2026-11-29): see [hardware adaptation review](research/DATASHEET_ADAPTATION.md). USB jumper B is confirmed by Waveshare documentation. The owner proposes reusing the Mickey17 camera; its wrist-camera pipeline requests OpenCV capture at 640×480 / 30 fps, but the exact camera model and Pi 5 compatibility remain unverified. Review the per-board 5 A power constraint and BNO055 address selection before assembly.

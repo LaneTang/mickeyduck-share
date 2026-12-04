@@ -1,7 +1,5 @@
 # Datasheet-based hardware adaptation
 
-Planning alignment (2026-12-01): use the [walking demo roadmap](../ROADMAP.md) for milestone order and ownership. The implementation order below describes hardware adaptation dependencies; it can proceed alongside CAD/URDF and simulation preparation. Actual-robot walking follows simulation validation and hardware calibration.
-
 Checked 2026-11-29 against the four files in the School Drive datasheets folder, manufacturer documentation, the pretrained-policy audit, and the Mickey17 repository. No hardware was connected or configured.
 
 ## Decision
