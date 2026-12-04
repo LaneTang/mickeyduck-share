@@ -4,40 +4,40 @@
 
 | ID | Name | clicked to print | have on hand | supports removed, ready to assemble |
 | --- | --- | --- | --- | --- |
-| 01 | Power/battery support — 1 × PLA | [ √ ] | [ x ] | [ x ] |
-| 02 | Neck links — 2 × PLA | [ √ ] | [ x ] | [ x ] |
-| 03 | Eye insert — 1 × PLA | [ √ ] | [ x ] | [ x ] |
-| 04 | Soft upper mouth — 1 × TPU | [ √ ] | [ x ] | [ x ] |
-| 05 | Roller-foot brackets (updated Nov 19) — 2 × PLA (optional) | [ √ ] | [ x ] | [ x ] |
-| 06 | Motor support — 1 × PLA | [ √] | [ x ] | [ x ] |
-| 07 | Right torso shell — 1 × PLA | [ √ ] | [ x ] | [ x ] |
-| 08 | Neck pitch bracket — 1 × PLA | [ √ ] | [ √ ] | [ x ] |
-| 09 | Bottom head shell — 1 × PLA | [ √ ] | [ √ ] | [ x ] |
-| 10 | Soft jaw — 1 × TPU | [ √ ] | [ √ ] | [ x ] |
-| 11 | Left foot — 1 × PLA | [ √ ] | [ √ ] | [ x ] |
-| 12 | Right foot — 1 × PLA | [ √ ] | [ x ] | [ x ] |
-| 13 | Hip brackets — 2 × PLA | [ √ ] | [ √ ] | [ x ] |
-| 14 | Banana PCB latch — 1 × PLA | [ √ ] | [ x ] | [ x ] |
-| 15 | Rigid jaw — 1 × PLA | [ √ ] | [ x ] | [ x ] |
-| 16 | Left sole — 1 × PLA | [ √  ] | [ x ] | [ x ] |
-| 17 | Head yaw/roll linkage — 1 × PLA | [ √ ] | [ √ ] | [ x ] |
-| 18 | Face/camera plate — 1 × PLA | [ √ ] | [ √ ] | [ x ] |
-| 19 | Upper-leg reinforcement plates — 2 × PLA | [ √ ] | [ √ ] | [ x ] |
-| 20 | Lower legs — 2 × PLA | [ √ ] | [ √ ] | [ x ] |
-| 21 | Hip yaw-to-roll links — 2 × PLA | [ √ ] | [ √ ] | [ x ] |
-| 22 | Right sole — 1 × PLA | [ √ ] | [ √ ] | [ x ] |
-| 23 | Left ankle — 1 × PLA | [ √ ] | [ √ ] | [ x ] |
-| 24 | Combined tires — 4 × TPU (optional) | [ √ ] | [ √ ] | [ x ] |
-| 25 | Right upper leg — 1 × PLA | [ √ ] | [ √ ] | [ x ] |
-| 26 | Top head shell — 1 × PLA | [ √ ] | [ √ ] | [ x ] |
-| 27 | Right ankle (updated Nov 2) — 1 × PLA | [ √ ] | [ √ ] | [ x ] |
-| 28 | Torso base — 1 × PLA | [ √ ] | [ √ ] | [ x ] |
-| 29 | Bearing support/roll parts (not bearings) — 2 × PLA | [ √ ] | [ √ ] | [ x ] |
-| 30 | Left upper leg — 1 × PLA | [ √ ] | [ √ ] | [ x ] |
-| 31 | Left torso shell — 1 × PLA | [ √ ] | [ √ ] | [ x ] |
-| 32 | Experimental plain bearing 16×22×4 — 11 × PLA | [ x ] | [ x ] | [ x ] |
-| 33 | Experimental plain bearing 10×15×3 — 3 × PLA | [ x ] | [ x ] | [ x ] |
-| 34 | Experimental plain bearing 6×12×3 — 4 × PLA (optional) | [ x ] | [ x ] | [ x ] |
+| 01 | Power/battery support — 1 × PLA | [ x ] | [ ] | [ ] |
+| 02 | Neck links — 2 × PLA | [ x ] | [ ] | [ ] |
+| 03 | Eye insert — 1 × PLA | [ x ] | [ ] | [ ] |
+| 04 | Soft upper mouth — 1 × TPU | [ x ] | [ ] | [ ] |
+| 05 | Roller-foot brackets (updated Nov 19) — 2 × PLA (optional) | [ x ] | [ ] | [ ] |
+| 06 | Motor support — 1 × PLA | [ x ] | [ ] | [ ] |
+| 07 | Right torso shell — 1 × PLA | [ x ] | [ ] | [ ] |
+| 08 | Neck pitch bracket — 1 × PLA | [ x ] | [ x ] | [ ] |
+| 09 | Bottom head shell — 1 × PLA | [ x ] | [ x ] | [ ] |
+| 10 | Soft jaw — 1 × TPU | [ x ] | [ x ] | [ ] |
+| 11 | Left foot — 1 × PLA | [ x ] | [ x ] | [ ] |
+| 12 | Right foot — 1 × PLA | [ x ] | [ ] | [ ] |
+| 13 | Hip brackets — 2 × PLA | [ x ] | [ x ] | [ ] |
+| 14 | Banana PCB latch — 1 × PLA | [ x ] | [ ] | [ ] |
+| 15 | Rigid jaw — 1 × PLA | [ x ] | [ ] | [ ] |
+| 16 | Left sole — 1 × PLA | [ x ] | [ ] | [ ] |
+| 17 | Head yaw/roll linkage — 1 × PLA | [ x ] | [ x ] | [ ] |
+| 18 | Face/camera plate — 1 × PLA | [ x ] | [ x ] | [ ] |
+| 19 | Upper-leg reinforcement plates — 2 × PLA | [ x ] | [ x ] | [ ] |
+| 20 | Lower legs — 2 × PLA | [ x ] | [ x ] | [ ] |
+| 21 | Hip yaw-to-roll links — 2 × PLA | [ x ] | [ x ] | [ ] |
+| 22 | Right sole — 1 × PLA | [ x ] | [ x ] | [ ] |
+| 23 | Left ankle — 1 × PLA | [ x ] | [ x ] | [ ] |
+| 24 | Combined tires — 4 × TPU (optional) | [ x ] | [ x ] | [ ] |
+| 25 | Right upper leg — 1 × PLA | [ x ] | [ x ] | [ ] |
+| 26 | Top head shell — 1 × PLA | [ x ] | [ x ] | [ ] |
+| 27 | Right ankle (updated Nov 2) — 1 × PLA | [ x ] | [ x ] | [ ] |
+| 28 | Torso base — 1 × PLA | [ x ] | [ x ] | [ ] |
+| 29 | Bearing support/roll parts (not bearings) — 2 × PLA | [ x ] | [ x ] | [ ] |
+| 30 | Left upper leg — 1 × PLA | [ x ] | [ x ] | [ ] |
+| 31 | Left torso shell — 1 × PLA | [ x ] | [ x ] | [ ] |
+| 32 | Experimental plain bearing 16×22×4 — 11 × PLA | [ ] | [ ] | [ ] |
+| 33 | Experimental plain bearing 10×15×3 — 3 × PLA | [ ] | [ ] | [ ] |
+| 34 | Experimental plain bearing 6×12×3 — 4 × PLA (optional) | [ ] | [ ] | [ ] |
 
 ## bought hardware checklist
 
