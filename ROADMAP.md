@@ -21,9 +21,10 @@
     2. assemble( doing )
     3. reprint if needed
         ~~1. the head( where put the ToF and Cam ) need to re-cad~~
-        2. solder the ToF with it's pins
+        2. solder the ToF with it's pins ( Makerspace's soldering iron sucks, **pending now**)
         ~~3. get ready for the bearing stl file to print tmr.~~
-        ~~4. get ready for repint stuff~~
+        ~~4. print bearing~~
+        ~~5. get ready for repint stuff~~
         5. sand polish by sand to the pieces
 3. bring-up
 4. calibration ( in charge of Laien )

@@ -4,13 +4,13 @@
 
 | ID | Name | clicked to print | have on hand | supports removed, ready to assemble |
 | --- | --- | --- | --- | --- |
-| 01 | Power/battery support — 1 × PLA | [ x ] | [ ] | [ ] |
-| 02 | Neck links — 2 × PLA | [ x ] | [ ] | [ ] |
-| 03 | Eye insert — 1 × PLA | [ x ] | [ ] | [ ] |
-| 04 | Soft upper mouth — 1 × TPU | [ x ] | [ ] | [ ] |
-| 05 | Roller-foot brackets (updated Nov 19) — 2 × PLA (optional) | [ x ] | [ ] | [ ] |
-| 06 | Motor support — 1 × PLA | [ x ] | [ ] | [ ] |
-| 07 | Right torso shell — 1 × PLA | [ x ] | [ ] | [ ] |
+| 01 | Power/battery support — 1 × PLA | [ x ] | [ x ] | [ ] |
+| 02 | Neck links — 2 × PLA | [ x ] | [ x ] | [ ] |
+| 03 | Eye insert — 1 × PLA | [ x ] | [ x ] | [ ] |
+| 04 | Soft upper mouth — 1 × TPU | [ x ] | [ x ] | [ ] |
+| 05 | Roller-foot brackets (updated Nov 19) — 2 × PLA (optional) | [ x ] | [ x ] | [ ] |
+| 06 | Motor support — 1 × PLA | [ x ] | [ x ] | [ ] |
+| 07 | Right torso shell — 1 × PLA | [ x ] | [ x ] | [ ] |
 | 08 | Neck pitch bracket — 1 × PLA | [ x ] | [ x ] | [ ] |
 | 09 | Bottom head shell — 1 × PLA | [ x ] | [ x ] | [ ] |
 | 10 | Soft jaw — 1 × TPU | [ x ] | [ x ] | [ ] |
@@ -18,8 +18,8 @@
 | 12 | Right foot — 1 × PLA | [ x ] | [ ] | [ ] |
 | 13 | Hip brackets — 2 × PLA | [ x ] | [ x ] | [ ] |
 | 14 | Banana PCB latch — 1 × PLA | [ x ] | [ ] | [ ] |
-| 15 | Rigid jaw — 1 × PLA | [ x ] | [ ] | [ ] |
-| 16 | Left sole — 1 × PLA | [ x ] | [ ] | [ ] |
+| 15 | Rigid jaw — 1 × PLA | [ x ] | [ x ] | [ ] |
+| 16 | Left sole — 1 × PLA | [ x ] | [ x ] | [ ] |
 | 17 | Head yaw/roll linkage — 1 × PLA | [ x ] | [ x ] | [ ] |
 | 18 | Face/camera plate — 1 × PLA | [ x ] | [ x ] | [ ] |
 | 19 | Upper-leg reinforcement plates — 2 × PLA | [ x ] | [ x ] | [ ] |
