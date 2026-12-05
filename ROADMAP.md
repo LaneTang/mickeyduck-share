@@ -3,6 +3,7 @@
 1st presentable demo / milestone : let the duck walk from A to B
 
 ### Todo(software)
+
 1. ⁠CAD the housing (Dec 3rd)
 2. ⁠make the urdf (just claude, Dec 3rd)
 3. ⁠setup simulation env on issac sim (Dec 5th)
@@ -13,8 +14,17 @@
 8. rollout on the whole sys simulation ()
 
 ### Todo(hardware)
-1. print everything out (done Dec 3rd)
-2. ⁠assemble ()
+
+~~1. print everything out (Dec 3rd)~~
+2. ⁠assemble ( Dec 5th, doing)
+    1. trim the printed
+    2. assemble( doing )
+    3. reprint if needed
+        ~~1. the head( where put the ToF and Cam ) need to re-cad~~
+        2. solder the ToF with it's pins
+        ~~3. get ready for the bearing stl file to print tmr.~~
+        ~~4. get ready for repint stuff~~
+        5. sand polish by sand to the pieces
 3. bring-up
 4. calibration ( in charge of Laien )
 5. (after rollout on simulation)rollout on actual robot
@@ -23,4 +33,3 @@
 
 1. what behaviors(policy primitives) we want, make a checklist
 2. the function: call what? -> walk(time?, speed?, distance?)
-
