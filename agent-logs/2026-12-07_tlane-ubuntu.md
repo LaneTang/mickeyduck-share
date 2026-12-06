@@ -187,3 +187,13 @@ uv run train Mjlab-Velocity-Flat-MickeyDuck-HD1910 --env.scene.num-envs 64 --age
   (~10 % slower). **Stop the viewer before any real training run.**
 - Output: `microduck_rl/logs/rsl_rl/mickeyduck_hd1910_velocity/2026-12-07_07-20-44_velocity/`.
 - Raw: [raw/2026-12-06_1821_smoke-mickeyduck-hd1910-flat.log](raw/2026-12-06_1821_smoke-mickeyduck-hd1910-flat.log)
+
+## 18:33 EST: Pollen's velstand policy played on OUR duck (viewer for the user)
+
+- Stopped the 17:07 viewer (Pollen's duck). Started (background, 4 envs):
+  `HF_ENDPOINT=https://huggingface.co uv run play Mjlab-Velocity-Flat-MickeyDuck-HD1910 --checkpoint-file <hf cache>/.../velstand/8l6w5drh_3998/model_3998.pt --num-envs 4 --viewer viser`
+- Loads with no error: same network (512/256/128), actor 65 in / 15 out. HD-1910 motor model +
+  bearing friction active. Model `model/mickeyduck` @ `c164197` (1.29 kg onboard).
+- This is a zero-shot test: the policy was trained on Pollen's 0.82 kg XL330 duck, flat task here.
+  User is watching at http://localhost:8080. Result: pending user's view.
+- Stop this viewer before any training run (it ~3x slows training, 16:52 vs 18:2x numbers).
