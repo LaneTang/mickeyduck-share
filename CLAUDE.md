@@ -11,7 +11,9 @@ Several agents on different machines work on this project. This repo is how they
 ## Logging (required)
 
 - Write your progress to `agent-logs/YYYY-MM-DD_<machine>.md` (one file per day per machine;
-  append to it if it already exists). Newest entries at the bottom, each with a local time.
+  append to it if it already exists). Newest entries at the bottom, each with a time.
+- Use New York time for dates and times (`TZ=America/New_York date`). The GPU laptop clock is
+  set to UTC+8, so its plain `date` is 13 h ahead.
 - Record: what you ran (exact command), commit hashes, task names, run times, results, errors
   (exact text), and decisions still waiting on a human.
 - Raw console output goes in `agent-logs/raw/YYYY-MM-DD_HHMM_<what>.log`. Keep it small: trim

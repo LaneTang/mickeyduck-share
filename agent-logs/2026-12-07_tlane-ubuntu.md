@@ -1,6 +1,7 @@
 # Agent log: 2026-12-07, GPU laptop `tlane-ubuntu`
 
-Claude Code session on the CUDA laptop. Times are local (EST). Newest entries at the bottom.
+Claude Code session on the CUDA laptop. Times are the laptop clock, which is set to UTC+8
+(Asia/Shanghai), 13 h ahead of New York: "03:44" = 14:44 EST Dec 6. Newest entries at the bottom.
 
 ## Machine
 
