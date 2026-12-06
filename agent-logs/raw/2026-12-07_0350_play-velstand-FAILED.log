@@ -1,0 +1,346 @@
+/home/tlane/Projects/MickeyDuck/microduck_rl/.venv/lib/python3.12/site-packages/mjlab/entity/entity.py:149: UserWarning: Actuator config matched 15 joint(s) but the same expressions also match 7 site(s): imu, left_foot, head_camera, tof, mouth_tip, imu_head, right_foot. Add a separate config with transmission_type=TransmissionType.SITE if those should be actuated too.
+  self._add_actuators()
+/home/tlane/Projects/MickeyDuck/microduck_rl/.venv/lib/python3.12/site-packages/mujoco_warp/_src/io.py:87: UserWarning: 
+        CUDA version < 12.4 detected
+        - graph capture may be unreliable for < 12.3
+        - conditional graph nodes are not available for < 12.4
+          Model.opt.graph_conditional should be set to False
+        
+  warp_util.check_toolkit_driver()
+[mdp] Patches 1-2 active: NaN-safe reward/advantage
+[mdp] Patch 4 active: ONNX export filters passive_* joints
+[mdp] Patch 5 active: MICRODUCK_WARM_START=1 restarts curricula after checkpoint load
+[mdp] Patch 6 active: legacy 61->14 checkpoints are extended to the mouth layout on load
+[INFO]: Loading checkpoint: model_3998.pt
+Terrain generation took 0.1253 seconds.
+[rough terrain] spec_fn: softened 2277 terrain geoms (solref=0.04)
+Warp 1.12.0 initialized:
+   CUDA Toolkit 12.9, Driver 12.2
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3070 Laptop GPU" (8 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /home/tlane/.cache/warp/1.12.0
+Warp DeprecationWarning: The symbol `warp.context.runtime` will soon be removed from the public API. It can still be accessed from `warp._src.context.runtime` but might be changed or removed without notice.
+[WARNING] CUDA Graphs disabled: driver 12.2 < 12.4
+[BamActuator] model='m6' joints=15 kt=0.3533 R=2.5238 vin=range=(6.5, 8.2) drop_gain_range=(0.0, 0.2) force_limit=±1.15Nm friction_base=0.0098 friction_viscous=0.0051 envs=4 device=cuda:0
+[FrictionDRBamActuator] per-joint servo models: xl330 x10 (left_hip_yaw, left_hip_roll, left_ankle, head_pitch, head_yaw, head_roll, mouth, right_hip_yaw, right_hip_roll, right_ankle), xl330m288t-MG x5 (left_hip_pitch, left_knee, neck_pitch, right_hip_pitch, right_knee)
+[BacklashEncoderBamActuator] encoder-through-backlash feedback on 15/15 joints
+Module mujoco_warp._src.render_util 94fd13e load on device 'cuda:0' took 0.30 ms  (cached)
+Module mujoco_warp._src.bvh 08f985a load on device 'cuda:0' took 0.30 ms  (cached)
+
++---------------------------------+
+|         Base Environment        |
++------------------------+--------+
+| Property               | Value  |
++------------------------+--------+
+| Number of environments | 4      |
+| Environment device     | cuda:0 |
+| Environment seed       | None   |
+| Physics step-size      | 0.005  |
+| Environment step-size  | 0.02   |
++------------------------+--------+
+
+[INFO] <EventManager> contains 3 active terms.
++-------------------------------------+
+| Active Event Terms in Mode: 'reset' |
++-------+-----------------------------+
+| Index | Name                        |
++-------+-----------------------------+
+|   0   | reset_base                  |
+|   1   | reset_robot_joints          |
+|   2   | reset_action_history        |
+|   3   | randomize_com               |
+|   4   | randomize_head_com          |
+|   5   | randomize_joint_friction    |
+|   6   | randomize_armature          |
+|   7   | random_prone_init           |
++-------+-----------------------------+
++-----------------------------------------------+
+|     Active Event Terms in Mode: 'interval'    |
++-------+-------------+-------------------------+
+| Index | Name        | Interval time range (s) |
++-------+-------------+-------------------------+
+|   0   | push_robot  |        (0.5, 1.0)       |
+|   1   | topple_push |        (1.0, 2.0)       |
++-------+-------------+-------------------------+
++---------------------------------------+
+| Active Event Terms in Mode: 'startup' |
++-------+-------------------------------+
+| Index | Name                          |
++-------+-------------------------------+
+|   0   | foot_friction                 |
+|   1   | encoder_bias                  |
+|   2   | base_com                      |
+|   3   | expand_bam_friction_fields    |
+|   4   | randomize_mass_inertia        |
++-------+-------------------------------+
++-----------------------------+
+| Domain Randomization Fields |
++-------+---------------------+
+| Index | Field Name          |
++-------+---------------------+
+|   0   | geom_friction       |
+|   1   | body_ipos           |
+|   2   | body_subtreemass    |
+|   3   | dof_invweight0      |
+|   4   | body_invweight0     |
+|   5   | tendon_length0      |
+|   6   | tendon_invweight0   |
+|   7   | dof_frictionloss    |
+|   8   | dof_damping         |
+|   9   | body_mass           |
+|   10  | body_inertia        |
+|   11  | body_iquat          |
+|   12  | dof_armature        |
++-------+---------------------+
+
+Module repeat_array_kernel_39317a34 b712927 load on device 'cuda:0' took 0.21 ms  (cached)
+Module repeat_array_kernel_39317a34 18fcc7e load on device 'cuda:0' took 0.19 ms  (cached)
+Module repeat_array_kernel_39317a34 5cde7e8 load on device 'cuda:0' took 0.19 ms  (cached)
+Module repeat_array_kernel_39317a34 0fe3117 load on device 'cuda:0' took 0.19 ms  (cached)
+[INFO] <CommandManager> contains 4 active terms.
++------------------------------------------------+
+|              Active Command Terms              |
++-------+-----------+----------------------------+
+| Index | Name      |            Type            |
++-------+-----------+----------------------------+
+|   0   | twist     | VelocityCommandCommandOnly |
+|   1   | head_pose |     UniformPoseCommand     |
+|   2   | body_pose |  StandingGatedPoseCommand  |
+|   3   | mouth     |     UniformPoseCommand     |
++-------+-----------+----------------------------+
+
+[INFO] <ActionManager> contains 1 active terms.
++---------------------------------+
+| Active Action Terms (shape: 15) |
++-------+-----------+-------------+
+| Index | Name      |   Dimension |
++-------+-----------+-------------+
+|   0   | joint_pos |          15 |
++-------+-----------+-------------+
+
+[INFO] <ObservationManager> contains 2 groups.
++-----------------------------------------------------------+
+| Active Observation Terms in Group: 'actor' (shape: (65,)) |
++-----------+----------------------------------+------------+
+|   Index   | Name                             |   Shape    |
++-----------+----------------------------------+------------+
+|     0     | base_ang_vel                     |    (3,)    |
+|     1     | projected_gravity                |    (3,)    |
+|     2     | joint_pos                        |   (15,)    |
+|     3     | joint_vel                        |   (15,)    |
+|     4     | actions                          |   (15,)    |
+|     5     | command                          |    (3,)    |
+|     6     | head_command                     |    (4,)    |
+|     7     | body_command                     |    (6,)    |
+|     8     | mouth_command                    |    (1,)    |
++-----------+----------------------------------+------------+
++------------------------------------------------------------+
+| Active Observation Terms in Group: 'critic' (shape: (80,)) |
++----------+------------------------------------+------------+
+|  Index   | Name                               |   Shape    |
++----------+------------------------------------+------------+
+|    0     | base_lin_vel                       |    (3,)    |
+|    1     | base_ang_vel                       |    (3,)    |
+|    2     | projected_gravity                  |    (3,)    |
+|    3     | joint_pos                          |   (15,)    |
+|    4     | joint_vel                          |   (15,)    |
+|    5     | actions                            |   (15,)    |
+|    6     | command                            |    (3,)    |
+|    7     | foot_height                        |    (2,)    |
+|    8     | foot_air_time                      |    (2,)    |
+|    9     | foot_contact                       |    (2,)    |
+|    10    | foot_contact_forces                |    (6,)    |
+|    11    | head_command                       |    (4,)    |
+|    12    | body_command                       |    (6,)    |
+|    13    | mouth_command                      |    (1,)    |
++----------+------------------------------------+------------+
+
+[INFO] <TerminationManager> contains 4 active terms.
++------------------------------------------+
+|         Active Termination Terms         |
++-------+-----------------------+----------+
+| Index | Name                  | Time Out |
++-------+-----------------------+----------+
+|   0   | time_out              |   True   |
+|   1   | out_of_terrain_bounds |   True   |
+|   2   | nan_state             |  False   |
+|   3   | fallen_too_long       |  False   |
++-------+-----------------------+----------+
+
+[INFO] <RewardManager> contains 30 active terms.
++-------------------------------------------+
+|            Active Reward Terms            |
++-------+------------------------+----------+
+| Index | Name                   |   Weight |
++-------+------------------------+----------+
+|   0   | track_linear_velocity  |      2.0 |
+|   1   | track_angular_velocity |      2.0 |
+|   2   | upright                |      2.0 |
+|   3   | pose                   |      1.0 |
+|   4   | body_ang_vel           |    -0.05 |
+|   5   | angular_momentum       |    -0.02 |
+|   6   | dof_pos_limits         |     -1.0 |
+|   7   | action_rate_l2         |     -0.1 |
+|   8   | air_time               |      3.0 |
+|   9   | foot_clearance         |     -2.0 |
+|   10  | foot_swing_height      |    -0.25 |
+|   11  | foot_slip              |     -0.1 |
+|   12  | self_collisions        |     -1.0 |
+|   13  | mouth_tracking         |      1.0 |
+|   14  | head_pose_tracking     |      2.0 |
+|   15  | body_pose_tracking     |      2.0 |
+|   16  | head_pose_bias         |      0.0 |
+|   17  | track_yaw_fine         |      2.0 |
+|   18  | upright_progress       |      5.0 |
+|   19  | height_progress        |     30.0 |
+|   20  | com_upward_velocity    |      0.0 |
+|   21  | joint_torque_rate_l2   |   -0.002 |
+|   22  | servo_impact           |   -0.005 |
+|   23  | head_impact            |  -0.0025 |
+|   24  | trunk_impact           |  -0.0025 |
+|   25  | servo_acc_spike        | -0.00025 |
+|   26  | servo_stall            |  -0.0125 |
+|   27  | gentle_rise            |  0.00125 |
+|   28  | fallen_tax             |      0.0 |
+|   29  | recovery_success       |      0.0 |
++-------+------------------------+----------+
+
+[INFO] <CurriculumManager> contains 17 active terms.
++---------------------------------+
+|     Active Curriculum Terms     |
++-------+-------------------------+
+| Index | Name                    |
++-------+-------------------------+
+|   0   | terrain_levels          |
+|   1   | action_rate_weight      |
+|   2   | standing_envs           |
+|   3   | head_pose_range         |
+|   4   | com_range               |
+|   5   | head_com_range          |
+|   6   | head_pose_bias_weight   |
+|   7   | prone_init_prob         |
+|   8   | fallen_tax_weight       |
+|   9   | recovery_success_weight |
+|   10  | servo_impact_weight     |
+|   11  | head_impact_weight      |
+|   12  | trunk_impact_weight     |
+|   13  | servo_acc_spike_weight  |
+|   14  | servo_stall_weight      |
+|   15  | gentle_rise_weight      |
+|   16  | com_upward_weight       |
++-------+-------------------------+
+
+[INFO] <MetricsManager> contains 1 active terms.
++-------------------------+
+|   Active Metrics Terms  |
++-------+-----------------+
+| Index | Name            |
++-------+-----------------+
+|   0   | mean_action_acc |
++-------+-----------------+
+
+[INFO] <NullRecorderManager> (inactive)
+Module mujoco_warp._src.io 4b387a0 load on device 'cuda:0' took 0.58 ms  (cached)
+Module mujoco_warp._src.smooth 95a0b8b load on device 'cuda:0' took 0.99 ms  (cached)
+Module _solve_LD_sparse_fused__locals__kernel_3a8ea239 9736a65 load on device 'cuda:0' took 1146.06 ms  (compiled)
+Module reset_data__locals__reset_xfrc_applied_e7898c5c e7898c5 load on device 'cuda:0' took 0.28 ms  (cached)
+Module reset_data__locals__reset_qM_10d3c793 10d3c79 load on device 'cuda:0' took 0.20 ms  (cached)
+Module reset_data__locals__reset_mocap_ff71f630 ff71f63 load on device 'cuda:0' took 0.19 ms  (cached)
+Module reset_data__locals__reset_contact_df686d47 df686d4 load on device 'cuda:0' took 0.19 ms  (cached)
+Module reset_data__locals__reset_nworld_6e0d904e 6e0d904 load on device 'cuda:0' took 0.18 ms  (cached)
+Module mujoco_warp._src.collision_driver 88f7770 load on device 'cuda:0' took 0.46 ms  (cached)
+Module _nxn_broadphase__locals__kernel_e73b1315 e73b131 load on device 'cuda:0' took 0.25 ms  (cached)
+Module ccd_hfield_kernel_builder__locals__ccd_hfield_kernel_156fde10 156fde1 load on device 'cuda:0' took 16065.97 ms  (compiled)
+Module ccd_kernel_builder__locals__ccd_kernel_bd5ecce0 bd5ecce load on device 'cuda:0' took 13849.86 ms  (compiled)
+Module ccd_kernel_builder__locals__ccd_kernel_079dfa94 079dfa9 load on device 'cuda:0' took 0.47 ms  (cached)
+Module _primitive_narrowphase__locals__primitive_narrowphase_a573e946 a573e94 load on device 'cuda:0' took 124.11 ms  (compiled)
+Module mujoco_warp._src.constraint 27c5750 load on device 'cuda:0' took 0.39 ms  (cached)
+Module _efc_contact_init__locals__kernel_346f6f0c 346f6f0 load on device 'cuda:0' took 126.88 ms  (compiled)
+Module _efc_contact_jac_sparse__locals__kernel_86e47ecb 86e47ec load on device 'cuda:0' took 158.89 ms  (compiled)
+Module _efc_contact_update__locals__kernel_90315d53 90315d5 load on device 'cuda:0' took 0.25 ms  (cached)
+Module mujoco_warp._src.sensor 7fc0378 load on device 'cuda:0' took 0.55 ms  (cached)
+Module mujoco_warp._src.forward f60f76d load on device 'cuda:0' took 0.38 ms  (cached)
+Module mujoco_warp._src.passive 1a5e55c load on device 'cuda:0' took 0.32 ms  (cached)
+Module mujoco_warp._src.forward 8ebfcb1 load on device 'cuda:0' took 0.36 ms  (cached)
+Module mujoco_warp._src.support dd3f924 load on device 'cuda:0' took 0.22 ms  (cached)
+Module mujoco_warp._src.solver b116efb load on device 'cuda:0' took 0.38 ms  (cached)
+Module solve_init_jaref__locals__kernel_a5c86bc3 a5c86bc load on device 'cuda:0' took 102.10 ms  (compiled)
+Module mul_m_sparse__locals___mul_m_sparse_0e88d329 0e88d32 load on device 'cuda:0' took 102.07 ms  (compiled)
+Module update_constraint_efc__locals__kernel_32935e9d 32935e9 load on device 'cuda:0' took 0.26 ms  (cached)
+Module update_constraint_gauss_cost__locals__kernel_972011be 972011b load on device 'cuda:0' took 109.94 ms  (compiled)
+Module update_gradient_cholesky_blocked__locals__kernel_3f89bed4 cfaeb41 load on device 'cuda:0' took 19200.16 ms  (compiled)
+Module linesearch_jv_fused__locals__kernel_58635126 5863512 load on device 'cuda:0' took 117.70 ms  (compiled)
+Module linesearch_prepare_gauss__locals__kernel_579be50c 579be50 load on device 'cuda:0' took 116.65 ms  (compiled)
+Module update_constraint_efc__locals__kernel_3c1a9816 3c1a981 load on device 'cuda:0' took 0.34 ms  (cached)
+Module update_gradient_cholesky_blocked_skip_unchanged__locals__kernel_b35f4e9a 59f6439 load on device 'cuda:0' took 6070.74 ms  (compiled)
+Module _contact_sort__locals__contact_sort_304c86df 6c97b35 load on device 'cuda:0' took 0.34 ms  (cached)
+Module mujoco_warp._src.ray c8f2bb3 load on device 'cuda:0' took 0.42 ms  (cached)
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 actor :  ('actor',)
+	 critic :  ('critic',)
+--------------------------------------------------------------------------------
+Actor Model: MLPModel(
+  (obs_normalizer): EmpiricalNormalization()
+  (distribution): GaussianDistribution()
+  (mlp): MLP(
+    (0): Linear(in_features=65, out_features=512, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=512, out_features=256, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=256, out_features=128, bias=True)
+    (5): ELU(alpha=1.0)
+    (6): Linear(in_features=128, out_features=15, bias=True)
+  )
+)
+Critic Model: MLPModel(
+  (obs_normalizer): EmpiricalNormalization()
+  (mlp): MLP(
+    (0): Linear(in_features=80, out_features=512, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=512, out_features=256, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=256, out_features=128, bias=True)
+    (5): ELU(alpha=1.0)
+    (6): Linear(in_features=128, out_features=1, bias=True)
+  )
+)
+Traceback (most recent call last):
+  File "/home/tlane/Projects/MickeyDuck/microduck_rl/.venv/bin/play", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/tlane/Projects/MickeyDuck/microduck_rl/.venv/lib/python3.12/site-packages/mjlab/scripts/play.py", line 325, in main
+    run_play(chosen_task, args)
+  File "/home/tlane/Projects/MickeyDuck/microduck_rl/.venv/lib/python3.12/site-packages/mjlab/scripts/play.py", line 202, in run_play
+    runner = runner_cls(env, asdict(agent_cfg), device=device)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/tlane/Projects/MickeyDuck/microduck_rl/src/mjlab_microduck/tasks/__init__.py", line 18, in __init__
+    super().__init__(env, train_cfg, log_dir, device, **kwargs)
+  File "/home/tlane/Projects/MickeyDuck/microduck_rl/.venv/lib/python3.12/site-packages/mjlab/rl/runner.py", line 32, in __init__
+    super().__init__(env, train_cfg, log_dir, device)
+  File "/home/tlane/Projects/MickeyDuck/microduck_rl/.venv/lib/python3.12/site-packages/rsl_rl/runners/on_policy_runner.py", line 40, in __init__
+    self.alg = alg_class.construct_algorithm(obs, self.env, self.cfg, self.device)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/tlane/Projects/MickeyDuck/microduck_rl/.venv/lib/python3.12/site-packages/rsl_rl/algorithms/ppo.py", line 504, in construct_algorithm
+    alg: PPO = alg_class(actor, critic, storage, device=device, **cfg["algorithm"], multi_gpu_cfg=cfg["multi_gpu"])
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/tlane/Projects/MickeyDuck/microduck_rl/src/mjlab_microduck/tasks/distill.py", line 283, in __init__
+    ckpt = torch.load(_resolve_checkpoint(bc_cfg), map_location=self.device, weights_only=False)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/tlane/Projects/MickeyDuck/microduck_rl/src/mjlab_microduck/tasks/distill.py", line 271, in _resolve_checkpoint
+    path, cached = get_wandb_checkpoint_path(EXPERT_CACHE_DIR, Path(run), bc_cfg.get(f"{prefix}checkpoint_name"))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/tlane/Projects/MickeyDuck/microduck_rl/.venv/lib/python3.12/site-packages/mjlab/utils/os.py", line 78, in get_wandb_checkpoint_path
+    api = wandb.Api()
+          ^^^^^^^^^^^
+  File "/home/tlane/Projects/MickeyDuck/microduck_rl/.venv/lib/python3.12/site-packages/wandb/apis/public/api.py", line 195, in __init__
+    self.api_key = self._load_api_key(
+                   ^^^^^^^^^^^^^^^^^^^
+  File "/home/tlane/Projects/MickeyDuck/microduck_rl/.venv/lib/python3.12/site-packages/wandb/apis/public/api.py", line 251, in _load_api_key
+    auth = wbauth.authenticate_session(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/tlane/Projects/MickeyDuck/microduck_rl/.venv/lib/python3.12/site-packages/wandb/sdk/lib/wbauth/authenticate.py", line 138, in authenticate_session
+    raise UsageError(
+wandb.errors.errors.UsageError: No API key configured. Use `wandb login` to log in.

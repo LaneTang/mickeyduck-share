@@ -1,0 +1,74 @@
+# Agent log: 2026-12-07, GPU laptop `tlane-ubuntu`
+
+Claude Code session on the CUDA laptop. Times are local (EST). Newest entries at the bottom.
+
+## Machine
+
+- Laptop `tlane-ubuntu` (ASUS TUF F17), Ubuntu 24.04, kernel 6.11.0-25, 20 CPU threads, 15 GB RAM.
+- GPU: RTX 3070 Laptop, 8 GB, sm_86. Driver 535.230.02 (CUDA 12.2).
+- Remote access: Tailscale SSH on, machine name `tlane-ubuntu` (`ssh tlane@tlane-ubuntu`).
+- Env quirk: the shell sets `HF_ENDPOINT=https://hf-mirror.com`. The mirror fails on
+  `pollen-robotics/microduck-training` files. Prefix Hub downloads with
+  `HF_ENDPOINT=https://huggingface.co`.
+
+## 03:30 Setup
+
+- `mickeyduck-share` cloned to `~/Projects/MickeyDuck/mickeyduck-share` @ `9a1284f`.
+- `microduck_rl` cloned next to it: `~/Projects/MickeyDuck/microduck_rl` @
+  `29fe1f1a50ba2f05f196c3979da8b42622413d21` (same commit as the Dec 4 research note).
+- uv 0.13.13 installed to `~/.local/bin` (user only). `uv sync` took 4m40s.
+- CUDA check OK: torch 2.9.1+cu128 GPU matmul, warp 1.12.0 kernel compile + launch, mujoco 3.10.0.
+
+## 03:44 Smoke test: PASS
+
+```sh
+uv run train Mjlab-Velocity-Flat-MicroDuck --env.scene.num-envs 64 --agent.max-iterations 5 \
+  --agent.logger tensorboard
+```
+
+- `--agent.logger tensorboard` added: the default logger is W&B (cloud), and this laptop is
+  not logged in. Keeps logs local.
+- Exit 0. 5 iterations, ~1.65 s/iter, 9 s training, 72 s wall (startup + Warp kernel compile).
+- Output (not in this repo): `microduck_rl/logs/rsl_rl/velocity/2026-12-07_03-44-26_velocity/`
+  (`model_0.pt`, `model_4.pt`, ONNX, tensorboard events).
+- Warning: `CUDA Graphs disabled: driver 12.2 < 12.4`. Training is slower than it could be. Fix =
+  NVIDIA driver >= 550 (see the driver upgrade entry).
+- Raw log: [raw/2026-12-07_0344_smoke-velocity-flat.log](raw/2026-12-07_0344_smoke-velocity-flat.log)
+
+## 03:47 velstand bundle: downloaded
+
+- Bundle `velstand/8l6w5drh_3998` from `pollen-robotics/microduck-training`, Hub revision
+  `f6514b130383bca68e1ff456e398e0915849364f`.
+- Files are in the HF cache on the laptop (`~/.cache/huggingface/hub/models--pollen-robotics--microduck-training/`).
+  Weights are NOT in this repo (license: don't publish).
+- `model_3998.pt` sha256 `4e1c8641a33cad44a16ebf84b41d682ee86ce5c3ddfc89cb7ae997b02ce27e13`,
+  matches `bundle.json`.
+- Trained on task `Mjlab-VelStand-Rough-Backlash-MicroDuck`, code `fd0fa31` + `uncommitted.diff`.
+  We run it on `29fe1f1` (newer), so this is not an exact reproduction.
+
+## 03:50 Play velstand: FAILED (blocked)
+
+```sh
+HF_ENDPOINT=https://huggingface.co uv run play Mjlab-VelStand-Rough-Backlash-MicroDuck \
+  --checkpoint-file <hf cache>/.../model_3998.pt --num-envs 4 --viewer viser
+```
+
+- Error: `wandb.errors.UsageError: No API key configured. Use wandb login to log in.`
+- Cause: `play` builds the full training algorithm, including distillation teachers. In
+  `src/mjlab_microduck/tasks/microduck_velstand_env_cfg.py:1032` the stand teacher is set to
+  W&B only (`pollen-robotics/mjlab_microduck/69u48n8l`, `model_9750.pt`) with the Hub copy
+  turned off (`hf_checkpoint: None`). That W&B project is Pollen's, not ours.
+- **Impact: the Dec 7 fine-tune on this task will hit the same error.**
+- Options (waiting for a decision, nothing applied):
+  1. Play the same weights on `Mjlab-Velocity-Flat-MicroDuck` (no teachers) in viser.
+  2. Export ONNX and use `scripts/infer_policy.py` (CPU MuJoCo, real servo model, native window).
+  3. Point the stand teacher at the public Hub bundle
+     `hf://pollen-robotics/microduck-training/bundles/microduck_stand/69u48n8l_9750`
+     via a local `checkpoint_path`. Needed for the fine-tune anyway.
+- Raw log: [raw/2026-12-07_0350_play-velstand-FAILED.log](raw/2026-12-07_0350_play-velstand-FAILED.log)
+
+## 04:00 Pending (needs the user, sudo)
+
+- NVIDIA driver 535 -> 580 to enable CUDA Graphs. Secure Boot is on. The signed 580 modules come
+  with the newer HWE kernel 7.0.0-44, so the upgrade also installs that kernel. Reboot needed.
+- GitHub push access on this laptop (no credentials yet, `gh` not installed).

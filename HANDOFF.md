@@ -21,11 +21,18 @@ Written Dec 6, 2026. For the Claude Code session on the CUDA laptop.
 
 ## Today (Dec 6)
 
-- [ ] Clone `microduck_rl`, install with `uv`, check CUDA works
-- [ ] Smoke test (tiny run):
+Details: [agent-logs/2026-12-07_tlane-ubuntu.md](agent-logs/2026-12-07_tlane-ubuntu.md)
+
+- [x] Clone `microduck_rl`, install with `uv`, check CUDA works
+      `microduck_rl` @ `29fe1f1`. RTX 3070 Laptop 8 GB, driver 535 (CUDA 12.2). torch + warp CUDA OK.
+- [x] Smoke test (tiny run):
       `uv run train Mjlab-Velocity-Flat-MicroDuck --env.scene.num-envs 64 --agent.max-iterations 5`
+      PASS (with `--agent.logger tensorboard`). 5 iters, 9 s training, 72 s wall.
+      CUDA Graphs off until the driver is >= 550.
 - [ ] Download the `velstand` policy / bundle; play it in sim. Does it walk?
-- [ ] Write down: commit hash, task name, GPU, how long the smoke test took
+      Bundle downloaded and checksum OK. **Play blocked:** VelStand task needs a stand teacher
+      from Pollen's private W&B. Also blocks the Dec 7 fine-tune. Options in the log.
+- [x] Write down: commit hash, task name, GPU, how long the smoke test took
 
 ## Tomorrow (Dec 7)
 
