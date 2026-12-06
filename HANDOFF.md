@@ -1,0 +1,62 @@
+# Handoff: sim + training on the GPU laptop
+
+Written Dec 6, 2026. For the Claude Code session on the CUDA laptop.
+
+## Where we are
+
+- Goal (1st demo): the duck walks from A to B. Later: walk to a tag, with an LLM planner.
+- Hardware is late. Assembly + bring-up moved to **Mon Dec 7**.
+- Software must not wait for hardware.
+- Target: **first training run started by Mon Dec 7 night.**
+- Lit-review presentation is Tue Dec 8. Don't let sim work eat into it.
+- Full timeline: [ROADMAP.md](ROADMAP.md).
+
+## Decisions made
+
+- Use Pollen's `microduck_rl` (mjlab / MuJoCo Warp, PPO). **Not Isaac Sim.**
+- Train on the **upstream MicroDuck MJCF** first. Our own model comes later.
+- Our URDF is for looking at only. Not a sim model. Don't block on it.
+- Fine-tune, don't train from scratch. Start from the published training bundles.
+- GPU: this laptop. Confirmed ready.
+
+## Today (Dec 6)
+
+- [ ] Clone `microduck_rl`, install with `uv`, check CUDA works
+- [ ] Smoke test (tiny run):
+      `uv run train Mjlab-Velocity-Flat-MicroDuck --env.scene.num-envs 64 --agent.max-iterations 5`
+- [ ] Download the `velstand` policy / bundle; play it in sim. Does it walk?
+- [ ] Write down: commit hash, task name, GPU, how long the smoke test took
+
+## Tomorrow (Dec 7)
+
+- [ ] Start a real fine-tune run from the `velstand/8l6w5drh_3998` bundle
+- [ ] Log where checkpoints and logs are saved
+
+## Later (Dec 9+)
+
+- Build our own MJCF: real part weights, joint map, signs, zeros
+- Fine-tune again on our model
+
+## Watch out
+
+- Training needs CUDA. CPU MuJoCo is OK only for playing a policy.
+- Use the official export. It bakes observation normalization into the ONNX.
+  Exporting the actor alone loses it.
+- Policy input size changed: old policies use 61 inputs / 14 outputs; the new
+  `mouth-v1` uses 65 / 15. Check which one you have. Never pad or reshape by hand.
+- Never order joints by servo ID when building the policy input.
+- License is personal / non-commercial. Don't publish the weights.
+- Don't start long or paid cloud jobs without asking.
+
+## Read these
+
+- [research/LOCOMOTION_FINETUNING_2026-12-04.md](research/LOCOMOTION_FINETUNING_2026-12-04.md): training workflow, bundles, pinned commits
+- [research/PRETRAINED_POLICY_AND_FEETECH.md](research/PRETRAINED_POLICY_AND_FEETECH.md): policy inputs/outputs, joint map
+- [ROADMAP.md](ROADMAP.md): timeline and owners
+
+Some links in those notes point to `output/...` folders on the Mac. They are
+not in this repo. Re-download from the pinned upstream links instead.
+
+## Open
+
+- Final demo date (sets the dates after Dec 9)
