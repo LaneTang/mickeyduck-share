@@ -101,3 +101,19 @@ HF_ENDPOINT=https://huggingface.co uv run play Mjlab-VelStand-Rough-Backlash-Mic
 - Raw log: [raw/2026-12-06_1652_smoke-velocity-flat-driver580.log](raw/2026-12-06_1652_smoke-velocity-flat-driver580.log)
 - Still waiting on the user: which option (1/2/3 in the 03:50 entry) for the velstand stand
   teacher. Option 3 is needed for the Dec 7 fine-tune anyway.
+
+## 17:07 EST: Option 3 applied (user OK). velstand plays in viser
+
+- Correction to 03:50: the velstand stand teacher is W&B `j3tf601c` / `model_2999.pt`
+  (`STAND_TEACHER_WANDB`, line 320), not `69u48n8l`. The bundle's own `bundle.json` names
+  its teacher as `hf://pollen-robotics/microduck-training/bundles/velstand/j3tf601c_2999`,
+  which is public. Used that, not `microduck_stand/69u48n8l_9750`.
+- Local edit in `microduck_rl` (not committed there): line 1033 `"hf_checkpoint": None` ->
+  the Hub bundle above. Patch: [../patches/microduck_rl_29fe1f1_velstand-hf-teacher.diff](../patches/microduck_rl_29fe1f1_velstand-hf-teacher.diff)
+- Command (running in background, 4 envs):
+  `HF_ENDPOINT=https://huggingface.co uv run play Mjlab-VelStand-Rough-Backlash-MicroDuck --checkpoint-file <hf cache>/.../8l6w5drh_3998/model_3998.pt --num-envs 4 --viewer viser`
+- Loads with no W&B: `[distill] expert BC ON: stand expert (iter 2999) ...; walk anchor ON`.
+  Teachers are old 61->14 policies, auto-extended to 65->15 by the code.
+- Viewer: http://localhost:8080 (Tailscale: http://tlane-ubuntu:8080). GPU mem 683 MiB.
+- Does it walk? Waiting for the user to look.
+- Raw log: [raw/2026-12-06_1707_play-velstand-hf-teacher.log](raw/2026-12-06_1707_play-velstand-hf-teacher.log)

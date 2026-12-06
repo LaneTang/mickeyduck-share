@@ -1,0 +1,13 @@
+diff --git a/src/mjlab_microduck/tasks/microduck_velstand_env_cfg.py b/src/mjlab_microduck/tasks/microduck_velstand_env_cfg.py
+index c25a9463..7ae8e19b 100644
+--- a/src/mjlab_microduck/tasks/microduck_velstand_env_cfg.py
++++ b/src/mjlab_microduck/tasks/microduck_velstand_env_cfg.py
+@@ -1030,7 +1030,7 @@ MicroduckVelStandRlCfg = RslRlOnPolicyRunnerCfg(
+             **({"anchor_yaw_remap": ANCHOR_YAW_REMAP} if ENABLE_ANCHOR_YAW_REMAP else {}),
+             **({"expert_mask_cols": TEACHER_MASK_COLS, "expert_mask_tilt_deg": TEACHER_MASK_TILT_DEG} if ENABLE_JOINT_MASKED_TEACHER else {}),
+             **({"wandb_run_path": STAND_TEACHER_WANDB, "checkpoint_name": STAND_TEACHER_CHECKPOINT,
+-                "hf_checkpoint": None, "checkpoint_path": None} if ENABLE_BASELINE_STAND_TEACHER else {}),
++                "hf_checkpoint": "hf://pollen-robotics/microduck-training/bundles/velstand/j3tf601c_2999", "checkpoint_path": None} if ENABLE_BASELINE_STAND_TEACHER else {}),
+             "max_teacher_head_yaw": TEACHER_MAX_HEAD_YAW,
+         } if ENABLE_EXPERT_BC else None,
+     ),

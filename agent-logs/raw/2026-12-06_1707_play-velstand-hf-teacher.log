@@ -1,0 +1,25 @@
+  )
+)
+Critic Model: MLPModel(
+  (obs_normalizer): EmpiricalNormalization()
+  (mlp): MLP(
+    (0): Linear(in_features=80, out_features=512, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=512, out_features=256, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=256, out_features=128, bias=True)
+    (5): ELU(alpha=1.0)
+    (6): Linear(in_features=128, out_features=1, bias=True)
+  )
+)
+[checkpoints] hf://pollen-robotics/microduck-training/bundles/velstand/j3tf601c_2999 -> /home/tlane/.cache/huggingface/hub/models--pollen-robotics--microduck-training/snapshots/f6514b130383bca68e1ff456e398e0915849364f/bundles/velstand/j3tf601c_2999/model_2999.pt
+[distill] legacy 61->14 teacher extended to 65->15 (function-preserving, max diff 6.1e-05)
+[checkpoints] hf://pollen-robotics/microduck-training/bundles/velocity2/441tzs6d_3750 -> /home/tlane/.cache/huggingface/hub/models--pollen-robotics--microduck-training/snapshots/f6514b130383bca68e1ff456e398e0915849364f/bundles/velocity2/441tzs6d_3750/model_3750.pt
+[distill] legacy 61->14 teacher extended to 65->15 (function-preserving, max diff 3.4e-05)
+[distill] expert BC ON: stand expert (iter 2999) on tilt>35.0° coef=1.0; walk anchor ON on tilt<25.0° coef=1.0; lr=0.0003 epochs=5 mini_batches=4 min_mb=512
+╭────── viser (listening *:8080) ───────╮
+│             ╷                         │
+│   HTTP      │ http://localhost:8080   │
+│   Websocket │ ws://localhost:8080     │
+│             ╵                         │
+╰───────────────────────────────────────╯
