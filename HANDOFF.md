@@ -29,9 +29,9 @@ Details: [agent-logs/2026-12-07_tlane-ubuntu.md](agent-logs/2026-12-07_tlane-ubu
       `uv run train Mjlab-Velocity-Flat-MicroDuck --env.scene.num-envs 64 --agent.max-iterations 5`
       PASS (with `--agent.logger tensorboard`). 5 iters, 9 s training, 72 s wall.
       Driver 580 now: CUDA Graphs on, 0.60 s/iter (was 1.65).
-- [x] Download the `velstand` policy / bundle; play it in sim. Does it walk? (plays; user checking)
-      Unblocked: stand teacher now loads from the public Hub bundle `velstand/j3tf601c_2999`
-      (local patch in `patches/`). Same fix unblocks the Dec 7 fine-tune.
+- [ ] Download the `velstand` policy / bundle; play it in sim. Does it walk?
+      Bundle downloaded and checksum OK. **Play blocked:** VelStand task needs a stand teacher
+      from Pollen's private W&B. Also blocks the Dec 7 fine-tune. Options in the log.
 - [x] Write down: commit hash, task name, GPU, how long the smoke test took
 
 ## Tomorrow (Dec 7)
@@ -69,3 +69,13 @@ not in this repo. Re-download from the pinned upstream links instead.
 ## Open
 
 - Final demo date (sets the dates after Dec 9)
+
+## MickeyDuck task (from the Mac, Dec 6)
+
+Our duck + HD-1910 motors + printed-bearing friction, as a `microduck_rl` task.
+
+- [ ] In `microduck_rl`: `git apply ../mickeyduck-share/patches/microduck_rl_29fe1f1_mickeyduck-hd1910.diff`
+      (independent of the velstand teacher patch; different files)
+- [ ] Smoke test: `uv run train Mjlab-Velocity-Flat-MickeyDuck-HD1910 --env.scene.num-envs 64 --agent.max-iterations 5 --agent.logger tensorboard`
+      Model is read from `../mickeyduck-share/model/mickeyduck` (or `$MICKEYDUCK_MODEL_DIR`).
+- [ ] No long training without the user's OK.

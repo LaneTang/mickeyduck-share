@@ -74,12 +74,33 @@ Payload parts show as orange boxes in the viewer.
 - Battery and Pi spots are guesses. Biggest effects: back battery pulls COM back;
   Pi 5 makes the head heavier (neck servos). Check the Pi 5 fits in the head.
 
+## In training (`microduck_rl` patch)
+
+- Body names now match Pollen's too (`trunk_base`, `yaw2roll`, …, `bottom_head_shell`, `jaw`).
+- Motors: Feetech HD-1910, replica baseline: LuwuDynamics 1910 M6 params (Apache-2.0),
+  firmware kp 5, 7.4–8.0 V (sag to 7.0 V), 15–30 ms command delay. Includes the replica's
+  Feetech goal-limiter fix.
+- Printed PLA bearings (14): extra Coulomb friction added to BAM's friction budget,
+  random ×0.3–2.5 per episode. Estimate: tau = mu·F·r, mu ≈ 0.3.
+
+| Joints | Bearing | Extra friction (N·m) |
+| --- | --- | --- |
+| hip yaw/roll/pitch, knee | 16×22×4 | 0.015 |
+| ankle | 10×15×3 | 0.010 |
+| head yaw, head roll | 16×22×4 | 0.006 |
+| mouth | 10×15×3 | 0.003 |
+| neck pitch, head pitch | none | 0 |
+
+HD-1910 base friction is ~0.016 N·m, so printed bearings roughly double it on leg joints.
+
 ## Still placeholders (TODO)
 
 - [ ] Weigh printed parts and the assembled duck; update `build_mjcf.py`
-- [ ] HD-1910 motor model (Pollen's is XL330). Reference: replica's HD-1910 BAM settings
+- [x] HD-1910 motor model: in `microduck_rl` (patch `patches/microduck_rl_29fe1f1_mickeyduck-hd1910.diff`)
 - [ ] IMU spot and direction (body; now: old IMU PCB spot)
 - [ ] Camera / ToF spot (face; now: old lens spot)
 - [ ] Real spots of batteries, Pi 5, boards
 - [ ] Joint signs and zeros from calibration
-- [ ] Load it in `microduck_rl` on Ubuntu (task config change, not done)
+- [x] Task `Mjlab-Velocity-{Flat,Rough}-MickeyDuck-HD1910` builds and steps on Mac CPU
+- [ ] Smoke test on Ubuntu GPU (5 iterations)
+- [ ] Measure printed-bearing friction (now an estimate)

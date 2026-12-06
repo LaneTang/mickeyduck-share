@@ -31,6 +31,16 @@ RENAME = {
     "R_yaw": "right_hip_yaw", "R_roll": "right_hip_roll", "R_pitch": "right_hip_pitch",
     "R_knee": "right_knee", "R_ankle": "right_ankle",
 }
+# our URDF link -> Pollen body name (the training tasks select bodies by these names)
+BODY_NAME = {
+    "base_link": "trunk_base",
+    "L_yaw_link": "yaw2roll", "L_roll_link": "hip_l", "L_pitch_link": "upper_leg_left",
+    "L_knee_link": "leg_left", "L_ankle_link": "ankle_left",
+    "R_yaw_link": "yaw2roll_2", "R_roll_link": "hip_l_2", "R_pitch_link": "upper_leg_right",
+    "R_knee_link": "leg_right", "R_ankle_link": "ankle_right",
+    "neck_base_link": "cable_guide", "neck_pitch_link": "neck_pitch",
+    "head_yaw_link": "yaw_bearing_surface", "head_roll_link": "bottom_head_shell", "jaw_link": "jaw",
+}
 POLICY_ORDER = [
     "left_hip_yaw", "left_hip_roll", "left_hip_pitch", "left_knee", "left_ankle",
     "neck_pitch", "head_pitch", "head_yaw", "head_roll", "mouth",
@@ -236,7 +246,7 @@ def main():
                 lo, hi = ulo, uhi  # Pollen's ranges; ours were viewer placeholders
                 report["joints"][name] = {"urdf": joint.get("name"), "axis_dot_pollen": round(abs(dot), 4),
                                           "flipped": flipped}
-            lines.append(f'{pad}<body name="{link_name}" pos="{f(pos)}">')
+            lines.append(f'{pad}<body name="{BODY_NAME[link_name]}" pos="{f(pos)}">')
             lines.append(f'{pad}  <joint name="{name}" axis="{f(axis)}" range="{lo:.6f} {hi:.6f}" class="chosen_actuator"/>')
         inert = l.find("inertial")
         I = inert.find("inertia")

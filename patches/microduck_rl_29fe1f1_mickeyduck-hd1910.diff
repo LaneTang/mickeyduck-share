@@ -1,0 +1,522 @@
+diff --git a/src/mjlab_microduck/tasks/__init__.py b/src/mjlab_microduck/tasks/__init__.py
+index 47fd59f..55a08d0 100644
+--- a/src/mjlab_microduck/tasks/__init__.py
++++ b/src/mjlab_microduck/tasks/__init__.py
+@@ -292,3 +292,22 @@ for _task_id, _make_cfg, _kw, _rl_cfg, _robot_cfg in _BACKLASH_TASKS:
+         rl_cfg=_rl_cfg,
+         runner_cls=MicroduckOnPolicyRunner,
+     )
++
++# MickeyDuck (our duck: Feetech HD-1910, printed bearings). Model from mickeyduck-share.
++from .mickeyduck_velocity_env_cfg import make_mickeyduck_velocity_env_cfg, MickeyduckRlCfg
++
++register_mjlab_task(
++    task_id="Mjlab-Velocity-Flat-MickeyDuck-HD1910",
++    env_cfg=make_mickeyduck_velocity_env_cfg(),
++    play_env_cfg=make_mickeyduck_velocity_env_cfg(play=True),
++    rl_cfg=MickeyduckRlCfg,
++    runner_cls=MicroduckOnPolicyRunner,
++)
++
++register_mjlab_task(
++    task_id="Mjlab-Velocity-Rough-MickeyDuck-HD1910",
++    env_cfg=make_mickeyduck_velocity_env_cfg(rough=True),
++    play_env_cfg=make_mickeyduck_velocity_env_cfg(play=True, rough=True),
++    rl_cfg=MickeyduckRlCfg,
++    runner_cls=MicroduckOnPolicyRunner,
++)
+diff --git a/src/mjlab_microduck/actuator/feetech_hd1910.py b/src/mjlab_microduck/actuator/feetech_hd1910.py
+new file mode 100644
+index 0000000..01b2403
+--- /dev/null
++++ b/src/mjlab_microduck/actuator/feetech_hd1910.py
+@@ -0,0 +1,110 @@
++"""MickeyDuck: Feetech HD-1910 BAM actuator + printed (PLA) plain-bearing friction.
++
++Motor model: LuwuDynamics' public 1910 BAM M6 parameters, as used by the
++microduck-replica HD1910 baseline (robot/hd1910/README.md has the provenance).
++
++Two additions on top of Pollen's FrictionDRBamActuator:
++
++1. Feetech goal-limiter fix (ported from microduck-replica, actuator/feetech_bam.py).
++   BAM's STS3215/Feetech controller only creates ``q_target_smooth`` in
++   ``load_log()``, which mjlab never calls. Seed it from the commanded position
++   on each world's first compute after a reset.
++
++2. Printed plain bearings. MickeyDuck uses 3D-printed PLA bearings instead of
++   metal ball bearings (14 of them). A PLA plain bearing has sliding friction
++   (mu ~0.2-0.5) instead of rolling friction (~0.002), so each joint that sits
++   on one gets an extra Coulomb friction torque. Under BAM, MuJoCo's own
++   dof_frictionloss is rewritten every step from BAM's friction budget, so the
++   extra term is added to that budget. Per-joint nominal values come from
++   ``bearing_friction`` (regex -> N m); each env samples a scale in
++   ``bearing_scale_range`` at every reset. All values are ESTIMATES until measured.
++"""
++
++from __future__ import annotations
++
++import re
++from dataclasses import dataclass, field
++
++import torch
++from mjlab.actuator.actuator import ActuatorCmd
++
++from .friction_dr_bam import FrictionDRBamActuator, FrictionDRBamActuatorCfg
++
++
++class HD1910BamActuator(FrictionDRBamActuator):
++    def initialize(self, mj_model, model, data, device) -> None:
++        super().initialize(mj_model, model, data, device)
++        # (1) Feetech goal limiter state
++        self._bam_model.actuator.q_target_smooth = torch.zeros(
++            (data.nworld, len(self._target_names)), device=device
++        )
++        self._goal_reset_pending = torch.ones((data.nworld, 1), dtype=torch.bool, device=device)
++        # (2) printed-bearing friction, per joint (J,) and per-env scale (N, 1)
++        nominal = []
++        for name in self._target_names:
++            value = 0.0
++            for expr, torque in self.cfg.bearing_friction:
++                if re.fullmatch(expr, name):
++                    value = torque  # last match wins
++            nominal.append(value)
++        self._bearing_nominal = torch.tensor(nominal, dtype=torch.float32, device=device)
++        self._bearing_scale = torch.ones((data.nworld, 1), dtype=torch.float32, device=device)
++        self._sample_bearing_scale(slice(None))
++        print(
++            "[HD1910BamActuator] printed-bearing friction (N m): "
++            + ", ".join(f"{n}={v:g}" for n, v in zip(self._target_names, nominal) if v)
++        )
++
++    def _sample_bearing_scale(self, env_ids) -> None:
++        lo, hi = self.cfg.bearing_scale_range
++        n = self._bearing_scale[env_ids].shape[0]
++        self._bearing_scale[env_ids] = (
++            torch.rand((n, 1), device=self._bearing_scale.device) * (hi - lo) + lo
++        )
++
++    def reset(self, env_ids: torch.Tensor | slice | None = None) -> None:
++        super().reset(env_ids)
++        if not hasattr(self, "_goal_reset_pending"):
++            return
++        ids = slice(None) if env_ids is None else env_ids
++        self._goal_reset_pending[ids] = True
++        self._sample_bearing_scale(ids)
++
++    def compute(self, cmd: ActuatorCmd) -> torch.Tensor:
++        actuator = self._bam_model.actuator
++        # tensor mask: no GPU sync, other worlds keep their goal history
++        actuator.q_target_smooth = torch.where(
++            self._goal_reset_pending, cmd.pos, actuator.q_target_smooth
++        )
++        self._goal_reset_pending.zero_()
++        return super().compute(cmd)
++
++    def _compute_friction_budget(self, motor_torque, external_torque, stribeck_coeff):
++        base = super()._compute_friction_budget(motor_torque, external_torque, stribeck_coeff)
++        nominal = getattr(self, "_bearing_nominal", None)
++        if nominal is None:
++            return base
++        return base + nominal * self._bearing_scale  # (N, J) + (J,) * (N, 1)
++
++
++# Printed-bearing friction estimate, N m. tau = mu * F * r with mu ~0.3 (PLA sliding),
++# radial load F ~6 N per leg bearing (1.29 kg duck, single support, load shared with
++# the servo horn), r ~8 mm (16x22x4) / ~6 mm (10x15x3). Head bearings carry ~3 N.
++# Joints with no bearing in the CAD (neck_pitch, head_pitch) get 0.
++PRINTED_BEARING_FRICTION = (
++    (r"(left|right)_hip_(yaw|roll|pitch)", 0.015),  # 16x22x4
++    (r"(left|right)_knee", 0.015),                  # 16x22x4
++    (r"(left|right)_ankle", 0.010),                 # 10x15x3
++    (r"head_yaw|head_roll", 0.006),                 # 16x22x4, light load
++    (r"mouth", 0.003),                              # 10x15x3
++)
++
++
++@dataclass(kw_only=True)
++class HD1910BamActuatorCfg(FrictionDRBamActuatorCfg):
++    bearing_friction: tuple[tuple[str, float], ...] = field(default=PRINTED_BEARING_FRICTION)
++    # wide on purpose: we have not measured the printed bearings
++    bearing_scale_range: tuple[float, float] = (0.3, 2.5)
++
++    def build(self, entity, target_ids, target_names) -> HD1910BamActuator:
++        return HD1910BamActuator(self, entity, target_ids, target_names)
+diff --git a/src/mjlab_microduck/robot/mickeyduck_constants.py b/src/mjlab_microduck/robot/mickeyduck_constants.py
+new file mode 100644
+index 0000000..415b0bd
+--- /dev/null
++++ b/src/mjlab_microduck/robot/mickeyduck_constants.py
+@@ -0,0 +1,70 @@
++"""MickeyDuck robot: our MJCF (built in mickeyduck-share/model) + Feetech HD-1910 BAM.
++
++The MJCF lives in the shared team repo, not here. Lookup order:
++  1. $MICKEYDUCK_MODEL_DIR (folder holding robot_walk.xml)
++  2. <this repo>/../mickeyduck-share/model/mickeyduck   (GPU laptop layout)
++
++Same joint/body/site names and joint order as Pollen's robot_walk.xml, so the
++velocity recipe, layout.py and HOME_FRAME apply unchanged.
++"""
++
++import os
++from pathlib import Path
++
++import mujoco
++from mjlab.entity import EntityArticulationInfoCfg, EntityCfg
++
++from mjlab_microduck.actuator.feetech_hd1910 import HD1910BamActuatorCfg
++from mjlab_microduck.robot.microduck_constants import FULL_COLLISION, HOME_FRAME
++
++_REPO = Path(__file__).resolve().parents[3]
++HD1910_M6_JSON = Path(__file__).resolve().parent / "hd1910" / "1910_m6.json"
++
++
++def mickeyduck_model_dir() -> Path:
++    env = os.environ.get("MICKEYDUCK_MODEL_DIR")
++    path = Path(env) if env else _REPO.parent / "mickeyduck-share" / "model" / "mickeyduck"
++    if not (path / "robot_walk.xml").exists():
++        raise FileNotFoundError(
++            f"MickeyDuck MJCF not found in {path}. Clone mickeyduck-share next to this repo "
++            "or set MICKEYDUCK_MODEL_DIR to its model/mickeyduck folder."
++        )
++    return path
++
++
++def get_mickeyduck_walk_spec() -> mujoco.MjSpec:
++    return mujoco.MjSpec.from_file(str(mickeyduck_model_dir() / "robot_walk.xml"))
++
++
++# Feetech HD-1910, replica baseline settings (microduck-replica docs/hd1910-baseline.md):
++# LuwuDynamics 1910 M6 params, firmware kp 5, 2S LiPo 7.4-8.0 V with sag down to 7.0 V,
++# 3-6 physics-step command delay (15-30 ms). One actuator group = one battery model.
++# NOTE: our duck has 3 LiPos (one per servo chain); one shared voltage is a simplification.
++HD1910_ACTUATORS = HD1910BamActuatorCfg(
++    json_path=str(HD1910_M6_JSON),
++    target_names_expr=(r"^(?!passive_).*",),
++    per_joint_motors=(),
++    kp_fw=5.0,
++    vin_range=(7.4, 8.0),
++    vin_drop_gain_range=(0.0, 0.2),
++    vin_min=7.0,
++    delay_min_lag=3,
++    delay_max_lag=6,
++)
++
++# Start a few mm higher than Pollen's: at STAND our soles sit 102 mm below the trunk origin.
++MICKEYDUCK_HOME_FRAME = EntityCfg.InitialStateCfg(
++    pos=(0.0, 0.0, 0.105),
++    joint_pos=dict(HOME_FRAME.joint_pos),
++    joint_vel={".*": 0.0},
++)
++
++MICKEYDUCK_WALK_ROBOT_CFG = EntityCfg(
++    spec_fn=get_mickeyduck_walk_spec,
++    init_state=MICKEYDUCK_HOME_FRAME,
++    collisions=(FULL_COLLISION,),
++    articulation=EntityArticulationInfoCfg(
++        actuators=(HD1910_ACTUATORS,),
++        soft_joint_pos_limit_factor=0.9,
++    ),
++)
+diff --git a/src/mjlab_microduck/tasks/mickeyduck_velocity_env_cfg.py b/src/mjlab_microduck/tasks/mickeyduck_velocity_env_cfg.py
+new file mode 100644
+index 0000000..615720f
+--- /dev/null
++++ b/src/mjlab_microduck/tasks/mickeyduck_velocity_env_cfg.py
+@@ -0,0 +1,27 @@
++"""MickeyDuck velocity (walking) task: Pollen's velocity recipe on our duck.
++
++Same rewards, DR, obs (65D) and commands as Mjlab-Velocity-*-MicroDuck. Only
++the robot changes: our MJCF (CAD + estimated payload, 1.29 kg) and Feetech
++HD-1910 BAM actuators with printed-bearing friction.
++"""
++
++from copy import deepcopy
++from dataclasses import replace
++
++from mjlab.envs import ManagerBasedRlEnvCfg
++
++from mjlab_microduck.robot.mickeyduck_constants import MICKEYDUCK_WALK_ROBOT_CFG
++from .microduck_velocity_env_cfg import MicroduckRlCfg, make_microduck_velocity_env_cfg
++
++
++def make_mickeyduck_velocity_env_cfg(play: bool = False, rough: bool = False) -> ManagerBasedRlEnvCfg:
++    cfg = make_microduck_velocity_env_cfg(play=play, rough=rough)
++    cfg.scene.entities = {"robot": deepcopy(MICKEYDUCK_WALK_ROBOT_CFG)}
++    return cfg
++
++
++MickeyduckRlCfg = replace(
++    deepcopy(MicroduckRlCfg),
++    experiment_name="mickeyduck_hd1910_velocity",
++    logger="tensorboard",
++)
+diff --git a/src/mjlab_microduck/robot/hd1910/1910_m6.json b/src/mjlab_microduck/robot/hd1910/1910_m6.json
+new file mode 100644
+index 0000000..5a1af6c
+--- /dev/null
++++ b/src/mjlab_microduck/robot/hd1910/1910_m6.json
+@@ -0,0 +1 @@
++{"kt": 0.6237611235393989, "error_gain_ratio": 1.321738701681577, "R": 4.910191564179625, "armature": 0.0017819049974475338, "q_offset": 0.032748109622048015, "command_delay": 0.006005265953265889, "friction_base": 0.015803365327573494, "friction_stribeck": 0.009590058942953754, "load_friction_motor": 0.06851344455161522, "load_friction_external": 0.15822186020023804, "load_friction_motor_stribeck": 0.12202539397513879, "load_friction_external_stribeck": 0.07862542939514451, "load_friction_motor_quad": 0.001967982142115035, "load_friction_external_quad": 0.0008854091803780388, "dtheta_stribeck": 0.946465692532126, "alpha": 1.5220506664931566, "friction_viscous": 0.0003101648214055195, "max_velocity": 100.0, "model": "m6", "actuator": "sts3215"}
+\ No newline at end of file
+diff --git a/src/mjlab_microduck/robot/hd1910/LICENSE b/src/mjlab_microduck/robot/hd1910/LICENSE
+new file mode 100644
+index 0000000..5babf66
+--- /dev/null
++++ b/src/mjlab_microduck/robot/hd1910/LICENSE
+@@ -0,0 +1,202 @@
++                                 Apache License
++                           Version 2.0, January 2004
++                        http://www.apache.org/licenses/
++
++   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
++
++   1. Definitions.
++
++      "License" shall mean the terms and conditions for use, reproduction,
++      and distribution as defined by Sections 1 through 9 of this document.
++
++      "Licensor" shall mean the copyright owner or entity authorized by
++      the copyright owner that is granting the License.
++
++      "Legal Entity" shall mean the union of the acting entity and all
++      other entities that control, are controlled by, or are under common
++      control with that entity. For the purposes of this definition,
++      "control" means (i) the power, direct or indirect, to cause the
++      direction or management of such entity, whether by contract or
++      otherwise, or (ii) ownership of fifty percent (50%) or more of the
++      outstanding shares, or (iii) beneficial ownership of such entity.
++
++      "You" (or "Your") shall mean an individual or Legal Entity
++      exercising permissions granted by this License.
++
++      "Source" form shall mean the preferred form for making modifications,
++      including but not limited to software source code, documentation
++      source, and configuration files.
++
++      "Object" form shall mean any form resulting from mechanical
++      transformation or translation of a Source form, including but
++      not limited to compiled object code, generated documentation,
++      and conversions to other media types.
++
++      "Work" shall mean the work of authorship, whether in Source or
++      Object form, made available under the License, as indicated by a
++      copyright notice that is included in or attached to the work
++      (an example is provided in the Appendix below).
++
++      "Derivative Works" shall mean any work, whether in Source or Object
++      form, that is based on (or derived from) the Work and for which the
++      editorial revisions, annotations, elaborations, or other modifications
++      represent, as a whole, an original work of authorship. For the purposes
++      of this License, Derivative Works shall not include works that remain
++      separable from, or merely link (or bind by name) to the interfaces of,
++      the Work and Derivative Works thereof.
++
++      "Contribution" shall mean any work of authorship, including
++      the original version of the Work and any modifications or additions
++      to that Work or Derivative Works thereof, that is intentionally
++      submitted to Licensor for inclusion in the Work by the copyright owner
++      or by an individual or Legal Entity authorized to submit on behalf of
++      the copyright owner. For the purposes of this definition, "submitted"
++      means any form of electronic, verbal, or written communication sent
++      to the Licensor or its representatives, including but not limited to
++      communication on electronic mailing lists, source code control systems,
++      and issue tracking systems that are managed by, or on behalf of, the
++      Licensor for the purpose of discussing and improving the Work, but
++      excluding communication that is conspicuously marked or otherwise
++      designated in writing by the copyright owner as "Not a Contribution."
++
++      "Contributor" shall mean Licensor and any individual or Legal Entity
++      on behalf of whom a Contribution has been received by Licensor and
++      subsequently incorporated within the Work.
++
++   2. Grant of Copyright License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      copyright license to reproduce, prepare Derivative Works of,
++      publicly display, publicly perform, sublicense, and distribute the
++      Work and such Derivative Works in Source or Object form.
++
++   3. Grant of Patent License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      (except as stated in this section) patent license to make, have made,
++      use, offer to sell, sell, import, and otherwise transfer the Work,
++      where such license applies only to those patent claims licensable
++      by such Contributor that are necessarily infringed by their
++      Contribution(s) alone or by combination of their Contribution(s)
++      with the Work to which such Contribution(s) was submitted. If You
++      institute patent litigation against any entity (including a
++      cross-claim or counterclaim in a lawsuit) alleging that the Work
++      or a Contribution incorporated within the Work constitutes direct
++      or contributory patent infringement, then any patent licenses
++      granted to You under this License for that Work shall terminate
++      as of the date such litigation is filed.
++
++   4. Redistribution. You may reproduce and distribute copies of the
++      Work or Derivative Works thereof in any medium, with or without
++      modifications, and in Source or Object form, provided that You
++      meet the following conditions:
++
++      (a) You must give any other recipients of the Work or
++          Derivative Works a copy of this License; and
++
++      (b) You must cause any modified files to carry prominent notices
++          stating that You changed the files; and
++
++      (c) You must retain, in the Source form of any Derivative Works
++          that You distribute, all copyright, patent, trademark, and
++          attribution notices from the Source form of the Work,
++          excluding those notices that do not pertain to any part of
++          the Derivative Works; and
++
++      (d) If the Work includes a "NOTICE" text file as part of its
++          distribution, then any Derivative Works that You distribute must
++          include a readable copy of the attribution notices contained
++          within such NOTICE file, excluding those notices that do not
++          pertain to any part of the Derivative Works, in at least one
++          of the following places: within a NOTICE text file distributed
++          as part of the Derivative Works; within the Source form or
++          documentation, if provided along with the Derivative Works; or,
++          within a display generated by the Derivative Works, if and
++          wherever such third-party notices normally appear. The contents
++          of the NOTICE file are for informational purposes only and
++          do not modify the License. You may add Your own attribution
++          notices within Derivative Works that You distribute, alongside
++          or as an addendum to the NOTICE text from the Work, provided
++          that such additional attribution notices cannot be construed
++          as modifying the License.
++
++      You may add Your own copyright statement to Your modifications and
++      may provide additional or different license terms and conditions
++      for use, reproduction, or distribution of Your modifications, or
++      for any such Derivative Works as a whole, provided Your use,
++      reproduction, and distribution of the Work otherwise complies with
++      the conditions stated in this License.
++
++   5. Submission of Contributions. Unless You explicitly state otherwise,
++      any Contribution intentionally submitted for inclusion in the Work
++      by You to the Licensor shall be under the terms and conditions of
++      this License, without any additional terms or conditions.
++      Notwithstanding the above, nothing herein shall supersede or modify
++      the terms of any separate license agreement you may have executed
++      with Licensor regarding such Contributions.
++
++   6. Trademarks. This License does not grant permission to use the trade
++      names, trademarks, service marks, or product names of the Licensor,
++      except as required for reasonable and customary use in describing the
++      origin of the Work and reproducing the content of the NOTICE file.
++
++   7. Disclaimer of Warranty. Unless required by applicable law or
++      agreed to in writing, Licensor provides the Work (and each
++      Contributor provides its Contributions) on an "AS IS" BASIS,
++      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
++      implied, including, without limitation, any warranties or conditions
++      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
++      PARTICULAR PURPOSE. You are solely responsible for determining the
++      appropriateness of using or redistributing the Work and assume any
++      risks associated with Your exercise of permissions under this
++      License.
++
++   8. Limitation of Liability. In no event and under no legal theory,
++      whether in tort (including negligence), contract, or otherwise,
++      unless required by applicable law (such as deliberate and grossly
++      negligent acts) or agreed to in writing, shall any Contributor be
++      liable to You for damages, including any direct, indirect, special,
++      incidental, or consequential damages of any character arising as a
++      result of this License or out of the use or inability to use the
++      Work (including but not limited to damages for loss of goodwill,
++      work stoppage, computer failure or malfunction, or any and all
++      other commercial damages or losses), even if such Contributor
++      has been advised of the possibility of such damages.
++
++   9. Accepting Warranty or Additional Liability. While redistributing
++      the Work or Derivative Works thereof, You may choose to offer,
++      and charge a fee for, acceptance of support, warranty, indemnity,
++      or other liability obligations and/or rights consistent with this
++      License. However, in accepting such obligations, You may act only
++      on Your own behalf and on Your sole responsibility, not on behalf
++      of any other Contributor, and only if You agree to indemnify,
++      defend, and hold each Contributor harmless for any liability
++      incurred by, or claims asserted against, such Contributor by reason
++      of your accepting any such warranty or additional liability.
++
++   END OF TERMS AND CONDITIONS
++
++   APPENDIX: How to apply the Apache License to your work.
++
++      To apply the Apache License to your work, attach the following
++      boilerplate notice, with the fields enclosed by brackets "[]"
++      replaced with your own identifying information. (Don't include
++      the brackets!)  The text should be enclosed in the appropriate
++      comment syntax for the file format. We also recommend that a
++      file or class name and description of purpose be included on the
++      same "printed page" as the copyright notice for easier
++      identification within third-party archives.
++
++   Copyright 2026 Pollen Robotics
++
++   Licensed under the Apache License, Version 2.0 (the "License");
++   you may not use this file except in compliance with the License.
++   You may obtain a copy of the License at
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++   Unless required by applicable law or agreed to in writing, software
++   distributed under the License is distributed on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++   See the License for the specific language governing permissions and
++   limitations under the License.
+diff --git a/src/mjlab_microduck/robot/hd1910/README.md b/src/mjlab_microduck/robot/hd1910/README.md
+new file mode 100644
+index 0000000..1441428
+--- /dev/null
++++ b/src/mjlab_microduck/robot/hd1910/README.md
+@@ -0,0 +1,48 @@
++# 1910 M6 参数来源 / Parameter provenance
++
++本目录的 `1910_m6.json` **采用 LuwuDynamics 公开的 1910 BAM M6 参数**，
++不是本项目自行辨识或测量的结果。感谢 LuwuDynamics 的公开分享。
++即使后续使用这套参数自行训练走路策略，舵机模型参数仍应注明此来源。
++
++## 固定来源
++
++- 项目：[LuwuDynamics/xgoduck_rl](https://github.com/LuwuDynamics/xgoduck_rl)
++- 版本：`326d77a1122870bdefa2c36403937502c958e69c`
++- [原始参数文件](https://github.com/LuwuDynamics/xgoduck_rl/blob/326d77a1122870bdefa2c36403937502c958e69c/src/mjlab_microduck/robot/xgoduck/params/1910_m6.json)
++- [配套训练配置](https://github.com/LuwuDynamics/xgoduck_rl/blob/326d77a1122870bdefa2c36403937502c958e69c/src/mjlab_microduck/robot/xgoduck_constants.py)
++- 原文件 SHA-256：`ef2d51adfb1cc0831b9b02ca19aa9176fceecdf725148d084378d7d9a64afceb`
++- 获取日期：2026-09-24；JSON 按原文件保存，未改动参数。
++- 许可证：上游仓库 **Apache-2.0**；副本见本目录 `LICENSE`。
++
++上游把舵机称为 HLS1910，JSON 的 `actuator: "sts3215"` 用于选择 BAM 中的
++飞特控制器实现，不是把参数换成 STS3215 的出厂模型。复刻项目维护者已确认
++本项目使用同款 1910；该确认不代表我们已复现上游辨识实验。
++
++## 当前应用
++
++`Mjlab-Velocity-{Flat,Rough}-MicroDuck-HD1910` 使用这份参数，沿用上游训练设置：
++`kp_fw=5`、`vin_range=(7.4, 8.0)`、`vin_min=7.0`、负载压降增益 `(0.0, 0.2)`、
++命令延迟 `3–6` 个仿真步。保留本地 Microduck 几何与关节约定。
++
++`max_velocity=100` 是上游用于近似取消目标位置斜率限速的设置，不是宣称
++舵机空载转速为 100 rad/s；模型仍通过供电和反电动势限制速度。
++`q_offset` 是参数文件中的辨识偏置，不应抄进实机的逐关节零位表。
++JSON 的 `command_delay` 保留来源值；mjlab 的命令队列延迟由上述 lag 配置控制，
++不能把两者简单相加宣称为实机总延迟。
++
++原始辨识数据、测试电压及固件版本未随本次查阅的参数记录一起提供。
++上游训练使用 P=5，而其 Arduino 运行时暂存增益为 P=6、D=20；两者不能直接
++当成一份已验证的实机配置。本次不修改任何舵机寄存器。
++
++## 上游项目
++
++- LuwuDynamics：1910 参数与 XgoDuck 配套配置，Apache-2.0。
++- [Pollen Robotics / microduck_rl](https://github.com/pollen-robotics/microduck_rl)：
++  本地训练框架与任务代码采用 Apache-2.0；Microduck 3D 模型与网格保留上游
++  CC BY-NC-SA 声明（上游 README 写作 BY-SA-NC）。
++- [Rhoban / BAM](https://github.com/Rhoban/bam)：执行器模型和辨识框架，Apache-2.0。
++
++`1910_m6.json` is redistributed unchanged from LuwuDynamics/xgoduck_rl at the
++revision above under Apache-2.0. It is not an independently identified model by
++this replica project. Local integration changes are the additional HD1910 task
++configuration and documentation; original attribution is retained.
