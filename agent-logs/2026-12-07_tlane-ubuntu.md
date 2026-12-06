@@ -120,7 +120,7 @@ HF_ENDPOINT=https://huggingface.co uv run play Mjlab-VelStand-Rough-Backlash-Mic
 
 ## 18:00 EST: Check A (fine-tune start) PASS, check B (our duck in a task) loads, 1 fix needed
 
-User OK'd both. No long training. Viewer from 17:0x still running during these.
+User OK'd both. No long training. Viewer from 17:07 still running during these.
 
 ### A: 5-iteration velstand fine-tune from Pollen's bundle: PASS
 
@@ -130,7 +130,7 @@ MICRODUCK_WARM_START=1 HF_ENDPOINT=https://huggingface.co uv run train Mjlab-Vel
   --env.scene.num-envs 64 --agent.max-iterations 5 --agent.logger tensorboard
 ```
 
-- Exit 0, wall 29 s. Needs the 17:0x teacher patch (`patches/`).
+- Exit 0, wall 29 s. Needs the 17:07 teacher patch (`patches/`).
 - Loads: stand teacher `velstand/j3tf601c_2999`, walk anchor `velocity2/441tzs6d_3750`
   (both from the public Hub, old 61->14 auto-extended to 65->15), warm start from `8l6w5drh_3998`.
 - ~1.6-1.7 s/iter at 64 envs (velstand is heavier than velocity-flat; viewer was also on the GPU).
