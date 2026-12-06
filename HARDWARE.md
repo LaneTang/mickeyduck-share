@@ -6,6 +6,19 @@ Datasheet follow-up (2026-11-29): see [hardware adaptation review](research/DATA
 
 This is the project hardware baseline for the Raspberry Pi 5 port. It records the intended configuration, not a completed electrical or motion validation. Use this architecture when planning software and assembly rather than assuming the upstream replica's mainboard, HAT, or bus IMU arrangement.
 
+## Update 2026-12-06: onboard layout (from the project owner)
+
+Replaces the tethered bench rack below for the robot itself:
+
+- 3 LiPos hang around the duck's body.
+- Pi 5 goes in the head.
+- Camera and ToF on the face.
+- IMU in the body (owner: head or body both fine; body chosen, matches Pollen's policy).
+- 3 Waveshare boards on the duck. Exact spot not decided.
+- Only the Pi 5 power cable leaves the duck (via a dongle).
+
+Sim model estimate: ~1.29 kg (Pollen's duck 0.82 kg). See `model/README.md`.
+
 ## Current status and physical arrangement
 
 - The Raspberry Pi 5 has arrived. Its OS, networking, and SSH setup are reported complete; this session has not connected to it yet.

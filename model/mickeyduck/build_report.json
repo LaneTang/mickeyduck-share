@@ -79,7 +79,7 @@
   "link_mass_g": {
     "base_link": {
       "cad": 139.1,
-      "now": 142.2
+      "now": 562.2
     },
     "L_yaw_link": {
       "cad": 24.4,
@@ -115,7 +115,7 @@
     },
     "head_roll_link": {
       "cad": 242.7,
-      "now": 253.0
+      "now": 328.0
     },
     "jaw_link": {
       "cad": 46.8,
@@ -153,10 +153,11 @@
     -0.025100000202655792
   ],
   "mass_changes": {
+    "payload": "onboard",
     "removed": [
       {
         "part": 0,
-        "what": "NP-F970 battery (original design; ours is tethered)",
+        "what": "NP-F970 battery (original design)",
         "cad_g": 18.9
       },
       {
@@ -176,7 +177,7 @@
       },
       {
         "part": 45,
-        "what": "old lens (replaced by USB camera below)",
+        "what": "old lens (replaced by USB camera)",
         "cad_g": 2.6
       },
       {
@@ -192,7 +193,47 @@
     ],
     "added": [
       {
-        "what": "BNO055 breakout",
+        "what": "LiPo A, right side",
+        "link": "base_link",
+        "g": 120.0,
+        "pos_mm": [
+          -10.0,
+          -41.0,
+          16.0
+        ]
+      },
+      {
+        "what": "LiPo B, left side",
+        "link": "base_link",
+        "g": 120.0,
+        "pos_mm": [
+          -10.0,
+          41.0,
+          16.0
+        ]
+      },
+      {
+        "what": "LiPo C, back",
+        "link": "base_link",
+        "g": 120.0,
+        "pos_mm": [
+          -59.0,
+          0.0,
+          16.0
+        ]
+      },
+      {
+        "what": "3 Waveshare servo boards (spot TBD: in trunk)",
+        "link": "base_link",
+        "g": 30.0,
+        "pos_mm": [
+          -2.5,
+          0.0,
+          27.6
+        ]
+      },
+      {
+        "what": "BNO055 breakout (body)",
         "link": "base_link",
         "g": 3.0,
         "pos_mm": [
@@ -202,9 +243,9 @@
         ]
       },
       {
-        "what": "on-robot cables (servo bus, I2C, USB)",
+        "what": "cables in body (USB x3, battery leads, servo bus)",
         "link": "base_link",
-        "g": 20.0,
+        "g": 50.0,
         "pos_mm": [
           -2.5,
           0.0,
@@ -212,7 +253,27 @@
         ]
       },
       {
-        "what": "USB camera (Mickey17 reuse, model TBD)",
+        "what": "Raspberry Pi 5 + active cooler (head)",
+        "link": "head_roll_link",
+        "g": 65.0,
+        "pos_mm": [
+          22.9,
+          0.3,
+          11.0
+        ]
+      },
+      {
+        "what": "cables in head/neck",
+        "link": "head_roll_link",
+        "g": 10.0,
+        "pos_mm": [
+          22.9,
+          0.3,
+          -4.0
+        ]
+      },
+      {
+        "what": "USB camera (face)",
         "link": "head_roll_link",
         "g": 10.0,
         "pos_mm": [
@@ -222,7 +283,7 @@
         ]
       },
       {
-        "what": "ToF module (L8CX, TBD)",
+        "what": "ToF module (face)",
         "link": "head_roll_link",
         "g": 3.0,
         "pos_mm": [
@@ -236,6 +297,6 @@
   },
   "total_mass_g": {
     "cad": 773.0,
-    "now": 797.4
+    "now": 1292.4
   }
 }

@@ -2,6 +2,7 @@
 
 Usage:
     .venv/bin/python build_mjcf.py <path/to/mickeyduck_description> [<path/to/upstream robot_walk.xml>]
+        [--payload=onboard|tethered]   (default onboard)
 
 Writes model/mickeyduck/{robot_walk.xml, scene_walk.xml, assets/}.
 
@@ -45,24 +46,51 @@ def f(v):
     return " ".join(f"{x:.9g}" for x in v)
 
 
-# ---- Payload: tethered setup (HARDWARE.md). Pi, PSU, 3 boards, 3 LiPos stay on the bench rack.
-# Edit here when real weights are measured. Masses in kg.
+# ---- Payload. Edit here when real weights / spots are known. Masses kg, positions m (link frame).
 SERVO_KG = 0.021          # HD-1910-C001 datasheet: 21 ± 2 g (CAD export used 20 g)
 PLASTIC_DENSITY = 350     # kg/m^3 effective, used by the CAD export (hull volume x density)
 # original CAD electronics we don't carry (CAD part index: why)
 REMOVE_PARTS = {
-    0: "NP-F970 battery (original design; ours is tethered)",
+    0: "NP-F970 battery (original design)",
     11: "old IMU-to-DXL PCB", 12: "old wire hub PCB", 13: "old pogo-pin PCB",
-    45: "old lens (replaced by USB camera below)",
+    45: "old lens (replaced by USB camera)",
     47: "Pi robot HAT", 48: "Pi Zero 2W",
 }
-# parts we add: (name, link, at CAD part's centre, offset m, kg)
-ADD_PARTS = [
-    ("BNO055 breakout", "base_link", 11, (0, 0, 0), 0.003),
-    ("on-robot cables (servo bus, I2C, USB)", "base_link", 4, (0, 0, 0), 0.020),
-    ("USB camera (Mickey17 reuse, model TBD)", "head_roll_link", 45, (0, 0, 0), 0.010),
-    ("ToF module (L8CX, TBD)", "head_roll_link", 45, (0, 0, -0.010), 0.003),
-]
+# Trunk shell (base_link) spans x -50..31, y -32..32, z -27..59 mm.
+# Each part: name, link, where, kg, box size (m) or None.
+#   where = ("part", CAD index, offset) -> CAD part centre + offset;  ("at", xyz) -> fixed spot;
+#   ("head_centre", offset) -> centre of the head shell + offset.
+LIPO = 0.120   # 2S 2200 mAh XT60, typical 110-130 g. Box ~105 x 34 x 18 mm.
+PAYLOADS = {
+    # User's design, Dec 6: batteries hang around the body, Pi 5 in the head, camera + ToF
+    # on the face, IMU in the body, servo boards on the duck (spot TBD). Only the Pi 5
+    # power cable goes off the duck.
+    "onboard": [
+        ("LiPo A, right side", "base_link", ("at", (-0.010, -0.041, 0.016)), LIPO, (0.105, 0.018, 0.034)),
+        ("LiPo B, left side", "base_link", ("at", (-0.010, 0.041, 0.016)), LIPO, (0.105, 0.018, 0.034)),
+        ("LiPo C, back", "base_link", ("at", (-0.059, 0.0, 0.016)), LIPO, (0.018, 0.105, 0.034)),
+        ("3 Waveshare servo boards (spot TBD: in trunk)", "base_link", ("part", 4, (0, 0, 0.010)), 0.030, (0.045, 0.030, 0.020)),
+        ("BNO055 breakout (body)", "base_link", ("part", 11, (0, 0, 0)), 0.003, None),
+        ("cables in body (USB x3, battery leads, servo bus)", "base_link", ("part", 4, (0, 0, 0)), 0.050, None),
+        ("Raspberry Pi 5 + active cooler (head)", "head_roll_link", ("head_centre", (0, 0, 0)), 0.065, (0.085, 0.056, 0.022)),
+        ("cables in head/neck", "head_roll_link", ("head_centre", (0, 0, -0.015)), 0.010, None),
+        ("USB camera (face)", "head_roll_link", ("part", 45, (0, 0, 0)), 0.010, None),
+        ("ToF module (face)", "head_roll_link", ("part", 45, (0, 0, -0.010)), 0.003, None),
+    ],
+    # HARDWARE.md Nov 28 bench setup: Pi, PSU, boards, LiPos on a rack next to the duck.
+    "tethered": [
+        ("BNO055 breakout", "base_link", ("part", 11, (0, 0, 0)), 0.003, None),
+        ("on-robot cables (servo bus, I2C, USB)", "base_link", ("part", 4, (0, 0, 0)), 0.020, None),
+        ("USB camera", "head_roll_link", ("part", 45, (0, 0, 0)), 0.010, None),
+        ("ToF module", "head_roll_link", ("part", 45, (0, 0, -0.010)), 0.003, None),
+    ],
+}
+PAYLOAD = "onboard"
+
+
+def box_I(m, size):
+    a, b, c = size
+    return m / 12 * np.diag([b * b + c * c, a * a + c * c, a * a + b * b])
 
 
 def read_hull(path):
@@ -86,10 +114,12 @@ def adjust_inertial(M, c, Ic, changes):
     """Add (+m) / remove (-m) point masses. Returns new mass, COM, inertia about COM."""
     Io = Ic + point_I(M, c)
     mc = M * np.asarray(c, float)
-    for m, r in changes:
+    for ch in changes:
+        m, r = ch[0], ch[1]
+        own = ch[2] if len(ch) > 2 else np.zeros((3, 3))
         M += m
         mc = mc + m * np.asarray(r, float)
-        Io = Io + np.sign(m) * point_I(abs(m), r)
+        Io = Io + np.sign(m) * point_I(abs(m), r) + own
     c2 = mc / M
     I2 = Io - point_I(M, c2)
     ev = np.linalg.eigvalsh(I2)
@@ -112,8 +142,13 @@ def upstream_axes(upstream_xml):
 
 
 def main():
-    src = Path(sys.argv[1]).resolve()
-    upstream_xml = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None
+    global PAYLOAD
+    args = [a for a in sys.argv[1:] if not a.startswith("--payload=")]
+    for a in sys.argv[1:]:
+        if a.startswith("--payload="):
+            PAYLOAD = a.split("=", 1)[1]
+    src = Path(args[0]).resolve()
+    upstream_xml = Path(args[1]).resolve() if len(args) > 1 else None
     urdf = ET.parse(src / "urdf" / "mickeyduck.urdf").getroot()
     manifest = json.loads((src / "evidence" / "export-manifest.json").read_text())
 
@@ -153,7 +188,7 @@ def main():
         parts.append({"link": p["link"], "name": p["source_part"], "servo": servo, "centre": cen,
                       "cad_kg": 0.020 if servo else max(vol * PLASTIC_DENSITY, 0.001)})
     changes = {}  # link -> [(+/- kg, centre)]
-    mass_log = {"removed": [], "added": [], "servo_kg": SERVO_KG}
+    mass_log = {"payload": PAYLOAD, "removed": [], "added": [], "servo_kg": SERVO_KG}
     for i, p in enumerate(parts):
         if p["servo"]:
             changes.setdefault(p["link"], []).append((SERVO_KG - p["cad_kg"], p["centre"]))
@@ -161,10 +196,22 @@ def main():
         p = parts[i]
         changes.setdefault(p["link"], []).append((-p["cad_kg"], p["centre"]))
         mass_log["removed"].append({"part": i, "what": why, "cad_g": round(p["cad_kg"] * 1000, 1)})
-    for name, link, at, off, kg in ADD_PARTS:
-        r = parts[at]["centre"] + np.array(off)
-        changes.setdefault(link, []).append((kg, r))
-        mass_log["added"].append({"what": name, "link": link, "g": kg * 1000, "pos_mm": (r * 1000).round(1).tolist()})
+    head_lo = np.array(manifest["bounds_m"][2 * list(links).index("head_roll_link")])
+    head_hi = np.array(manifest["bounds_m"][2 * list(links).index("head_roll_link") + 1])
+    head_centre = (head_lo + head_hi) / 2 - link_pos["head_roll_link"]
+    boxes = {}  # link -> [(name, pos, size)] for visuals
+    for name, link, where, kg, size in PAYLOADS[PAYLOAD]:
+        if where[0] == "part":
+            r = parts[where[1]]["centre"] + np.array(where[2])
+        elif where[0] == "head_centre":
+            r = head_centre + np.array(where[1])
+        else:
+            r = np.array(where[1], float)
+        own = box_I(kg, size) if size else np.zeros((3, 3))
+        changes.setdefault(link, []).append((kg, r, own))
+        if size:
+            boxes.setdefault(link, []).append((name, r, size))
+        mass_log["added"].append({"what": name, "link": link, "g": round(kg * 1000, 1), "pos_mm": (r * 1000).round(1).tolist()})
     sites = {"imu": parts[IMU_PCB_PART]["centre"], "camera": parts[CAMERA_PART]["centre"]}
 
     def body_xml(link_name, joint, indent):
@@ -210,6 +257,9 @@ def main():
             if SOLE_PART.get(link_name) == idx:
                 side = "left" if link_name.startswith("L") else "right"
                 lines.append(f'{pad}  <geom name="{side}_foot_collision" class="collision" mesh="{stem}"/>')
+        for bname, bpos, bsize in boxes.get(link_name, []):
+            lines.append(f'{pad}  <!-- {bname} -->')
+            lines.append(f'{pad}  <geom type="box" class="visual" size="{f(np.array(bsize) / 2)}" pos="{f(bpos)}" rgba="0.85 0.35 0.2 1"/>')
         # sites
         if link_name == "base_link":
             lines.append(f'{pad}  <!-- TODO: real BNO055 spot and direction. Placeholder = old IMU PCB centre. -->')

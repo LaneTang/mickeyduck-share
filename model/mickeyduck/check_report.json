@@ -1,7 +1,7 @@
 {
   "joint_order_matches_pollen": true,
   "mass_kg": {
-    "ours": 0.7973,
+    "ours": 1.2923,
     "pollen": 0.8207
   },
   "joint_anchor_at_zero": {
@@ -213,14 +213,14 @@
     }
   },
   "com_minus_feet_mid_x_mm": {
-    "ours": -0.0,
+    "ours": -7.7,
     "pollen": 0.1
   },
   "drop_test_hold_stand_3s": {
     "ours": {
       "trunk_z_start": 0.1021,
-      "trunk_z_end": -0.0892,
-      "tilt_deg": 171.1,
+      "trunk_z_end": -0.0899,
+      "tilt_deg": 173.8,
       "fell": true
     },
     "pollen": {
@@ -228,6 +228,60 @@
       "trunk_z_end": -0.104,
       "tilt_deg": 176.7,
       "fell": true
+    }
+  },
+  "stiff_stand": {
+    "ours": {
+      "result": {
+        "trunk_z_start": 0.1021,
+        "trunk_z_end": 0.0991,
+        "tilt_deg": 2.0,
+        "fell": false
+      },
+      "max_joint_torque_Nm": 0.166,
+      "torque_Nm": {
+        "left_hip_yaw": 0.005,
+        "left_hip_roll": 0.143,
+        "left_hip_pitch": 0.061,
+        "left_knee": 0.166,
+        "left_ankle": 0.076,
+        "neck_pitch": 0.027,
+        "head_pitch": 0.036,
+        "head_yaw": 0.0,
+        "head_roll": 0.003,
+        "mouth": 0.009,
+        "right_hip_yaw": 0.004,
+        "right_hip_roll": 0.111,
+        "right_hip_pitch": 0.079,
+        "right_knee": 0.074,
+        "right_ankle": 0.023
+      }
+    },
+    "pollen": {
+      "result": {
+        "trunk_z_start": 0.1182,
+        "trunk_z_end": 0.1165,
+        "tilt_deg": 0.2,
+        "fell": false
+      },
+      "max_joint_torque_Nm": 0.069,
+      "torque_Nm": {
+        "left_hip_yaw": 0.0,
+        "left_hip_roll": 0.054,
+        "left_hip_pitch": 0.012,
+        "left_knee": 0.06,
+        "left_ankle": 0.01,
+        "neck_pitch": 0.019,
+        "head_pitch": 0.027,
+        "head_yaw": 0.0,
+        "head_roll": 0.001,
+        "mouth": 0.005,
+        "right_hip_yaw": 0.001,
+        "right_hip_roll": 0.064,
+        "right_hip_pitch": 0.006,
+        "right_knee": 0.069,
+        "right_ankle": 0.009
+      }
     }
   }
 }

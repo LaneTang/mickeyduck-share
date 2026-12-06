@@ -34,38 +34,52 @@ The URDF source folder is only on the Mac (`MickeyDuck/output/urdf-export/`).
 
 ## Check results (Dec 6)
 
-| | Ours | Pollen |
-| --- | --- | --- |
-| Mass | 0.797 kg (estimate, tethered) | 0.821 kg |
-| Feet below trunk origin at STAND | 101 mm | 117 mm |
-| Feet left / right of center | +36 / −41 mm | ±42 mm |
-| Stands 3 s at STAND (stiff actuators) | yes, 2.4° tilt | yes, 0.2° tilt |
-| COM ahead of feet center | 0 mm | 0.1 mm |
+Default payload = **onboard** (owner's design, HARDWARE.md Dec 6 update).
+Build the old bench setup with `--payload=tethered`.
 
-- Trunk origin sits ~20 mm higher on ours. Hip-to-foot length is about the same (116 vs 112 mm).
-- Feet are not symmetric (~5 mm). The saved CAD pose is a bit off. Check on the real robot.
-- With the weak actuator values in the MJCF, both models fall. That's expected: the training
-  code replaces the actuators with its own motor model.
+| | Onboard (default) | Tethered | Pollen |
+| --- | --- | --- | --- |
+| Mass | 1.29 kg | 0.80 kg | 0.82 kg |
+| COM vs feet center (x) | 7.7 mm behind | 0 mm | 0 mm |
+| Stands 3 s at STAND (stiff actuators) | yes, 2.0° tilt | yes, 2.4° | yes, 0.2° |
+| Max joint torque to stand | 0.17 N·m (knee) | 0.15 N·m | 0.07 N·m |
 
-## Masses (Dec 6, tethered)
+- HD-1910 at 7.4 V: stall 1.47 N·m, rated 0.36 N·m. Standing uses ~11% of stall
+  (Pollen's XL330 duck: ~13%). Walking needs more; check in training.
+- Feet below trunk origin at STAND: 101 mm (Pollen 117). Trunk origin ~20 mm higher on
+  ours; hip-to-foot length about the same. Feet ~5 mm asymmetric (saved CAD pose).
+- With the weak actuator values in the MJCF, all models fall. Expected: the training code
+  replaces the actuators with its own motor model.
 
-Setup = tethered (HARDWARE.md): Pi, PSU, 3 servo boards, 3 LiPos stay on the bench rack.
-Edit the table at the top of `build_mjcf.py` when real weights are known.
+## Masses (Dec 6)
+
+Edit `PAYLOADS` at the top of `build_mjcf.py` when real weights and spots are known.
+Payload parts show as orange boxes in the viewer.
 
 - Servos: 21 g each (HD-1910 datasheet, 21 ± 2 g). CAD had 20 g.
-- Plastic: CAD hull volume × 350 kg/m³. **Biggest guess.** Weigh the printed parts.
+- Plastic: CAD hull volume × 350 kg/m³. **A guess.** Weigh the printed parts.
 - Removed (original CAD electronics we don't carry, ~27 g as modeled): NP-F970 battery,
   old IMU/hub/pogo PCBs, lens, Pi Zero 2W, robot HAT.
-- Added: BNO055 3 g (trunk), cables 20 g (trunk), USB camera 10 g (head), ToF 3 g (head).
-- Not modeled: pull from the tether cables.
-- If we ever go untethered: +~450 g (3 × 2S 2200 mAh ≈ 360 g, Pi 5 + cooler ≈ 65 g,
-  boards ≈ 30 g). Would need a new layout and a check that the servos can carry it.
+- Onboard adds (estimates):
+
+| Part | Where | g |
+| --- | --- | --- |
+| 3 × LiPo 2S 2200 mAh | left, right, back of body | 3 × 120 |
+| Raspberry Pi 5 + cooler | head center | 65 |
+| 3 Waveshare boards | inside body (spot TBD) | 30 |
+| Cables | body 50, head 10 | 60 |
+| USB camera, ToF | face | 10, 3 |
+| BNO055 | body | 3 |
+
+- Battery and Pi spots are guesses. Biggest effects: back battery pulls COM back;
+  Pi 5 makes the head heavier (neck servos). Check the Pi 5 fits in the head.
 
 ## Still placeholders (TODO)
 
 - [ ] Weigh printed parts and the assembled duck; update `build_mjcf.py`
 - [ ] HD-1910 motor model (Pollen's is XL330). Reference: replica's HD-1910 BAM settings
-- [ ] IMU spot and direction (now: old IMU PCB spot)
-- [ ] Camera / ToF spot (now: old lens spot)
+- [ ] IMU spot and direction (body; now: old IMU PCB spot)
+- [ ] Camera / ToF spot (face; now: old lens spot)
+- [ ] Real spots of batteries, Pi 5, boards
 - [ ] Joint signs and zeros from calibration
 - [ ] Load it in `microduck_rl` on Ubuntu (task config change, not done)

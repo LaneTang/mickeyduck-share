@@ -82,6 +82,16 @@ def drop_test(m, d, seconds=3.0):
             "fell": bool(up[2] < 0.7)}
 
 
+def stand_torques(m, d, seconds=2.0):
+    """Stiff position hold at STAND on the floor; joint torque needed (N m) after settling."""
+    m.actuator_gainprm[:, 0] = 10; m.actuator_biasprm[:, 1] = -10; m.actuator_biasprm[:, 2] = -0.1
+    m.actuator_forcerange[:] = [-20, 20]
+    r = drop_test(m, d, seconds)
+    tq = {mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_ACTUATOR, a): round(float(abs(d.actuator_force[a])), 3)
+          for a in range(m.nu)}
+    return r, tq
+
+
 def main():
     upstream = Path(sys.argv[1]).resolve()
     (OURS.parent / "scene_walk.xml").write_text(SCENE)
@@ -117,6 +127,12 @@ def main():
         rep.setdefault("com_minus_feet_mid_x_mm", {})[tag] = round(float((com[0] - mid[0]) * 1000), 1)
 
     rep["drop_test_hold_stand_3s"] = {"ours": drop_test(mo, do), "pollen": drop_test(mu, du)}
+    # HD-1910 at 7.4 V: stall 1.47 N m (15 kg cm), rated 0.36 N m (3.7 kg cm)
+    rep["stiff_stand"] = {}
+    for tag, path in (("ours", OURS.parent / "scene_walk.xml"), ("pollen", up_scene)):
+        m, d = load(path)
+        r, tq = stand_torques(m, d)
+        rep["stiff_stand"][tag] = {"result": r, "max_joint_torque_Nm": max(tq.values()), "torque_Nm": tq}
     (OURS.parent / "check_report.json").write_text(json.dumps(rep, indent=2))
     print(json.dumps(rep, indent=1))
 
