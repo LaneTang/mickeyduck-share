@@ -40,7 +40,8 @@ Details: [agent-logs/2026-12-07_tlane-ubuntu.md](agent-logs/2026-12-07_tlane-ubu
       Start command tested (5 iters, PASS, 18:00 log entry). Waiting for user OK on size/length.
 - [x] Ubuntu: HD-1910 patch applied, `Mjlab-Velocity-Flat-MickeyDuck-HD1910` 5-iter smoke test PASS
 - [x] Mac: rename MJCF bodies to Pollen's names (done in `c164197`, checked on Ubuntu 18:16)
-- [ ] Log where checkpoints and logs are saved
+- [x] Log where checkpoints and logs are saved
+- [ ] **Running:** trial 1 fine-tune on OUR duck (3400 iters, ~3 h). See log entry "TRAINING STARTED".
 
 ## Later (Dec 9+)
 

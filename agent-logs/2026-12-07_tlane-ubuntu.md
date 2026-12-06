@@ -218,3 +218,29 @@ uv run train Mjlab-Velocity-Flat-MickeyDuck-HD1910 --env.scene.num-envs 64 --age
 - Conclusion: not a model bug (axes/signs look right: head tracks its commands). Fine-tune target.
   For the A->B demo the head can be commanded to stay still (head_pose = 0) at deploy.
 - Raw: [raw/2026-12-06_1842_compare-velstand-both-ducks.log](raw/2026-12-06_1842_compare-velstand-both-ducks.log)
+
+## 18:55 EST: TRAINING STARTED: trial 1, fine-tune on OUR duck, ~3 h (user OK)
+
+- User: "launch 1st fine-tune, max the laptop, 3 h trial". Viewer stopped first.
+- Sizing (warm start from `velstand/8l6w5drh_3998`, task `Mjlab-Velocity-Flat-MickeyDuck-HD1910`):
+  2048 envs 1.83 s/iter (27k steps/s); **4096 envs 3.05 s/iter (32k steps/s, GPU 95 %, 5.5 GB)**;
+  8192 envs `RuntimeError: Graph creation error: Warp CUDA error 2: out of memory`. Picked 4096.
+- Command (detached with setsid; sleep + lid-close blocked by systemd-inhibit while it runs):
+
+```sh
+MICRODUCK_WARM_START=1 HF_ENDPOINT=https://huggingface.co setsid nohup systemd-inhibit \
+  --what=sleep:idle:handle-lid-switch --who="microduck training" --why="3h fine-tune trial" --mode=block \
+  uv run train Mjlab-Velocity-Flat-MickeyDuck-HD1910 \
+  --init-checkpoint hf://pollen-robotics/microduck-training/bundles/velstand/8l6w5drh_3998 \
+  --env.scene.num-envs 4096 --agent.max-iterations 3400 --agent.logger tensorboard \
+  --agent.run-name trial1_ft_velstand
+```
+
+- `microduck_rl` @ `29fe1f1` + local patches: velstand HF teacher, Mac's HD-1910 patch. Model
+  `model/mickeyduck` @ `c164197` (onboard, 1.29 kg).
+- Run dir: `microduck_rl/logs/rsl_rl/mickeyduck_hd1910_velocity/2026-12-07_07-53-25_trial1_ft_velstand/`
+  (checkpoint every 250 iters). Console log: `~/Projects/MickeyDuck/train_runs/2026-12-06_trial1_mickeyduck_ft.log`.
+- First 40 iters: ~3.25 s/iter -> ETA ~21:55 EST. Reward 1.1 -> 82, episode length 12 -> 693 steps.
+  GPU 92 %, 86 °C, 98 W. No NaN. Note: `error_vel_*` metrics are summed per episode, so they grow
+  with episode length; not a sign of trouble.
+- Monitor: `tensorboard --logdir microduck_rl/logs/rsl_rl/mickeyduck_hd1910_velocity`.
