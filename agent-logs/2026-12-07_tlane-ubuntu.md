@@ -166,3 +166,24 @@ MICRODUCK_WARM_START=1 HF_ENDPOINT=https://huggingface.co uv run train Mjlab-Vel
 - Seen, not applied yet: Mac's HD-1910 patch `patches/microduck_rl_29fe1f1_mickeyduck-hd1910.diff`
   (tasks `Mjlab-Velocity-{Flat,Rough}-MickeyDuck-HD1910`). Needs a GPU smoke test here.
   Waiting for user OK.
+
+## 18:21 EST: Mac's HD-1910 patch applied, GPU smoke test: PASS
+
+- User OK. `git apply ../mickeyduck-share/patches/microduck_rl_29fe1f1_mickeyduck-hd1910.diff` on
+  `microduck_rl` @ `29fe1f1` (clean apply; reviewed: new files + 2 task registrations only).
+  Local, not committed in `microduck_rl`. Also still applied: the velstand teacher patch.
+- Model: `model/mickeyduck` @ `c164197` (Pollen body names, onboard payload 1.29 kg).
+
+```sh
+uv run train Mjlab-Velocity-Flat-MickeyDuck-HD1910 --env.scene.num-envs 64 --agent.max-iterations 5 --agent.logger tensorboard
+```
+
+- Exit 0, wall 25 s. No NaN (`Episode_Termination/nan_state: 0`).
+- Loads: `[BamActuator] model='m6' joints=15 kt=0.6238 R=4.9102 vin=(7.4, 8.0) force_limit=±1.02Nm`
+  and printed-bearing friction (hips/knees 0.015, ankles 0.01, head 0.006, mouth 0.003 N·m).
+- From scratch (no checkpoint), so reward -0.4 and episode length ~29 steps mean nothing yet.
+- Speed: 2.25 s/iter at 64 envs. Pollen's flat task rerun right after: 2.01 s/iter (was 0.60 at
+  16:52). The slowdown is the viser viewer (still running, GPU 66 %), not the HD-1910 model
+  (~10 % slower). **Stop the viewer before any real training run.**
+- Output: `microduck_rl/logs/rsl_rl/mickeyduck_hd1910_velocity/2026-12-07_07-20-44_velocity/`.
+- Raw: [raw/2026-12-06_1821_smoke-mickeyduck-hd1910-flat.log](raw/2026-12-06_1821_smoke-mickeyduck-hd1910-flat.log)

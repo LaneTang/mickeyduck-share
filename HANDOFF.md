@@ -38,6 +38,7 @@ Details: [agent-logs/2026-12-07_tlane-ubuntu.md](agent-logs/2026-12-07_tlane-ubu
 
 - [ ] Start a real fine-tune run from the `velstand/8l6w5drh_3998` bundle
       Start command tested (5 iters, PASS, 18:00 log entry). Waiting for user OK on size/length.
+- [x] Ubuntu: HD-1910 patch applied, `Mjlab-Velocity-Flat-MickeyDuck-HD1910` 5-iter smoke test PASS
 - [x] Mac: rename MJCF bodies to Pollen's names (done in `c164197`, checked on Ubuntu 18:16)
 - [ ] Log where checkpoints and logs are saved
 

@@ -1,0 +1,44 @@
+[mdp] Patches 1-2 active: NaN-safe reward/advantage
+[mdp] Patch 4 active: ONNX export filters passive_* joints
+[mdp] Patch 5 active: MICRODUCK_WARM_START=1 restarts curricula after checkpoint load
+[mdp] Patch 6 active: legacy 61->14 checkpoints are extended to the mouth layout on load
+[INFO] Logging experiment in directory: logs/rsl_rl/mickeyduck_hd1910_velocity/2026-12-07_07-20-44_velocity
+[BamActuator] model='m6' joints=15 kt=0.6238 R=4.9102 vin=range=(7.4, 8.0) drop_gain_range=(0.0, 0.2) force_limit=±1.02Nm friction_base=0.0158 friction_viscous=0.0003 envs=64 device=cuda:0
+[HD1910BamActuator] printed-bearing friction (N m): left_hip_yaw=0.015, left_hip_roll=0.015, left_hip_pitch=0.015, left_knee=0.015, left_ankle=0.01, head_yaw=0.006, head_roll=0.006, mouth=0.003, right_hip_yaw=0.015, right_hip_roll=0.015, right_hip_pitch=0.015, right_knee=0.015, right_ankle=0.01
+|   3   | nan_state             |  False   |
+[1m                             Learning iteration 0/5                             [0m 
+                            Mean reward: -0.46
+                    Mean episode length: 21.00
+             Metrics/twist/error_vel_xy: 0.0067
+            Metrics/twist/error_vel_yaw: 0.0281
+          Episode_Termination/nan_state: 0.0000
+                         Iteration time: 2.82s
+[1m                             Learning iteration 1/5                             [0m 
+                            Mean reward: -0.37
+                    Mean episode length: 28.24
+             Metrics/twist/error_vel_xy: 0.0281
+            Metrics/twist/error_vel_yaw: 0.1705
+          Episode_Termination/nan_state: 0.0000
+                         Iteration time: 2.26s
+[1m                             Learning iteration 2/5                             [0m 
+                            Mean reward: -0.41
+                    Mean episode length: 30.48
+             Metrics/twist/error_vel_xy: 0.0274
+            Metrics/twist/error_vel_yaw: 0.1434
+          Episode_Termination/nan_state: 0.0000
+                         Iteration time: 2.25s
+[1m                             Learning iteration 3/5                             [0m 
+                            Mean reward: -0.42
+                    Mean episode length: 29.73
+             Metrics/twist/error_vel_xy: 0.0249
+            Metrics/twist/error_vel_yaw: 0.1376
+          Episode_Termination/nan_state: 0.0000
+                         Iteration time: 2.33s
+[1m                             Learning iteration 4/5                             [0m 
+                            Mean reward: -0.43
+                    Mean episode length: 29.15
+             Metrics/twist/error_vel_xy: 0.0258
+            Metrics/twist/error_vel_yaw: 0.1438
+          Episode_Termination/nan_state: 0.0000
+                         Iteration time: 2.25s
+wall 24.63 s
