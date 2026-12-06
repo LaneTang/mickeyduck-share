@@ -80,3 +80,12 @@ HF_ENDPOINT=https://huggingface.co uv run play Mjlab-VelStand-Rough-Backlash-Mic
 - User is installing NVIDIA 580 (`sudo ubuntu-drivers install nvidia:580`) and will reboot.
 - Next session after reboot: check `nvidia-smi` shows 580, rerun the smoke test, confirm no
   `CUDA Graphs disabled` warning, compare s/iter with the 1.65 s above.
+
+## 16:42 EST: Pulled Mac's MJCF v0 (`57c2e2b`), load check on Ubuntu: OK
+
+- Pulled `12b8cf0` + `57c2e2b` from the Mac (our duck MJCF v0, CAD only).
+- Loaded `model/mickeyduck/scene_walk.xml` with mujoco 3.10.0 (microduck_rl venv, CPU):
+  17 bodies, 15 hinge joints, 15 actuators, 0.773 kg. All STL assets present.
+- Joint names and order identical to Pollen's `robot_walk.xml` @ `29fe1f1` (0.821 kg).
+  Same 7 sites (`imu_head` and `mouth_tip` in swapped order; names are what matter).
+- Not loaded in a `microduck_rl` task yet. Waiting for the user (Mac log: proposed).
