@@ -1,0 +1,89 @@
+{
+  "joints": {
+    "left_hip_yaw": {
+      "urdf": "L_yaw",
+      "axis_dot_pollen": 1.0,
+      "flipped": false
+    },
+    "left_hip_roll": {
+      "urdf": "L_roll",
+      "axis_dot_pollen": 1.0,
+      "flipped": false
+    },
+    "left_hip_pitch": {
+      "urdf": "L_pitch",
+      "axis_dot_pollen": 0.9995,
+      "flipped": true
+    },
+    "left_knee": {
+      "urdf": "L_knee",
+      "axis_dot_pollen": 0.9995,
+      "flipped": false
+    },
+    "left_ankle": {
+      "urdf": "L_ankle",
+      "axis_dot_pollen": 0.9995,
+      "flipped": false
+    },
+    "neck_pitch": {
+      "urdf": "neck_base",
+      "axis_dot_pollen": 0.9998,
+      "flipped": true
+    },
+    "head_pitch": {
+      "urdf": "neck_pitch",
+      "axis_dot_pollen": 0.9998,
+      "flipped": false
+    },
+    "head_yaw": {
+      "urdf": "head_yaw",
+      "axis_dot_pollen": 0.9998,
+      "flipped": true
+    },
+    "head_roll": {
+      "urdf": "head_roll",
+      "axis_dot_pollen": 0.9999,
+      "flipped": true
+    },
+    "mouth": {
+      "urdf": "jaw",
+      "axis_dot_pollen": 0.9992,
+      "flipped": false
+    },
+    "right_hip_yaw": {
+      "urdf": "R_yaw",
+      "axis_dot_pollen": 1.0,
+      "flipped": false
+    },
+    "right_hip_roll": {
+      "urdf": "R_roll",
+      "axis_dot_pollen": 1.0,
+      "flipped": false
+    },
+    "right_hip_pitch": {
+      "urdf": "R_pitch",
+      "axis_dot_pollen": 1.0,
+      "flipped": true
+    },
+    "right_knee": {
+      "urdf": "R_knee",
+      "axis_dot_pollen": 1.0,
+      "flipped": false
+    },
+    "right_ankle": {
+      "urdf": "R_ankle",
+      "axis_dot_pollen": 1.0,
+      "flipped": false
+    }
+  },
+  "left_sole_bottom_link_frame": [
+    0.008100000210106373,
+    -0.015300000086426735,
+    -0.02410000003874302
+  ],
+  "right_sole_bottom_link_frame": [
+    0.007600000128149986,
+    0.014600000344216824,
+    -0.025100000202655792
+  ]
+}
