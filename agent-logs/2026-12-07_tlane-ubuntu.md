@@ -89,3 +89,15 @@ HF_ENDPOINT=https://huggingface.co uv run play Mjlab-VelStand-Rough-Backlash-Mic
 - Joint names and order identical to Pollen's `robot_walk.xml` @ `29fe1f1` (0.821 kg).
   Same 7 sites (`imu_head` and `mouth_tip` in swapped order; names are what matter).
 - Not loaded in a `microduck_rl` task yet. Waiting for the user (Mac log: proposed).
+
+## 16:52 EST: Driver 580 verified, smoke test rerun: PASS, CUDA Graphs on
+
+- After reboot: kernel 7.0.0-44, NVIDIA 580.196.07 (CUDA 13.0), Secure Boot still on.
+- Same command as 03:44, `microduck_rl` @ `29fe1f1`:
+  `uv run train Mjlab-Velocity-Flat-MicroDuck --env.scene.num-envs 64 --agent.max-iterations 5 --agent.logger tensorboard`
+- Exit 0. No `CUDA Graphs disabled` warning (no "graph" text in output at all).
+- Speed: ~0.60 s/iter (was ~1.65 s/iter on driver 535), first iter 1.50 s. Wall 43 s (was 72 s).
+- Output: `microduck_rl/logs/rsl_rl/velocity/2026-12-07_05-52-18_velocity/` (not in this repo).
+- Raw log: [raw/2026-12-06_1652_smoke-velocity-flat-driver580.log](raw/2026-12-06_1652_smoke-velocity-flat-driver580.log)
+- Still waiting on the user: which option (1/2/3 in the 03:50 entry) for the velstand stand
+  teacher. Option 3 is needed for the Dec 7 fine-tune anyway.

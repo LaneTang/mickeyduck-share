@@ -28,7 +28,7 @@ Details: [agent-logs/2026-12-07_tlane-ubuntu.md](agent-logs/2026-12-07_tlane-ubu
 - [x] Smoke test (tiny run):
       `uv run train Mjlab-Velocity-Flat-MicroDuck --env.scene.num-envs 64 --agent.max-iterations 5`
       PASS (with `--agent.logger tensorboard`). 5 iters, 9 s training, 72 s wall.
-      CUDA Graphs off until the driver is >= 550.
+      Driver 580 now: CUDA Graphs on, 0.60 s/iter (was 1.65).
 - [ ] Download the `velstand` policy / bundle; play it in sim. Does it walk?
       Bundle downloaded and checksum OK. **Play blocked:** VelStand task needs a stand teacher
       from Pollen's private W&B. Also blocks the Dec 7 fine-tune. Options in the log.
