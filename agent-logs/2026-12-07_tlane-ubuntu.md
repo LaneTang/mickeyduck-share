@@ -158,3 +158,11 @@ MICRODUCK_WARM_START=1 HF_ENDPOINT=https://huggingface.co uv run train Mjlab-Vel
   only proves loading + stepping, not that ours can walk. Next useful check (proposed): run Pollen's
   trained policy on both models and compare falls.
 - Raw: [raw/2026-12-06_1800_checkB-our-duck-in-task.log](raw/2026-12-06_1800_checkB-our-duck-in-task.log)
+
+## 18:16 EST: Body-name issue (check B) already fixed by the Mac
+
+- Pulled `c164197`. `model/mickeyduck/robot_walk.xml` body names now equal Pollen's, same tree
+  order as the list in the 18:00 entry. HANDOFF item ticked.
+- Seen, not applied yet: Mac's HD-1910 patch `patches/microduck_rl_29fe1f1_mickeyduck-hd1910.diff`
+  (tasks `Mjlab-Velocity-{Flat,Rough}-MickeyDuck-HD1910`). Needs a GPU smoke test here.
+  Waiting for user OK.
