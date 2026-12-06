@@ -1,7 +1,7 @@
 {
   "joint_order_matches_pollen": true,
   "mass_kg": {
-    "ours": 0.7729,
+    "ours": 0.7973,
     "pollen": 0.8207
   },
   "joint_anchor_at_zero": {
@@ -213,14 +213,14 @@
     }
   },
   "com_minus_feet_mid_x_mm": {
-    "ours": -1.4,
+    "ours": -0.0,
     "pollen": 0.1
   },
   "drop_test_hold_stand_3s": {
     "ours": {
       "trunk_z_start": 0.1021,
-      "trunk_z_end": -0.0891,
-      "tilt_deg": 171.5,
+      "trunk_z_end": -0.0892,
+      "tilt_deg": 171.1,
       "fell": true
     },
     "pollen": {

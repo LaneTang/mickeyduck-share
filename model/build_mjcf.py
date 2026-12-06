@@ -45,10 +45,56 @@ def f(v):
     return " ".join(f"{x:.9g}" for x in v)
 
 
-def trunk_mm_to_urdf_m(p):
-    # manifest frame note: X fwd = -trunk Y, Y left = trunk X, Z up = trunk Z
-    x, y, z = p
-    return np.array([-y, x, z]) / 1000.0
+# ---- Payload: tethered setup (HARDWARE.md). Pi, PSU, 3 boards, 3 LiPos stay on the bench rack.
+# Edit here when real weights are measured. Masses in kg.
+SERVO_KG = 0.021          # HD-1910-C001 datasheet: 21 ± 2 g (CAD export used 20 g)
+PLASTIC_DENSITY = 350     # kg/m^3 effective, used by the CAD export (hull volume x density)
+# original CAD electronics we don't carry (CAD part index: why)
+REMOVE_PARTS = {
+    0: "NP-F970 battery (original design; ours is tethered)",
+    11: "old IMU-to-DXL PCB", 12: "old wire hub PCB", 13: "old pogo-pin PCB",
+    45: "old lens (replaced by USB camera below)",
+    47: "Pi robot HAT", 48: "Pi Zero 2W",
+}
+# parts we add: (name, link, at CAD part's centre, offset m, kg)
+ADD_PARTS = [
+    ("BNO055 breakout", "base_link", 11, (0, 0, 0), 0.003),
+    ("on-robot cables (servo bus, I2C, USB)", "base_link", 4, (0, 0, 0), 0.020),
+    ("USB camera (Mickey17 reuse, model TBD)", "head_roll_link", 45, (0, 0, 0), 0.010),
+    ("ToF module (L8CX, TBD)", "head_roll_link", 45, (0, 0, -0.010), 0.003),
+]
+
+
+def read_hull(path):
+    """Volume (m^3) and centroid (m, link frame) of a closed STL hull."""
+    from struct import unpack
+    raw = Path(path).read_bytes()
+    n = unpack("<I", raw[80:84])[0]
+    t = np.frombuffer(raw[84:84 + n * 50], dtype=np.dtype([("n", "<3f4"), ("v", "<9f4"), ("a", "<u2")]))["v"]
+    t = t.reshape(-1, 3, 3).astype(float)
+    v6 = np.einsum("ij,ij->i", t[:, 0], np.cross(t[:, 1], t[:, 2]))
+    return v6.sum() / 6, (t.sum(1) * v6[:, None]).sum(0) / (4 * v6.sum())
+
+
+def point_I(m, r):
+    """Inertia of a point mass m at r, about the origin."""
+    r = np.asarray(r, float)
+    return m * (r @ r * np.eye(3) - np.outer(r, r))
+
+
+def adjust_inertial(M, c, Ic, changes):
+    """Add (+m) / remove (-m) point masses. Returns new mass, COM, inertia about COM."""
+    Io = Ic + point_I(M, c)
+    mc = M * np.asarray(c, float)
+    for m, r in changes:
+        M += m
+        mc = mc + m * np.asarray(r, float)
+        Io = Io + np.sign(m) * point_I(abs(m), r)
+    c2 = mc / M
+    I2 = Io - point_I(M, c2)
+    ev = np.linalg.eigvalsh(I2)
+    assert ev.min() > 0 and ev.sum() >= 2 * ev.max() - 1e-12, f"bad inertia {ev}"
+    return M, c2, I2
 
 
 def upstream_axes(upstream_xml):
@@ -99,6 +145,28 @@ def main():
             shutil.copy(src / "meshes" / "collision" / fn, OUT / "assets" / fn)
             mesh_names.append(Path(fn).stem)
 
+    # per-part mass as the CAD export estimated it, and centre in its link frame
+    parts = []
+    for i, p in enumerate(manifest["parts"]):
+        vol, cen = read_hull(src / "meshes" / "collision" / f"part_{i:03d}.stl")
+        servo = p["category"] == "舵机"
+        parts.append({"link": p["link"], "name": p["source_part"], "servo": servo, "centre": cen,
+                      "cad_kg": 0.020 if servo else max(vol * PLASTIC_DENSITY, 0.001)})
+    changes = {}  # link -> [(+/- kg, centre)]
+    mass_log = {"removed": [], "added": [], "servo_kg": SERVO_KG}
+    for i, p in enumerate(parts):
+        if p["servo"]:
+            changes.setdefault(p["link"], []).append((SERVO_KG - p["cad_kg"], p["centre"]))
+    for i, why in REMOVE_PARTS.items():
+        p = parts[i]
+        changes.setdefault(p["link"], []).append((-p["cad_kg"], p["centre"]))
+        mass_log["removed"].append({"part": i, "what": why, "cad_g": round(p["cad_kg"] * 1000, 1)})
+    for name, link, at, off, kg in ADD_PARTS:
+        r = parts[at]["centre"] + np.array(off)
+        changes.setdefault(link, []).append((kg, r))
+        mass_log["added"].append({"what": name, "link": link, "g": kg * 1000, "pos_mm": (r * 1000).round(1).tolist()})
+    sites = {"imu": parts[IMU_PCB_PART]["centre"], "camera": parts[CAMERA_PART]["centre"]}
+
     def body_xml(link_name, joint, indent):
         pad = "  " * indent
         l = links[link_name]
@@ -125,21 +193,27 @@ def main():
             lines.append(f'{pad}  <joint name="{name}" axis="{f(axis)}" range="{lo:.6f} {hi:.6f}" class="chosen_actuator"/>')
         inert = l.find("inertial")
         I = inert.find("inertia")
-        fi = [I.get(k) for k in ("ixx", "iyy", "izz", "ixy", "ixz", "iyz")]
-        lines.append(f'{pad}  <inertial pos="{inert.find("origin").get("xyz")}" mass="{inert.find("mass").get("value")}" '
-                     f'fullinertia="{" ".join(fi)}"/>')
+        g = {k: float(I.get(k)) for k in ("ixx", "iyy", "izz", "ixy", "ixz", "iyz")}
+        Ic = np.array([[g["ixx"], g["ixy"], g["ixz"]], [g["ixy"], g["iyy"], g["iyz"]], [g["ixz"], g["iyz"], g["izz"]]])
+        M0 = float(inert.find("mass").get("value"))
+        c0 = np.array([float(x) for x in inert.find("origin").get("xyz").split()])
+        M, c, Ic = adjust_inertial(M0, c0, Ic, changes.get(link_name, []))
+        report.setdefault("link_mass_g", {})[link_name] = {"cad": round(M0 * 1000, 1), "now": round(M * 1000, 1)}
+        fi = [Ic[0, 0], Ic[1, 1], Ic[2, 2], Ic[0, 1], Ic[0, 2], Ic[1, 2]]
+        lines.append(f'{pad}  <inertial pos="{f(c)}" mass="{M:.9g}" fullinertia="{f(fi)}"/>')
         for c in l.findall("collision"):
             stem = Path(c.find("geometry/mesh").get("filename")).stem
-            lines.append(f'{pad}  <geom class="visual" mesh="{stem}"/>')
             idx = int(stem.split("_")[1])
+            if idx in REMOVE_PARTS:
+                continue  # not on our robot
+            lines.append(f'{pad}  <geom class="visual" mesh="{stem}"/>')
             if SOLE_PART.get(link_name) == idx:
                 side = "left" if link_name.startswith("L") else "right"
                 lines.append(f'{pad}  <geom name="{side}_foot_collision" class="collision" mesh="{stem}"/>')
         # sites
         if link_name == "base_link":
-            p = trunk_mm_to_urdf_m(manifest["parts"][IMU_PCB_PART]["source_matrix_column_major_mm"][12:15])
-            lines.append(f'{pad}  <!-- TODO: real BNO055 spot and direction. Placeholder = old IMU PCB origin. -->')
-            lines.append(f'{pad}  <site name="imu" group="3" pos="{f(p)}"/>')
+            lines.append(f'{pad}  <!-- TODO: real BNO055 spot and direction. Placeholder = old IMU PCB centre. -->')
+            lines.append(f'{pad}  <site name="imu" group="3" pos="{f(sites["imu"])}"/>')
         if link_name in SOLE_PART:
             side = "left" if link_name.startswith("L") else "right"
             # sole bottom centre, from the sole hull vertices (world frame = link frame at zero)
@@ -151,7 +225,7 @@ def main():
             lines.append(f'{pad}  <site name="{side}_foot" group="3" pos="{f(sole_world)}"/>')
             report[f"{side}_sole_bottom_link_frame"] = sole_world.round(4).tolist()
         if link_name == "head_roll_link":
-            cam = trunk_mm_to_urdf_m(manifest["parts"][CAMERA_PART]["source_matrix_column_major_mm"][12:15]) - link_pos[link_name]
+            cam = sites["camera"]
             lines.append(f'{pad}  <!-- TODO: camera/ToF placement from the new face plate. -->')
             lines.append(f'{pad}  <site name="head_camera" group="3" pos="{f(cam)}"/>')
             lines.append(f'{pad}  <site name="tof" group="3" pos="{f(cam)}"/>')
@@ -202,8 +276,10 @@ def main():
 </mujoco>
 """
     (OUT / "robot_walk.xml").write_text(robot)
+    report["mass_changes"] = mass_log
+    report["total_mass_g"] = {k: round(sum(v[k] for v in report["link_mass_g"].values()), 1) for k in ("cad", "now")}
     (OUT / "build_report.json").write_text(json.dumps(report, indent=2))
-    print(json.dumps(report, indent=2))
+    print(json.dumps({k: report[k] for k in ("total_mass_g", "mass_changes")}, indent=1))
 
 
 if __name__ == "__main__":

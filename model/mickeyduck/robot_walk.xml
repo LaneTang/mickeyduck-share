@@ -60,8 +60,7 @@
   <worldbody>
     <body name="trunk_base" pos="0 0 0.0997" childclass="microduck">
       <freejoint name="trunk_base_freejoint"/>
-      <inertial pos="-0.0151300139452 -0.000338097896311 0.0284182709129" mass="0.139129513770909" fullinertia="8.49274385939242e-05 9.919808977910335e-05 9.438576968097127e-05 -2.551758095934218e-07 -1.1347418940162377e-05 4.7076526262494455e-07"/>
-      <geom class="visual" mesh="part_000"/>
+      <inertial pos="-0.0100214556 -0.00024264276 0.0282173212" mass="0.142215885" fullinertia="8.44711671e-05 8.69658896e-05 8.37322558e-05 -2.95144278e-07 -2.55514393e-06 3.53864806e-07"/>
       <geom class="visual" mesh="part_001"/>
       <geom class="visual" mesh="part_002"/>
       <geom class="visual" mesh="part_003"/>
@@ -72,26 +71,23 @@
       <geom class="visual" mesh="part_008"/>
       <geom class="visual" mesh="part_009"/>
       <geom class="visual" mesh="part_010"/>
-      <geom class="visual" mesh="part_011"/>
-      <geom class="visual" mesh="part_012"/>
-      <geom class="visual" mesh="part_013"/>
-      <!-- TODO: real BNO055 spot and direction. Placeholder = old IMU PCB origin. -->
-      <site name="imu" group="3" pos="-0.0139354775 -0.022061926 0.0114947617"/>
+      <!-- TODO: real BNO055 spot and direction. Placeholder = old IMU PCB centre. -->
+      <site name="imu" group="3" pos="-0.0204163876 -0.000875134425 -0.00101420723"/>
       <body name="L_yaw_link" pos="0.002 0.0174999998 0.0147">
         <joint name="left_hip_yaw" axis="4.30211422e-16 1.14881385e-16 -1" range="-0.436332 0.523599" class="chosen_actuator"/>
-        <inertial pos="0.000893040530523 4.9834365772e-06 -0.0202450012634" mass="0.024445447319979226" fullinertia="3.436586359635898e-06 4.3452930568692675e-06 2.6264803026115397e-06 3.313108426326236e-15 -5.6150838082507487e-08 -1.4700727499068524e-14"/>
+        <inertial pos="0.000867389442 4.98343843e-06 -0.0203000959" mass="0.0254454473" fullinertia="3.43847447e-06 4.34759044e-06 2.62688958e-06 3.34263231e-15 -5.70299075e-08 -1.46373147e-14"/>
         <geom class="visual" mesh="part_014"/>
         <geom class="visual" mesh="part_015"/>
         <geom class="visual" mesh="part_016"/>
         <geom class="visual" mesh="part_017"/>
         <body name="L_roll_link" pos="0.0140038245 4.98338213e-06 -0.0144499999">
           <joint name="left_hip_roll" axis="1 -2.34296089e-16 4.16333634e-16" range="-0.383972 0.383972" class="chosen_actuator"/>
-          <inertial pos="-0.0103614665054 0.0101033903493 -0.000410726716368" mass="0.004963281552072933" fullinertia="7.310936964075786e-07 6.497807795019757e-07 1.0441180451542727e-06 9.989404156925577e-08 -2.4218284214830754e-09 5.044211913839182e-09"/>
+          <inertial pos="-0.0103614665 0.0101033903 -0.000410726716" mass="0.00496328155" fullinertia="7.31093696e-07 6.4978078e-07 1.04411805e-06 9.98940416e-08 -2.42182842e-09 5.04421191e-09"/>
           <geom class="visual" mesh="part_018"/>
           <geom class="visual" mesh="part_019"/>
           <body name="L_pitch_link" pos="-0.0165500011 0.0229429662 -0.00072165529">
             <joint name="left_hip_pitch" axis="4.69459541e-16 0.999509807 -0.0313072943" range="-1.570796 1.570796" class="chosen_actuator"/>
-            <inertial pos="-0.0209045757386 0.0135746623398 -0.00907072768583" mass="0.0545833728410441" fullinertia="1.2016463432198595e-05 2.2955840680737985e-05 1.8993682711219012e-05 -4.6219361862802213e-07 -4.259896828309028e-06 -2.7473684812287545e-07"/>
+            <inertial pos="-0.0209186624 0.0135725429 -0.00903847569" mass="0.0565833728" fullinertia="1.2134209e-05 2.34717901e-05 1.93921282e-05 -4.68970628e-07 -4.47408464e-06 -2.78265291e-07"/>
             <geom class="visual" mesh="part_020"/>
             <geom class="visual" mesh="part_021"/>
             <geom class="visual" mesh="part_022"/>
@@ -99,12 +95,12 @@
             <geom class="visual" mesh="part_024"/>
             <body name="L_knee_link" pos="-0.0352991278 -0.00070589567 -0.0225362702">
               <joint name="left_knee" axis="-3.73182388e-16 -0.999509807 0.0313072943" range="-1.570796 1.570796" class="chosen_actuator"/>
-              <inertial pos="-9.67406569393e-05 0.00561047704164 -0.0331289884008" mass="0.022156772879083353" fullinertia="4.754073549365276e-06 3.845244872485746e-06 2.3953859215145336e-06 1.1213189434870395e-09 -1.4310583841132748e-09 3.820776860973031e-07"/>
+              <inertial pos="-9.69623821e-05 0.00567889284 -0.0332091199" mass="0.0231567729" fullinertia="4.75976964e-06 3.84853941e-06 2.39778753e-06 1.1291021e-09 -1.44017435e-09 3.84890519e-07"/>
               <geom class="visual" mesh="part_025"/>
               <geom class="visual" mesh="part_026"/>
               <body name="L_ankle_link" pos="-0.000116437604 0.0207261916 -0.042608838">
                 <joint name="left_ankle" axis="-5.74627151e-17 0.999509807 -0.0313072943" range="-1.570796 1.570796" class="chosen_actuator"/>
-                <inertial pos="0.00645513706234 -0.0156651764743 -0.0111150056254" mass="0.02757486736316484" fullinertia="5.77558515245029e-06 7.493475965849651e-06 9.363277583270571e-06 -9.509326036984146e-08 4.029043217968696e-07 1.686841433107165e-07"/>
+                <inertial pos="0.00645513706 -0.0156651765 -0.0111150056" mass="0.0275748674" fullinertia="5.77558515e-06 7.49347597e-06 9.36327758e-06 -9.50932604e-08 4.02904322e-07 1.68684143e-07"/>
                 <geom class="visual" mesh="part_027"/>
                 <geom name="left_foot_collision" class="collision" mesh="part_027"/>
                 <geom class="visual" mesh="part_028"/>
@@ -118,45 +114,42 @@
       </body>
       <body name="neck_base_link" pos="0.0219186456 0.0141574023 0.0489515821">
         <joint name="neck_pitch" axis="3.23343301e-05 -0.999847701 0.017452061" range="-1.570796 1.047198" class="chosen_actuator"/>
-        <inertial pos="0.000333569279277 -0.0138067949928 0.0252409199693" mass="0.042" fullinertia="1.9380036605402548e-05 1.7745195261512377e-05 4.5628438565111365e-06 -4.058503118656267e-09 -1.631855949470961e-07 -2.9955529301202494e-07"/>
+        <inertial pos="0.000333569379 -0.0138054803 0.0252409726" mass="0.044" fullinertia="2.00227653e-05 1.83878407e-05 4.56315535e-06 -4.20797967e-09 -1.7174905e-07 -3.1077084e-07"/>
         <geom class="visual" mesh="part_031"/>
         <geom class="visual" mesh="part_032"/>
         <geom class="visual" mesh="part_033"/>
         <geom class="visual" mesh="part_034"/>
         <body name="neck_pitch_link" pos="0.000666223497 0.000872547124 0.0499879466">
           <joint name="head_pitch" axis="-3.23343301e-05 0.999847701 -0.017452061" range="-1.570796 1.570796" class="chosen_actuator"/>
-          <inertial pos="0.000133929808385 -0.0139175771593 0.00723149080378" mass="0.006359538823806994" fullinertia="1.1212739187018077e-06 7.105076224744186e-07 7.884671223751963e-07 -3.4407072493714203e-11 -1.6396708759135375e-09 -3.4718778563665953e-09"/>
+          <inertial pos="0.000133929808 -0.0139175772 0.0072314908" mass="0.00635953882" fullinertia="1.12127392e-06 7.10507622e-07 7.88467122e-07 -3.44070725e-11 -1.63967088e-09 -3.47187786e-09"/>
           <geom class="visual" mesh="part_035"/>
           <geom class="visual" mesh="part_036"/>
           <body name="head_yaw_link" pos="0.000249620269 -0.0136715352 0.0189398209">
             <joint name="head_yaw" axis="0.0133244699 0.0174509425 0.999758932" range="-2.967060 2.967060" class="chosen_actuator"/>
-            <inertial pos="0.000136083716646 -0.00668346376577 0.0145079759644" mass="0.02842372174703124" fullinertia="4.508764717294715e-06 3.6997762654579055e-06 4.750527353671072e-06 1.34618627046264e-08 6.236613305235955e-09 5.218711359200369e-09"/>
+            <inertial pos="0.000138024918 -0.00669271341 0.0144868252" mass="0.0294237217" fullinertia="4.50921041e-06 3.70015355e-06 4.75060206e-06 1.34768794e-08 6.27095127e-09 5.05509418e-09"/>
             <geom class="visual" mesh="part_041"/>
             <geom class="visual" mesh="part_042"/>
             <geom class="visual" mesh="part_043"/>
             <geom class="visual" mesh="part_044"/>
             <body name="head_roll_link" pos="-0.0177118513 0.000224078391 0.0142355224">
               <joint name="head_roll" axis="-0.999910296 -0.00113043598 0.0133462192" range="-0.436332 0.436332" class="chosen_actuator"/>
-              <inertial pos="0.0227528842254 0.00125074113752 0.00774514127207" mass="0.24266711080157577" fullinertia="0.00020317879653900556 0.0003280331861381578 0.000425581847356075 -7.280482422725611e-06 -1.251592942842949e-05 4.71122508046384e-07"/>
+              <inertial pos="0.0243336407 0.00125652407 0.00779268991" mass="0.252965207" fullinertia="0.000204214326 0.000351203266 0.000449112128 -6.87469839e-06 -1.4148531e-05 5.48990373e-07"/>
               <geom class="visual" mesh="part_037"/>
               <geom class="visual" mesh="part_038"/>
               <geom class="visual" mesh="part_039"/>
               <geom class="visual" mesh="part_040"/>
-              <geom class="visual" mesh="part_045"/>
               <geom class="visual" mesh="part_046"/>
-              <geom class="visual" mesh="part_047"/>
-              <geom class="visual" mesh="part_048"/>
               <geom class="visual" mesh="part_049"/>
               <geom class="visual" mesh="part_050"/>
               <geom class="visual" mesh="part_052"/>
               <geom class="visual" mesh="part_053"/>
               <!-- TODO: camera/ToF placement from the new face plate. -->
-              <site name="head_camera" group="3" pos="-0.00615615057 0.0602192319 0.014489368"/>
-              <site name="tof" group="3" pos="-0.00615615057 0.0602192319 0.014489368"/>
-              <site name="imu_head" group="3" pos="-0.00615615057 0.0602192319 0.014489368"/>
+              <site name="head_camera" group="3" pos="0.0713869364 -0.000532352274 0.0142930551"/>
+              <site name="tof" group="3" pos="0.0713869364 -0.000532352274 0.0142930551"/>
+              <site name="imu_head" group="3" pos="0.0713869364 -0.000532352274 0.0142930551"/>
               <body name="jaw_link" pos="0.017787392 0.039505179 0.00419057429">
                 <joint name="mouth" axis="-0.000609828946 0.999241067 0.0389476453" range="-0.087266 0.523599" class="chosen_actuator"/>
-                <inertial pos="0.0212865731524 -0.0387144998858 -0.0203426588695" mass="0.046844060524388116" fullinertia="4.369510620602805e-05 2.3303107585414048e-05 4.448776199839493e-05 -2.4752266911137934e-08 8.541523524256389e-07 3.0662898756783144e-08"/>
+                <inertial pos="0.0212865732 -0.0387144999 -0.0203426589" mass="0.0468440605" fullinertia="4.36951062e-05 2.33031076e-05 4.4487762e-05 -2.47522669e-08 8.54152352e-07 3.06628988e-08"/>
                 <geom class="visual" mesh="part_051"/>
                 <geom class="visual" mesh="part_054"/>
                 <site name="mouth_tip" group="3" pos="0.03 0 0"/>
@@ -167,19 +160,19 @@
       </body>
       <body name="R_yaw_link" pos="0.002 -0.0175000002 0.0147">
         <joint name="right_hip_yaw" axis="4.30211422e-16 1.14881385e-16 -1" range="-0.523599 0.436332" class="chosen_actuator"/>
-        <inertial pos="0.000893040530523 4.98343657719e-06 -0.0202450012052" mass="0.024445447319979226" fullinertia="3.436567873410969e-06 4.345283813756803e-06 2.626471059499074e-06 3.313108386890237e-15 -5.6150838082508214e-08 -1.4700727256389666e-14"/>
+        <inertial pos="0.000867389442 4.98343843e-06 -0.0203000958" mass="0.0254454473" fullinertia="3.43845598e-06 4.3475812e-06 2.62688034e-06 3.34270996e-15 -5.70299076e-08 -1.46371476e-14"/>
         <geom class="visual" mesh="part_055"/>
         <geom class="visual" mesh="part_056"/>
         <geom class="visual" mesh="part_057"/>
         <geom class="visual" mesh="part_058"/>
         <body name="R_roll_link" pos="0.0140038245 4.98338213e-06 -0.0144499998">
           <joint name="right_hip_roll" axis="1 -1.19479079e-16 2.3939184e-16" range="-0.383972 0.383972" class="chosen_actuator"/>
-          <inertial pos="-0.0103614665054 -0.0100084126733 3.01934328711e-06" mass="0.004963281552072932" fullinertia="7.201831825536373e-07 6.409646174825296e-07 1.0420236933197785e-06 -1.0071824471896289e-07 -5.367698121605353e-23 -1.1272145843441148e-22"/>
+          <inertial pos="-0.0103614665 -0.0100084127 3.01934329e-06" mass="0.00496328155" fullinertia="7.20183183e-07 6.40964617e-07 1.04202369e-06 -1.00718245e-07 -5.36891916e-23 -1.12755057e-22"/>
           <geom class="visual" mesh="part_059"/>
           <geom class="visual" mesh="part_060"/>
           <body name="R_pitch_link" pos="-0.0165500011 -0.0229543128 3.01934329e-06">
             <joint name="right_hip_pitch" axis="-7.34113291e-16 -1 1.58412102e-16" range="-1.570796 1.570796" class="chosen_actuator"/>
-            <inertial pos="-0.0211083044273 -0.0136467174088 -0.00793510631465" mass="0.054583372929147736" fullinertia="1.1349313852575782e-05 2.2760197893103514e-05 1.9112477443545873e-05 2.1061939330198994e-07 -4.103124260439652e-06 2.14676775023865e-07"/>
+            <inertial pos="-0.021122961 -0.0136508448 -0.00790545268" mass="0.0565833729" fullinertia="1.14543352e-05 2.32760381e-05 1.95233488e-05 2.10525976e-07 -4.30871613e-06 2.14865778e-07"/>
             <geom class="visual" mesh="part_061"/>
             <geom class="visual" mesh="part_062"/>
             <geom class="visual" mesh="part_063"/>
@@ -187,12 +180,12 @@
             <geom class="visual" mesh="part_065"/>
             <body name="R_knee_link" pos="-0.0359521018 4.16333634e-17 -0.0214908485">
               <joint name="right_knee" axis="7.50918425e-16 1 -1.30426133e-16" range="-1.570796 1.570796" class="chosen_actuator"/>
-              <inertial pos="-0.00185978373623 -0.00823345583305 -0.0328779476166" mass="0.022156772879083353" fullinertia="4.782952859990522e-06 3.9898161547412295e-06 2.555165480187886e-06 -3.2143276139159196e-08 -3.672983077184083e-08 -4.069407813729753e-07"/>
+              <inertial pos="-0.0018656792 -0.00830052286 -0.0329559799" mass="0.0231567729" fullinertia="4.78838485e-06 3.99295815e-06 2.55749114e-06 -3.23461433e-08 -3.69658662e-08 -4.09625929e-07"/>
               <geom class="visual" mesh="part_066"/>
               <geom class="visual" mesh="part_067"/>
               <body name="R_ankle_link" pos="-0.00241637001 -0.0235499992 -0.0418695635">
                 <joint name="right_ankle" axis="-8.9836992e-16 -1 -9.20487644e-17" range="-1.570796 1.570796" class="chosen_actuator"/>
-                <inertial pos="0.00616383629548 0.0151333490816 -0.0115391357876" mass="0.027574867211716328" fullinertia="5.775778006521765e-06 7.4481382108065314e-06 9.333480109630848e-06 1.0033545155518878e-07 3.2837118019711946e-07 -1.8817143884513723e-07"/>
+                <inertial pos="0.0061638363 0.0151333491 -0.0115391358" mass="0.0275748672" fullinertia="5.77577801e-06 7.44813821e-06 9.33348011e-06 1.00335452e-07 3.2837118e-07 -1.88171439e-07"/>
                 <geom class="visual" mesh="part_068"/>
                 <geom name="right_foot_collision" class="collision" mesh="part_068"/>
                 <geom class="visual" mesh="part_069"/>

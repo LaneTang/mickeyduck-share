@@ -76,6 +76,72 @@
       "flipped": false
     }
   },
+  "link_mass_g": {
+    "base_link": {
+      "cad": 139.1,
+      "now": 142.2
+    },
+    "L_yaw_link": {
+      "cad": 24.4,
+      "now": 25.4
+    },
+    "L_roll_link": {
+      "cad": 5.0,
+      "now": 5.0
+    },
+    "L_pitch_link": {
+      "cad": 54.6,
+      "now": 56.6
+    },
+    "L_knee_link": {
+      "cad": 22.2,
+      "now": 23.2
+    },
+    "L_ankle_link": {
+      "cad": 27.6,
+      "now": 27.6
+    },
+    "neck_base_link": {
+      "cad": 42.0,
+      "now": 44.0
+    },
+    "neck_pitch_link": {
+      "cad": 6.4,
+      "now": 6.4
+    },
+    "head_yaw_link": {
+      "cad": 28.4,
+      "now": 29.4
+    },
+    "head_roll_link": {
+      "cad": 242.7,
+      "now": 253.0
+    },
+    "jaw_link": {
+      "cad": 46.8,
+      "now": 46.8
+    },
+    "R_yaw_link": {
+      "cad": 24.4,
+      "now": 25.4
+    },
+    "R_roll_link": {
+      "cad": 5.0,
+      "now": 5.0
+    },
+    "R_pitch_link": {
+      "cad": 54.6,
+      "now": 56.6
+    },
+    "R_knee_link": {
+      "cad": 22.2,
+      "now": 23.2
+    },
+    "R_ankle_link": {
+      "cad": 27.6,
+      "now": 27.6
+    }
+  },
   "left_sole_bottom_link_frame": [
     0.008100000210106373,
     -0.015300000086426735,
@@ -85,5 +151,91 @@
     0.007600000128149986,
     0.014600000344216824,
     -0.025100000202655792
-  ]
+  ],
+  "mass_changes": {
+    "removed": [
+      {
+        "part": 0,
+        "what": "NP-F970 battery (original design; ours is tethered)",
+        "cad_g": 18.9
+      },
+      {
+        "part": 11,
+        "what": "old IMU-to-DXL PCB",
+        "cad_g": 1.0
+      },
+      {
+        "part": 12,
+        "what": "old wire hub PCB",
+        "cad_g": 1.0
+      },
+      {
+        "part": 13,
+        "what": "old pogo-pin PCB",
+        "cad_g": 1.0
+      },
+      {
+        "part": 45,
+        "what": "old lens (replaced by USB camera below)",
+        "cad_g": 2.6
+      },
+      {
+        "part": 47,
+        "what": "Pi robot HAT",
+        "cad_g": 1.0
+      },
+      {
+        "part": 48,
+        "what": "Pi Zero 2W",
+        "cad_g": 1.1
+      }
+    ],
+    "added": [
+      {
+        "what": "BNO055 breakout",
+        "link": "base_link",
+        "g": 3.0,
+        "pos_mm": [
+          -20.4,
+          -0.9,
+          -1.0
+        ]
+      },
+      {
+        "what": "on-robot cables (servo bus, I2C, USB)",
+        "link": "base_link",
+        "g": 20.0,
+        "pos_mm": [
+          -2.5,
+          0.0,
+          17.6
+        ]
+      },
+      {
+        "what": "USB camera (Mickey17 reuse, model TBD)",
+        "link": "head_roll_link",
+        "g": 10.0,
+        "pos_mm": [
+          71.4,
+          -0.5,
+          14.3
+        ]
+      },
+      {
+        "what": "ToF module (L8CX, TBD)",
+        "link": "head_roll_link",
+        "g": 3.0,
+        "pos_mm": [
+          71.4,
+          -0.5,
+          4.3
+        ]
+      }
+    ],
+    "servo_kg": 0.021
+  },
+  "total_mass_g": {
+    "cad": 773.0,
+    "now": 797.4
+  }
 }
