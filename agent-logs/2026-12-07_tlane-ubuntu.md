@@ -72,3 +72,10 @@ HF_ENDPOINT=https://huggingface.co uv run play Mjlab-VelStand-Rough-Backlash-Mic
 - NVIDIA driver 535 -> 580 to enable CUDA Graphs. Secure Boot is on. The signed 580 modules come
   with the newer HWE kernel 7.0.0-44, so the upgrade also installs that kernel. Reboot needed.
 - GitHub push access on this laptop (no credentials yet, `gh` not installed).
+
+## 04:15 GitHub push works; driver install started by user
+
+- User logged in with `gh` on this laptop; `f30d459` pushed to `main`.
+- User is installing NVIDIA 580 (`sudo ubuntu-drivers install nvidia:580`) and will reboot.
+- Next session after reboot: check `nvidia-smi` shows 580, rerun the smoke test, confirm no
+  `CUDA Graphs disabled` warning, compare s/iter with the 1.65 s above.
