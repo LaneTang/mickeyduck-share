@@ -80,3 +80,7 @@ Our duck + HD-1910 motors + printed-bearing friction, as a `microduck_rl` task.
 - [ ] Smoke test: `uv run train Mjlab-Velocity-Flat-MickeyDuck-HD1910 --env.scene.num-envs 64 --agent.max-iterations 5 --agent.logger tensorboard`
       Model is read from `../mickeyduck-share/model/mickeyduck` (or `$MICKEYDUCK_MODEL_DIR`).
 - [ ] No long training without the user's OK.
+- Decision (user, Dec 6): policy = **walking only**. Fine-tune target = warm start from
+  `velstand/8l6w5drh_3998` on `Mjlab-Velocity-Flat-MickeyDuck-HD1910`
+  (`MICRODUCK_WARM_START=1 ... --init-checkpoint hf://pollen-robotics/microduck-training/bundles/velstand/8l6w5drh_3998`).
+  Smoke-test that warm start (5 iters) too. Details: Mac log.
