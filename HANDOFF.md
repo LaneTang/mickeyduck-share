@@ -37,6 +37,8 @@ Details: [agent-logs/2026-12-07_tlane-ubuntu.md](agent-logs/2026-12-07_tlane-ubu
 ## Tomorrow (Dec 7)
 
 - [ ] Start a real fine-tune run from the `velstand/8l6w5drh_3998` bundle
+      Start command tested (5 iters, PASS, 18:00 log entry). Waiting for user OK on size/length.
+- [ ] Mac: rename MJCF bodies to Pollen's names (check B, 18:00 log entry)
 - [ ] Log where checkpoints and logs are saved
 
 ## Later (Dec 9+)

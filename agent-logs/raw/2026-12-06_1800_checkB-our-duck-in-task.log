@@ -1,0 +1,43 @@
+### first try (no rename)
+  rename body trunk_base -> trunk_base
+  rename body L_yaw_link -> yaw2roll
+  rename body L_roll_link -> hip_l
+  rename body L_pitch_link -> upper_leg_left
+  rename body L_knee_link -> leg_left
+  rename body L_ankle_link -> ankle_left
+  rename body neck_base_link -> cable_guide
+  rename body neck_pitch_link -> neck_pitch
+  rename body head_yaw_link -> yaw_bearing_surface
+  rename body head_roll_link -> bottom_head_shell
+  rename body jaw_link -> jaw
+  rename body R_yaw_link -> yaw2roll_2
+  rename body R_roll_link -> hip_l_2
+  rename body R_pitch_link -> upper_leg_right
+  rename body R_knee_link -> leg_right
+  rename body R_ankle_link -> ankle_right
+xml: /home/tlane/Projects/MickeyDuck/mickeyduck-share/model/mickeyduck/robot_walk.xml
+mass: 1.292 kg (whole scene)
+joints (policy order): ['left_hip_yaw', 'left_hip_roll', 'left_hip_pitch', 'left_knee', 'left_ankle', 'neck_pitch', 'head_pitch', 'head_yaw', 'head_roll', 'mouth', 'right_hip_yaw', 'right_hip_roll', 'right_hip_pitch', 'right_knee', 'right_ankle']
+actuators: 15  action dim: 15
+{'actor': (16, 65), 'critic': (16, 80)}
+step_dt: 0.02 s
+held HOME (zero action) 4.0 s, 16 envs
+  terminated (fell): 16/16  first at: 0.72
+  trunk height start 0.125 m  end 0.097 m
+  max tilt (before any fall): mean 68.6 deg  max 71.6 deg
+  rewards finite: True
+CHECK_B_DONE
+
+### Pollen baseline
+xml: src/mjlab_microduck/robot/microduck/robot_walk.xml
+mass: 0.821 kg (whole scene)
+joints (policy order): ['left_hip_yaw', 'left_hip_roll', 'left_hip_pitch', 'left_knee', 'left_ankle', 'neck_pitch', 'head_pitch', 'head_yaw', 'head_roll', 'mouth', 'right_hip_yaw', 'right_hip_roll', 'right_hip_pitch', 'right_knee', 'right_ankle']
+actuators: 15  action dim: 15
+{'actor': (16, 65), 'critic': (16, 80)}
+step_dt: 0.02 s
+held HOME (zero action) 4.0 s, 16 envs
+  terminated (fell): 16/16  first at: 0.92
+  trunk height start 0.125 m  end 0.111 m
+  max tilt (before any fall): mean 68.7 deg  max 71.2 deg
+  rewards finite: True
+CHECK_B_DONE

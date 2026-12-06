@@ -1,0 +1,45 @@
+[mdp] Patches 1-2 active: NaN-safe reward/advantage
+[mdp] Patch 4 active: ONNX export filters passive_* joints
+[mdp] Patch 5 active: MICRODUCK_WARM_START=1 restarts curricula after checkpoint load
+[mdp] Patch 6 active: legacy 61->14 checkpoints are extended to the mouth layout on load
+[INFO] Logging experiment in directory: logs/rsl_rl/velstand/2026-12-07_06-58-32_velstand
+[checkpoints] hf://pollen-robotics/microduck-training/bundles/velstand/j3tf601c_2999 -> /home/tlane/.cache/huggingface/hub/models--pollen-robotics--microduck-training/snapshots/f6514b130383bca68e1ff456e398e0915849364f/bundles/velstand/j3tf6
+[distill] legacy 61->14 teacher extended to 65->15 (function-preserving, max diff 6.1e-05)
+[checkpoints] hf://pollen-robotics/microduck-training/bundles/velocity2/441tzs6d_3750 -> /home/tlane/.cache/huggingface/hub/models--pollen-robotics--microduck-training/snapshots/f6514b130383bca68e1ff456e398e0915849364f/bundles/velocity2/441
+[distill] legacy 61->14 teacher extended to 65->15 (function-preserving, max diff 3.4e-05)
+[distill] expert BC ON: stand expert (iter 2999) on tilt>35.0° coef=1.0; walk anchor ON on tilt<25.0° coef=1.0; lr=0.0003 epochs=5 mini_batches=4 min_mb=512
+[checkpoints] hf://pollen-robotics/microduck-training/bundles/velstand/8l6w5drh_3998 -> /home/tlane/.cache/huggingface/hub/models--pollen-robotics--microduck-training/snapshots/f6514b130383bca68e1ff456e398e0915849364f/bundles/velstand/8l6w5
+[checkpoints] loading --init-checkpoint hf://pollen-robotics/microduck-training/bundles/velstand/8l6w5drh_3998
+[mdp] Patch 5: WARM START from /home/tlane/.cache/huggingface/hub/models--pollen-robotics--microduck-training/snapshots/f6514b130383bca68e1ff456e398e0915849364f/bundles/velstand/8l6w5drh_3998/model_3998.pt — common_step_counter 96048 → 
+[1m                             Learning iteration 0/5                             [0m 
+                            Mean reward: 0.52
+                    Mean episode length: 12.50
+             Metrics/twist/error_vel_xy: 0.0084
+            Metrics/twist/error_vel_yaw: 0.0116
+                         Iteration time: 2.73s
+[1m                             Learning iteration 1/5                             [0m 
+                            Mean reward: 1.24
+                    Mean episode length: 28.40
+             Metrics/twist/error_vel_xy: 0.0206
+            Metrics/twist/error_vel_yaw: 0.0884
+                         Iteration time: 1.69s
+[1m                             Learning iteration 2/5                             [0m 
+                            Mean reward: 0.90
+                    Mean episode length: 36.57
+             Metrics/twist/error_vel_xy: 0.0354
+            Metrics/twist/error_vel_yaw: 0.1826
+                         Iteration time: 1.58s
+[1m                             Learning iteration 3/5                             [0m 
+                            Mean reward: 1.45
+                    Mean episode length: 46.67
+             Metrics/twist/error_vel_xy: 0.0538
+            Metrics/twist/error_vel_yaw: 0.1859
+                         Iteration time: 1.67s
+[1m                             Learning iteration 4/5                             [0m 
+                            Mean reward: 2.07
+                    Mean episode length: 57.82
+             Metrics/twist/error_vel_xy: 0.0791
+            Metrics/twist/error_vel_yaw: 0.3007
+                         Iteration time: 1.70s
+wall 29.26 s
+exit 0

@@ -117,3 +117,44 @@ HF_ENDPOINT=https://huggingface.co uv run play Mjlab-VelStand-Rough-Backlash-Mic
 - Viewer: http://localhost:8080 (Tailscale: http://tlane-ubuntu:8080). GPU mem 683 MiB.
 - Does it walk? Waiting for the user to look.
 - Raw log: [raw/2026-12-06_1707_play-velstand-hf-teacher.log](raw/2026-12-06_1707_play-velstand-hf-teacher.log)
+
+## 18:00 EST: Check A (fine-tune start) PASS, check B (our duck in a task) loads, 1 fix needed
+
+User OK'd both. No long training. Viewer from 17:0x still running during these.
+
+### A: 5-iteration velstand fine-tune from Pollen's bundle: PASS
+
+```sh
+MICRODUCK_WARM_START=1 HF_ENDPOINT=https://huggingface.co uv run train Mjlab-VelStand-Rough-Backlash-MicroDuck \
+  --init-checkpoint hf://pollen-robotics/microduck-training/bundles/velstand/8l6w5drh_3998 \
+  --env.scene.num-envs 64 --agent.max-iterations 5 --agent.logger tensorboard
+```
+
+- Exit 0, wall 29 s. Needs the 17:0x teacher patch (`patches/`).
+- Loads: stand teacher `velstand/j3tf601c_2999`, walk anchor `velocity2/441tzs6d_3750`
+  (both from the public Hub, old 61->14 auto-extended to 65->15), warm start from `8l6w5drh_3998`.
+- ~1.6-1.7 s/iter at 64 envs (velstand is heavier than velocity-flat; viewer was also on the GPU).
+  Mean reward 0.5 -> 1.5, episode length 12 -> 47 (warm start restarts curricula; 5 iters means little).
+- Output: `microduck_rl/logs/rsl_rl/velstand/2026-12-07_06-58-32_velstand/`.
+- This is the command for tonight's run, with more envs and iterations. Not started: needs user OK.
+- Raw: [raw/2026-12-06_1800_checkA-velstand-finetune-5it.log](raw/2026-12-06_1800_checkA-velstand-finetune-5it.log)
+
+### B: our MJCF (`model/mickeyduck/robot_walk.xml`, onboard payload, 1.29 kg) in `Mjlab-Velocity-Flat-MicroDuck`
+
+- Script: [../model/check_in_task.py](../model/check_in_task.py). Builds the task with its real motor
+  model, swaps the robot XML in memory, holds HOME (zero action) 4 s on 16 envs. No training, nothing
+  changed in `microduck_rl`.
+- **First try FAILED**: `ValueError: Not all regular expressions are matched!` for bodies
+  `cable_guide, neck_pitch, yaw_bearing_surface, bottom_head_shell, jaw, yaw2roll_2`.
+  Cause: the task's head CoM randomization (`HEAD_BODY_NAMES`, `microduck_velocity_env_cfg.py:67`)
+  looks up Pollen's **body** names. Ours are `neck_base_link`, `jaw_link`, etc.
+- **Fix for the Mac (`build_mjcf.py`)**: name bodies like Pollen's, in tree order:
+  `trunk_base, yaw2roll, hip_l, upper_leg_left, leg_left, ankle_left, cable_guide, neck_pitch,
+  yaw_bearing_surface, bottom_head_shell, jaw, yaw2roll_2, hip_l_2, upper_leg_right, leg_right, ankle_right`.
+  The test with `--rename-bodies` does this in memory.
+- With the rename: loads, 15 joints in policy order, 15 actuators, action 15, obs actor 65 /
+  critic 80 (same as Pollen). Physics runs, rewards finite.
+- Zero action: all fall, ours 16/16 (first 0.72 s), Pollen's 16/16 (first 0.92 s). So this test
+  only proves loading + stepping, not that ours can walk. Next useful check (proposed): run Pollen's
+  trained policy on both models and compare falls.
+- Raw: [raw/2026-12-06_1800_checkB-our-duck-in-task.log](raw/2026-12-06_1800_checkB-our-duck-in-task.log)
