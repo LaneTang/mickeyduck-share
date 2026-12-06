@@ -1,0 +1,20 @@
+task Mjlab-Velocity-Flat-MicroDuck  envs 64  20 s  head_pose command: True
+head_pose ranges (play): ((-0.05, 0.05), (-0.05, 0.05), (-0.07, 0.07), (-0.015, 0.015))
+falls (terminations, not time-outs) in 20 s x 64 envs: 39   time-outs: 39
+mean |vx| command 0.159 m/s   actual 0.090 m/s
+joint           |cmd|  |actual|    |err|  max|act|     speed
+neck_pitch      26.2°     21.5°    17.4°    114.7°   35.7°/s
+head_pitch      26.9°     24.3°     7.1°     73.7°   32.2°/s
+head_yaw        70.6°     60.6°    18.0°    174.8°   74.1°/s
+head_roll        7.6°      6.9°     4.4°     29.9°   29.0°/s
+
+task Mjlab-Velocity-Flat-MickeyDuck-HD1910  envs 64  20 s  head_pose command: True
+head_pose ranges (play): ((-0.05, 0.05), (-0.05, 0.05), (-0.07, 0.07), (-0.015, 0.015))
+falls (terminations, not time-outs) in 20 s x 64 envs: 64   time-outs: 26
+mean |vx| command 0.158 m/s   actual 0.108 m/s
+joint           |cmd|  |actual|    |err|  max|act|     speed
+neck_pitch      26.9°     19.4°    21.0°    113.7°   49.8°/s
+head_pitch      28.6°     26.0°     7.3°     78.5°   43.7°/s
+head_yaw        68.7°     59.1°    18.5°    173.6°   89.4°/s
+head_roll        7.6°      7.0°     4.6°     28.9°   34.8°/s
+

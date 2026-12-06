@@ -197,3 +197,24 @@ uv run train Mjlab-Velocity-Flat-MickeyDuck-HD1910 --env.scene.num-envs 64 --age
 - This is a zero-shot test: the policy was trained on Pollen's 0.82 kg XL330 duck, flat task here.
   User is watching at http://localhost:8080. Result: pending user's view.
 - Stop this viewer before any training run (it ~3x slows training, 16:52 vs 18:2x numbers).
+
+## 18:42 EST: User: "head twisting" on our duck. Checked: it's the head-pose command, same on Pollen's duck
+
+- User watched velstand on our duck: walks and stays up, "lowkey stable", but the head twists a lot.
+- New script [../model/compare_policy.py](../model/compare_policy.py): runs a policy headless
+  (play config, actor-only load like `play`), 64 envs x 20 s, reports falls (not time-outs),
+  speed tracking, and per head joint commanded vs actual. Same checkpoint
+  `velstand/8l6w5drh_3998` on `Mjlab-Velocity-Flat-MicroDuck` (Pollen) and
+  `Mjlab-Velocity-Flat-MickeyDuck-HD1910` (ours).
+- **Head motion is commanded.** The task sends a random head pose every 2-5 s (`head_pose`,
+  `HEAD_POSE_CMD_RESAMPLE_S`), head_yaw up to ±170°. Mean |head_yaw cmd| ~70° on both. Both ducks
+  follow it (error ~18-19°). The ranges printed from the play cfg are the curriculum's start
+  values; the commands actually sent are the wide final ones.
+- **Ours vs Pollen** (same policy, no fine-tune):
+  - Falls: ours 64, Pollen 39 (play mode also pushes every 0.5-1 s).
+  - Head joint speed: ours 25-35 % faster (head_yaw 91 vs 74 °/s, neck_pitch 50 vs 37 °/s).
+    Looks twitchier. Likely heavier head/payload + HD-1910 vs XL330 dynamics. Not proven.
+  - Walking speed: |vx| command 0.15 m/s, actual ours 0.11, Pollen 0.09.
+- Conclusion: not a model bug (axes/signs look right: head tracks its commands). Fine-tune target.
+  For the A->B demo the head can be commanded to stay still (head_pose = 0) at deploy.
+- Raw: [raw/2026-12-06_1842_compare-velstand-both-ducks.log](raw/2026-12-06_1842_compare-velstand-both-ducks.log)
