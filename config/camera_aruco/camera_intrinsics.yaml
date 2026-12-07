@@ -1,0 +1,62 @@
+camera_name: lekiwi_camera
+image_width: 640
+image_height: 480
+camera_matrix:
+  rows: 3
+  cols: 3
+  data:
+  - 323.9819843140013
+  - 0.0
+  - 336.5161460204747
+  - 0.0
+  - 321.8810033701724
+  - 272.76668962708425
+  - 0.0
+  - 0.0
+  - 1.0
+distortion_model: plumb_bob
+distortion_coefficients:
+  rows: 1
+  cols: 5
+  data:
+  - 0.004948064522319634
+  - -0.11672827410634808
+  - 0.007679389515357998
+  - -0.006260395559039367
+  - 0.07789075351993859
+rectification_matrix:
+  rows: 3
+  cols: 3
+  data:
+  - 1.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 1.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 1.0
+projection_matrix:
+  rows: 3
+  cols: 4
+  data:
+  - 323.9819843140013
+  - 0.0
+  - 336.5161460204747
+  - 0.0
+  - 0.0
+  - 321.8810033701724
+  - 272.76668962708425
+  - 0.0
+  - 0.0
+  - 0.0
+  - 1.0
+  - 0.0
+calibration:
+  rms_reprojection_error_px: 0.5822321246292766
+  pictures_used: 26
+  board_inner_corners:
+  - 10
+  - 7
+  square_size_m: 0.025

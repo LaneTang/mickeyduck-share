@@ -1,0 +1,4 @@
+# Portable tag settings from the FOR26 course, assignment4 branch.
+# marker_size is the side length of the BLACK square, excluding white margin, in metres.
+dictionary: DICT_4X4_50
+marker_size: 0.2065
