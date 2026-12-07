@@ -357,3 +357,20 @@ MICRODUCK_WARM_START=1 HF_ENDPOINT=https://huggingface.co setsid nohup systemd-i
   (policy posture), not level as at static HOME.
 - Raw: [raw/2026-12-07_0104_check-camera.log](raw/2026-12-07_0104_check-camera.log)
 - Next: executor state machine + trials.
+
+## 01:36 EST: Executor v2 (sensors only) iterating in sim, no tether yet
+
+- `executor/executor.py` (SEARCH -> APPROACH -> ALIGN -> DONE) + `executor/run_trials.py` (random starts per spec,
+  truth only for scoring, per-trial trace CSV, optional mp4: third-person + head-cam inset).
+- Run: `MUJOCO_GL=egl uv run --with opencv-python-headless --with pyyaml python ../mickeyduck-share/executor/run_trials.py <model_3399.pt> <outdir> <n> <n_videos> [--no-tether]`
+- Iterations (no tether, seed 0):
+  - v1 1/3: camera tips UP while turning -> tag's lower edge out of view, never detected. Fix: head
+    pitch +0.25 by default, +0.35 near.
+  - v3 3/6: (a) stuck at goal: vx 0.038 is inside the policy's dead band (stands still). Fix: min move 0.06,
+    pos_tol 0.04, settle-done after 2 s within 6 cm. (b) pre-goal behind the duck -> turned the tag out of view
+    -> SEARCH loop. Fix: carrot on the centre line + keep tag within ±35° of the camera axis + search toward
+    last bearing, lost_s 2 s.
+  - v4 **9/10**: mean 13.3 s, gap 0.224 m, |lat| 1.1 cm, heading 3.9°. Fail: lost tag at 21 cm at a 30° angle
+    (too close to fit). Fix: keep-in-view tighter when close, back up while searching if last seen < 45 cm,
+    goal_gap 0.185 (stops ~2 cm early).
+  - v5: 20 trials running.
