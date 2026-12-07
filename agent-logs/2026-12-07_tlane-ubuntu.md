@@ -327,3 +327,17 @@ MICRODUCK_WARM_START=1 HF_ENDPOINT=https://huggingface.co setsid nohup systemd-i
 - No falls in any case. Turning works; sideways is weak; backward instead of turning is by design.
 - For A->B: need an outer heading controller (target -> forward vx + wz from heading error), or train
   with heading commands (`rel_heading_envs > 0`). Proposed, not done.
+
+## 00:58 EST: Task aligned with user: walk to ArUco tag on a desk. Spec written
+
+- User decisions: desk 150 × 150 cm (edges out of scope), ArUco DICT_4X4_50 **ID 1**, 0.2065 m
+  (from Mac's `config/camera_aruco/`, `86d6dc7`), camera = that calibration, **tethered** and as
+  close to reality as possible. End = in front of the tag, not touching.
+- Spec (start / end / fail, sensing rule, assumptions): [../executor/TASK_DESK_ARUCO.md](../executor/TASK_DESK_ARUCO.md)
+- Found: camera site 0.245 m above soles at HOME, looking level -> head must tilt ~20° down near the
+  tag. `LETS_EXPERIMENT.md` (AprilTag proposal in Mac notes) is not in the repo; ArUco ID 1 is the decision.
+- Mac -> Ubuntu SSH: `ssh: connect to host tlanemacbook-pro port 22: Connection refused` (Remote Login
+  off on the Mac). Used the repo instead.
+- Tools: opencv 5.1 (ArucoDetector) via `uv run --with opencv-python-headless` (microduck_rl deps untouched);
+  MuJoCo 3.10 camera supports focal_pixel / principal_pixel / resolution.
+- Next: sim scene (tag, camera, ToF, tether) on the trial-1 policy, then executor v2.
