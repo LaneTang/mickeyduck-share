@@ -244,3 +244,12 @@ MICRODUCK_WARM_START=1 HF_ENDPOINT=https://huggingface.co setsid nohup systemd-i
   GPU 92 %, 86 °C, 98 W. No NaN. Note: `error_vel_*` metrics are summed per episode, so they grow
   with episode length; not a sign of trouble.
 - Monitor: `tensorboard --logdir microduck_rl/logs/rsl_rl/mickeyduck_hd1910_velocity`.
+
+## 21:08 EST: Trial 1 status: iter 2912/3400, healthy
+
+- 2.73 s/iter (faster than first estimate), elapsed 2:14, ETA ~21:30 EST. No NaN, no errors.
+  Checkpoints model_0 ... model_2750 saved. GPU 86 %, 87 °C, 111 W.
+- Reward / episode length (max ~1000): iter 1 1.1/12, 366 113/934, 1461 136/974 (peak),
+  2191 113/946, 2913 116/942. Dip after ~1500 lines up with curricula reaching their final
+  (harder) values: head_pose_range 2.96 rad (±170°), head_pose_bias_weight 3.0, action_rate -1.0.
+- Falls vs time-outs (per log step): 0.46 / 3.92 now, was 0.79 / 2.67 at start.
