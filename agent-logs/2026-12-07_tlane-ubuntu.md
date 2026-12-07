@@ -374,3 +374,22 @@ MICRODUCK_WARM_START=1 HF_ENDPOINT=https://huggingface.co setsid nohup systemd-i
     (too close to fit). Fix: keep-in-view tighter when close, back up while searching if last seen < 45 cm,
     goal_gap 0.185 (stops ~2 cm early).
   - v5: 20 trials running.
+
+## 02:05 EST: Executor status before shutdown (user powering off the laptop). NOT finished
+
+All trials: no tether, seed 0, 20 random starts per spec, model_3399.
+
+| version | change | success | notes |
+|---|---|---|---|
+| v5 | close-range backup search, goal_gap 0.185 | 18/20 | gap 0.208, \|lat\| 2.0 cm, 15.7 s; 1 timeout (tag drops while walking 35-45 cm out) |
+| v6 | + head pan/tilt tracking of the tag (look()) | 17/20 | all 20 reached DONE (no timeouts); 3 just outside lat 5 cm |
+| **v7** | + BACKOFF if \|lat\| > 3.5 cm, lookahead 0.12 | **18/20** | \|lat\| 0.8 cm, gap 0.210, 13.6 s. Fails: done with true heading 23° (head-tracking oscillation while standing made the body creep), 1 walked into the tag on a stale estimate |
+| v8 | + track_gain 0.25, pitch ≤ 0.5, freeze head in DONE, DONE hysteresis, no blind walking < 45 cm, ToF 4x4 @ 12 cm | 9/12 (stopped) | **worse**: 2 timeouts, 1 touched_tag. Current code = v8 |
+
+- v7 parameters (to go back to): track_gain 0.4, head_pitch_range (0, 0.6), tof center 2x2 @ 0.10, no stale/close rule,
+  no DONE hysteresis. Next session: compare v7 vs v8 per change (one at a time), then tether trials (not run yet).
+- +head_yaw = look left (checked). Third-person video camera still views from behind the tag (azimuth fix needed).
+- Videos (not in repo): `~/Projects/MickeyDuck/videos/2026-12-07_desk_aruco_trial_0{0,1,2}.mp4` (v8 code;
+  00 success 12.7 s, gap 0.204 m; 01 touched tag; 02 success 5.9 s) + `..._trial_00_sheet.png`.
+- Raw: [raw/2026-12-07_0205_executor-trials.log](raw/2026-12-07_0205_executor-trials.log)
+- Stopped: viewer, TensorBoard, all sim runs. Nothing running on the GPU.

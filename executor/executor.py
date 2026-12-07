@@ -33,13 +33,13 @@ def rot2(a):
 class ExecCfg:
     goal_gap: float = 0.185         # mouth_tip to tag plane; spec target 0.20, done-tolerance makes it stop ~2 cm early
     mouth_ahead: float = 0.04       # mouth_tip ahead of the trunk origin (from the MJCF, ~0.036)
-    lookahead: float = 0.20         # aim point on the tag centre line, this far ahead of the duck's projection
+    lookahead: float = 0.12         # aim point on the tag centre line, this far ahead of the duck's projection
     keep_in_view: float = math.radians(35)  # steer so the tag stays within this of the camera axis (tighter when close)
     half_fov_x: float = math.radians(44)
     tag_half_w: float = 0.14        # half paper width + margin, m
     backup_dist: float = 0.45       # lost tag closer than this: back up while searching
     backup_vx: float = -0.10
-    pos_tol: float = 0.04           # done when the trunk is this close to the goal (along the normal) ...
+    pos_tol: float = 0.035          # done when the trunk is this close to the goal (along the normal) ...
     head_tol: float = math.radians(8)   # ... and facing the tag this well
     vx_max: float = 0.30
     wz_max: float = 0.8
@@ -52,10 +52,17 @@ class ExecCfg:
     settle_done_s: float = 2.0      # within settle_tol but not moving this long -> DONE
     settle_tol: float = 0.06
     speed_scale: float = 0.65       # achieved/commanded forward speed (measured, probe_turn) for odometry
-    tof_stop: float = 0.10          # stop forward motion if the centre ToF zones read closer than this
+    tof_stop: float = 0.12          # stop forward motion if the centre ToF zones read closer than this
     head_pitch_far: float = 0.25    # default look-down (+ = down): keeps the tag's lower edge in view while turning
     head_pitch_near: float = 0.35   # look down further near the tag
     timeout_s: float = 60.0
+    track_gain: float = 0.25        # look(): head pan/tilt step toward the tag per detection (fraction of angle error)
+    head_yaw_max: float = 0.7       # rad, + = look left
+    head_pitch_range: tuple = (0.0, 0.5)
+    stale_close_s: float = 0.3      # within close_dist, don't walk forward on a tag estimate older than this
+    close_dist: float = 0.45
+    lat_tol: float = 0.035          # off the centre line more than this at the goal -> BACKOFF and re-approach
+    backoff_s: float = 2.0
 
 
 @dataclass
@@ -68,7 +75,10 @@ class ExecState:
     search_turned: float = 0.0
     search_dir: float = 1.0
     last_dist: float = 9.0
+    head_pitch: float = 0.25
+    head_yaw: float = 0.0
     align_t: float = 0.0
+    backoff_t: float = 0.0
     last_yaw: float | None = None
     detections: int = 0
     log: list = field(default_factory=list)
@@ -102,6 +112,14 @@ class Executor:
                 s.tag_n = rot2(yaw) @ n2
                 s.tag_seen_t = sen.t
                 s.detections += 1
+                # look(): pan/tilt so the tag moves toward the image centre (OpenCV: x right, y down).
+                # Frozen once DONE: head motion while standing makes the body creep.
+                if s.state == "DONE":
+                    return yaw
+                ex = math.atan2(obs.p_cam[0], obs.p_cam[2])
+                ey = math.atan2(obs.p_cam[1], obs.p_cam[2])
+                s.head_yaw = float(np.clip(s.head_yaw - c.track_gain * ex, -c.head_yaw_max, c.head_yaw_max))
+                s.head_pitch = float(np.clip(s.head_pitch + c.track_gain * ey, *c.head_pitch_range))
         return yaw
 
     def _body(self, v_odom, yaw):
@@ -112,11 +130,11 @@ class Executor:
         c, s = self.cfg, self.s
         yaw = self._update(sen)
         seen_recently = sen.t - s.tag_seen_t < c.lost_s
-        tof_c = float(np.min(sen.tof[3:5, 3:5])) if np.isfinite(sen.tof[3:5, 3:5]).any() else math.inf
+        tof_c = float(np.min(sen.tof[2:6, 2:6])) if np.isfinite(sen.tof[2:6, 2:6]).any() else math.inf
 
         if sen.t > c.timeout_s:
             s.state = "FAIL"
-        if s.state in ("DONE", "FAIL"):
+        if s.state == "FAIL":
             return self._out(0, 0, 0, 0.0)
 
         if s.state != "SEARCH" and not seen_recently:
@@ -168,10 +186,28 @@ class Executor:
                     vx = float(np.clip(c.k_v * rho_goal * math.cos(alpha), c.vx_min_move, c.vx_max))
                 if tof_c < c.tof_stop:
                     vx = 0.0
+                if dist_tag < c.close_dist and sen.t - s.tag_seen_t > c.stale_close_s:
+                    vx = 0.0  # close and not seeing the tag: don't walk forward blind
                 return self._out(vx, 0, wz, head_pitch)
+
+        lat = float(duck_in_tag[1])
+        if s.state == "DONE":  # hold; re-align if we drifted out of tolerance
+            g = self._body(goal_o, yaw)
+            if abs(g[0]) > 0.06 or abs(face_err) > math.radians(15) or abs(lat) > 0.05:
+                s.state, s.align_t = "ALIGN", 0.0
+            return self._out(0, 0, 0, s.head_pitch)
+        if s.state == "BACKOFF":
+            s.backoff_t += 0.02
+            if s.backoff_t > c.backoff_s:
+                s.state = "APPROACH"
+            wz = float(np.clip(c.k_w * face_err, -0.5, 0.5))
+            return self._out(c.backup_vx, 0, wz, head_pitch)
 
         if s.state == "ALIGN":
             tgt = self._body(goal_o, yaw)
+            if abs(lat) > c.lat_tol:
+                s.state, s.backoff_t = "BACKOFF", 0.0
+                return self._out(0, 0, 0, head_pitch)
             if float(np.linalg.norm(tgt)) > 0.12:
                 s.state = "APPROACH"
                 return self._out(0, 0, 0, head_pitch)
@@ -194,6 +230,11 @@ class Executor:
         return self._out(0, 0, 0, 0.0)
 
     def _out(self, vx, vy, wz, head_pitch):
+        """head_pitch argument is the fallback look-down used when the tag is not being tracked."""
+        s = self.s
+        if s.state == "SEARCH" or s.state == "FAIL":
+            s.head_yaw *= 0.95  # recentre the head; the body does the searching
+            s.head_pitch += 0.05 * (head_pitch - s.head_pitch)
         self._cmd = (vx, vy, wz)
-        self._head = (0.0, head_pitch, 0.0, 0.0)
+        self._head = (0.0, s.head_pitch, s.head_yaw, 0.0)
         return self._cmd, self._head

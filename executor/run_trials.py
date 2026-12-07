@@ -88,6 +88,8 @@ for k in range(n_trials):
             hold = hold + DT if tr.speed < 0.03 else 0.0
             if hold >= 2.0:
                 reason = "done"; break
+        else:
+            hold = 0.0  # left DONE (re-aligning): the 2 s hold starts over
         if tr.t > 60.0:
             reason = "timeout"; break
     trace.close()

@@ -43,6 +43,8 @@ Details: [agent-logs/2026-12-07_tlane-ubuntu.md](agent-logs/2026-12-07_tlane-ubu
 - [x] Log where checkpoints and logs are saved
 - [x] Trial 1 fine-tune on OUR duck: done (3400 iters, 2 h 52 min). Sim: 0 falls walking, 5x fewer
       falls than Pollen's policy under pushes, steadier head. Plateau by iter 3000. See "Trial 1 FINISHED".
+- [ ] Desk-ArUco task (spec `executor/TASK_DESK_ARUCO.md`): sim executor v7 18/20 without tether; v8 regressed;
+      tether not tested. See log "Executor status before shutdown".
 - [ ] Next (needs real robot): weigh parts -> Mac updates MJCF -> short fine-tune from trial 1.
 
 ## Later (Dec 9+)
