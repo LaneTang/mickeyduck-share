@@ -288,3 +288,22 @@ MICRODUCK_WARM_START=1 HF_ENDPOINT=https://huggingface.co setsid nohup systemd-i
 - Not known (sim-to-real): masses are CAD guesses, motor params are LuwuDynamics M6 (not measured
   on our servos), bearing friction guessed, joint zeros/signs untested, flat ground only.
 - Raw: [raw/2026-12-06_2135_eval-trial1-fair.log](raw/2026-12-06_2135_eval-trial1-fair.log)
+
+## 22:59 EST: Trial 1 FINISHED. Final checkpoint evaluated
+
+- Ended cleanly at iter 3399/3400, 2:52:14 training time, no errors / NaN. Sleep inhibitor released.
+- My completion watcher never fired: `pgrep -f "<train command>"` matched the watcher's own
+  shell. Fix next time: match the python process (e.g. `pgrep -f "bin/python.*train"`) or wait on the PID.
+- Outputs in `microduck_rl/logs/rsl_rl/mickeyduck_hd1910_velocity/2026-12-07_07-53-25_trial1_ft_velstand/`:
+  model_0 ... model_3250, model_3399, and `2026-12-07_07-53-25_trial1_ft_velstand.onnx` (from model_3399).
+  ONNX: input `obs` [1,65], output `actions` [1,15], ops Sub/Div/Gemm/Elu (obs normalization baked
+  in), metadata joint_names, default_joint_pos, action_scale, stiffness/damping, obs/command names.
+  Not in this repo (weights license).
+- Fair eval of model_3399 (same as the 21:4x table):
+  - DEMO (no push, head still): 0 falls, vx 0.122 (cmd 0.194), xy/yaw err 0.170/0.277, head_yaw drift
+    1.9° mean / 14° max, action rate 0.054, knee torque mean 0.17-0.19 N·m.
+  - HARD 64 envs: 21 falls (model_3000: 15). Re-run at 256 envs: model_3000 56 falls, model_3399
+    67 falls; tracking and head error the same (yaw err 11.3° vs 11.6°). = Tie within noise.
+    Training plateaued by ~iter 3000.
+- Candidate policy: trial 1 model_3399 (has ONNX) or model_3000 (marginally fewer falls). Both fine in sim.
+- Raw: [raw/2026-12-06_2259_eval-trial1-final.log](raw/2026-12-06_2259_eval-trial1-final.log)

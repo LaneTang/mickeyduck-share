@@ -41,7 +41,9 @@ Details: [agent-logs/2026-12-07_tlane-ubuntu.md](agent-logs/2026-12-07_tlane-ubu
 - [x] Ubuntu: HD-1910 patch applied, `Mjlab-Velocity-Flat-MickeyDuck-HD1910` 5-iter smoke test PASS
 - [x] Mac: rename MJCF bodies to Pollen's names (done in `c164197`, checked on Ubuntu 18:16)
 - [x] Log where checkpoints and logs are saved
-- [ ] **Running:** trial 1 fine-tune on OUR duck (3400 iters, ~3 h). See log entry "TRAINING STARTED".
+- [x] Trial 1 fine-tune on OUR duck: done (3400 iters, 2 h 52 min). Sim: 0 falls walking, 5x fewer
+      falls than Pollen's policy under pushes, steadier head. Plateau by iter 3000. See "Trial 1 FINISHED".
+- [ ] Next (needs real robot): weigh parts -> Mac updates MJCF -> short fine-tune from trial 1.
 
 ## Later (Dec 9+)
 
