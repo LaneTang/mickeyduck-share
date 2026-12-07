@@ -307,3 +307,23 @@ MICRODUCK_WARM_START=1 HF_ENDPOINT=https://huggingface.co setsid nohup systemd-i
     Training plateaued by ~iter 3000.
 - Candidate policy: trial 1 model_3399 (has ONNX) or model_3000 (marginally fewer falls). Both fine in sim.
 - Raw: [raw/2026-12-06_2259_eval-trial1-final.log](raw/2026-12-06_2259_eval-trial1-final.log)
+
+## 23:07 EST: User: "when the target velocity changes, the duck doesn't turn around". Checked
+
+- Command = body-frame (vx, vy, wz), sampled independently. `rel_heading_envs = 0.0` (no heading
+  target), vx ±0.4, vy ±0.3, wz ±1.0 (`microduck_velocity_env_cfg.py:651-659`). So the policy is
+  trained to walk in any direction without facing it. It turns only when wz != 0.
+- New [../model/probe_turn.py](../model/probe_turn.py): fixed command 5 s, 64 envs, no pushes, head still,
+  mean over last 4 s. Ours = trial1 model_3399 on our duck; Pollen = velstand on Pollen's duck.
+
+| command (vx, vy, wz) | ours: actual | Pollen: actual |
+|---|---|---|
+| turn in place wz 0.5 | wz 0.39 (78 %) | wz 0.18 (36 %) |
+| turn in place wz 1.0 | wz 0.75 (75 %) | wz 0.76 (76 %) |
+| walk + turn (0.2, 0, 0.5) | vx 0.12, wz 0.42 (84 %) | vx 0.07, wz 0.30 (59 %) |
+| backward vx -0.3 | vx -0.19 (65 %) | vx -0.08 (26 %) |
+| sideways vy 0.25 | vy 0.075 (30 %) | vy 0.00 (0 %) |
+
+- No falls in any case. Turning works; sideways is weak; backward instead of turning is by design.
+- For A->B: need an outer heading controller (target -> forward vx + wz from heading error), or train
+  with heading commands (`rel_heading_envs > 0`). Proposed, not done.
