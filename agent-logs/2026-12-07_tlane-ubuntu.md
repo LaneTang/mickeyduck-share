@@ -341,3 +341,19 @@ MICRODUCK_WARM_START=1 HF_ENDPOINT=https://huggingface.co setsid nohup systemd-i
 - Tools: opencv 5.1 (ArucoDetector) via `uv run --with opencv-python-headless` (microduck_rl deps untouched);
   MuJoCo 3.10 camera supports focal_pixel / principal_pixel / resolution.
 - Next: sim scene (tag, camera, ToF, tether) on the trial-1 policy, then executor v2.
+
+## 01:04 EST: Desk-ArUco sim backend + perception built; camera chain verified
+
+- New in `executor/`: `sim_backend.py` (trial-1 policy in mjlab, 1 env; tag ID 1 entity; calibrated head
+  camera with lens distortion; ToF 8x8 by rays; IMU with yaw offset + drift; tether pull; truth for
+  scoring only), `perception.py` (ArUco detect + IPPE pose, camera->trunk by encoder FK on our MJCF),
+  `check_camera.py`.
+- Run: `MUJOCO_GL=egl uv run --with opencv-python-headless --with pyyaml python ../mickeyduck-share/executor/check_camera.py <model_3399.pt> <outdir>`
+- Bugs found + fixed on the way: tag face hidden (renderer hides geom group 4 -> group 0);
+  `mj_kinematics` doesn't set camera poses (added `mj_camlight`); **MuJoCo `principal_pixel` sign is
+  opposite to OpenCV** (gave 5-18 cm errors) -> `[W/2 - cx, H/2 - cy]`.
+- Result: tag position error 0.0-0.3 cm, reprojection 0.01-0.15 px, 5/6 poses (miss = head pitched up,
+  tag bottom out of view, expected). **+head_pitch = look down.** Standing camera looks ~9-11° down
+  (policy posture), not level as at static HOME.
+- Raw: [raw/2026-12-07_0104_check-camera.log](raw/2026-12-07_0104_check-camera.log)
+- Next: executor state machine + trials.
