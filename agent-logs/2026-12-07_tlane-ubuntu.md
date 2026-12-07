@@ -259,3 +259,32 @@ MICRODUCK_WARM_START=1 HF_ENDPOINT=https://huggingface.co setsid nohup systemd-i
 - `uv run play Mjlab-Velocity-Flat-MickeyDuck-HD1910 --checkpoint-file logs/rsl_rl/mickeyduck_hd1910_velocity/2026-12-07_07-53-25_trial1_ft_velstand/model_1500.pt --num-envs 4 --viewer viser`
 - model_1500 = nearest saved checkpoint to the reward peak (iter 1461). Viewer at :8080.
   Training still running (iter 2964/3400), slowed a bit by the viewer.
+
+## 21:35 EST: Diagnosis of trial 1 (user: head smoother at model_1500; "good enough?")
+
+- Eval bug found + fixed in `model/compare_policy.py`: loading a checkpoint restores the step
+  counter (72025 at iter 3000), but the head_pose range only updates on episode resets. So runs
+  with more falls got wider head commands (2° vs 70°+). The 21:1x numbers and the 18:2x
+  Pollen-vs-ours head numbers are only comparable between runs that both had pushes. Now
+  `--head=full` (final range all run) or `--head=still` (head cmd 0). Probe output in raw log.
+- Fair eval on OUR duck, 64 envs x 20 s, policies: Pollen velstand (no fine-tune), trial1
+  model_1500, model_3000.
+
+| | Pollen | m1500 | m3000 |
+|---|---|---|---|
+| HARD (pushes every 0.5-1 s, head ±170°): falls | 74 | 52 | **15** |
+| HARD: head_yaw error (cmd ~83°) | 20.4° | 29.2° | **12.0°** |
+| DEMO (no push, head still): falls | 0 | 0 | 0 |
+| DEMO: vx actual (cmd 0.194 m/s) | 0.087 | 0.125 | 0.120 |
+| DEMO: xy / yaw tracking error | 0.199 / 0.337 | 0.169 / 0.288 | 0.170 / 0.290 |
+| DEMO: head_yaw drift mean / max | 4.7° / 94° | 1.7° / 20° | 2.8° / 13° |
+| DEMO: action rate | 0.063 | 0.054 | 0.053 |
+| DEMO: knee torque mean (rated 0.36 N·m) | 0.20 | 0.20 | 0.19 |
+
+- model_1500's "reward peak" was an easier curriculum (head range reached ±170° only at iter 2000).
+  model_3000 is clearly better under hard conditions. Use 3000 / final, not 1500.
+- Weak spots: forward speed ~62 % of command; yaw error ~0.29 rad/s; ankle torque peaks reach the
+  sim limit (1.02 N·m) even in calm walking; knees average ~55 % of HD-1910 rated torque.
+- Not known (sim-to-real): masses are CAD guesses, motor params are LuwuDynamics M6 (not measured
+  on our servos), bearing friction guessed, joint zeros/signs untested, flat ground only.
+- Raw: [raw/2026-12-06_2135_eval-trial1-fair.log](raw/2026-12-06_2135_eval-trial1-fair.log)

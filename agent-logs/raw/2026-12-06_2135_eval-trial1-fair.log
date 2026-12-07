@@ -1,0 +1,168 @@
+== fair_1_demo.log
+task Mjlab-Velocity-Flat-MickeyDuck-HD1910  envs 64  20 s  pushes: False  head: still  ckpt: model_3998.pt
+head_pose ranges (play): ((0.0, 0.0), (0.0, 0.0), (0.0, 0.0), (0.0, 0.0))
+falls (terminations, not time-outs) in 20 s x 64 envs: 0   time-outs: 64
+mean |vx| command 0.194 m/s   actual 0.087 m/s
+velocity tracking error: xy 0.199 m/s   yaw 0.337 rad/s
+action rate (mean |a_t - a_t-1|): 0.0628
+torque |mean| / max per joint (N m; HD-1910 rated 0.36, stall 1.47):
+  left_hip_yaw     0.055 / 0.688
+  left_hip_roll    0.123 / 0.780
+  left_hip_pitch   0.094 / 1.016
+  left_knee        0.209 / 0.935
+  left_ankle       0.092 / 1.016
+  neck_pitch       0.068 / 0.963
+  head_pitch       0.065 / 0.550
+  head_yaw         0.054 / 1.016
+  head_roll        0.047 / 0.335
+  mouth            0.244 / 1.004
+  right_hip_yaw    0.050 / 0.456
+  right_hip_roll   0.113 / 0.718
+  right_hip_pitch  0.094 / 0.946
+  right_knee       0.196 / 1.016
+  right_ankle      0.099 / 0.960
+joint           |cmd|  |actual|    |err|  max|act|     speed
+neck_pitch       0.0°      5.9°     5.9°     45.7°   20.8°/s
+head_pitch       0.0°      3.7°     3.7°     21.5°   19.4°/s
+head_yaw         0.0°      4.7°     4.7°     94.4°   32.2°/s
+head_roll        0.0°      4.3°     4.3°     16.0°   21.4°/s
+== fair_1_hard.log
+task Mjlab-Velocity-Flat-MickeyDuck-HD1910  envs 64  20 s  pushes: True  head: full  ckpt: model_3998.pt
+head_pose ranges (play): ((-1.1, 1.1), (-1.1, 1.1), (-2.96, 2.96), (-0.31, 0.31))
+falls (terminations, not time-outs) in 20 s x 64 envs: 74   time-outs: 19
+mean |vx| command 0.155 m/s   actual 0.111 m/s
+velocity tracking error: xy 0.205 m/s   yaw 0.535 rad/s
+action rate (mean |a_t - a_t-1|): 0.0860
+torque |mean| / max per joint (N m; HD-1910 rated 0.36, stall 1.47):
+  left_hip_yaw     0.078 / 0.987
+  left_hip_roll    0.129 / 1.016
+  left_hip_pitch   0.155 / 1.016
+  left_knee        0.232 / 1.016
+  left_ankle       0.115 / 1.016
+  neck_pitch       0.139 / 1.016
+  head_pitch       0.105 / 1.016
+  head_yaw         0.087 / 1.016
+  head_roll        0.056 / 1.016
+  mouth            0.305 / 1.016
+  right_hip_yaw    0.073 / 1.016
+  right_hip_roll   0.111 / 0.942
+  right_hip_pitch  0.152 / 1.016
+  right_knee       0.226 / 1.016
+  right_ankle      0.129 / 1.016
+joint           |cmd|  |actual|    |err|  max|act|     speed
+neck_pitch      31.6°     22.0°    23.3°    113.5°   50.9°/s
+head_pitch      30.1°     26.6°     7.6°    106.4°   45.5°/s
+head_yaw        82.8°     70.5°    20.4°    174.8°   94.8°/s
+head_roll        8.8°      7.3°     4.6°     28.5°   35.5°/s
+== fair_2_demo.log
+task Mjlab-Velocity-Flat-MickeyDuck-HD1910  envs 64  20 s  pushes: False  head: still  ckpt: model_1500.pt
+head_pose ranges (play): ((0.0, 0.0), (0.0, 0.0), (0.0, 0.0), (0.0, 0.0))
+falls (terminations, not time-outs) in 20 s x 64 envs: 0   time-outs: 64
+mean |vx| command 0.194 m/s   actual 0.125 m/s
+velocity tracking error: xy 0.169 m/s   yaw 0.288 rad/s
+action rate (mean |a_t - a_t-1|): 0.0542
+torque |mean| / max per joint (N m; HD-1910 rated 0.36, stall 1.47):
+  left_hip_yaw     0.049 / 0.415
+  left_hip_roll    0.121 / 0.769
+  left_hip_pitch   0.087 / 0.734
+  left_knee        0.232 / 0.893
+  left_ankle       0.115 / 1.016
+  neck_pitch       0.045 / 0.624
+  head_pitch       0.064 / 0.389
+  head_yaw         0.037 / 0.230
+  head_roll        0.054 / 0.380
+  mouth            0.088 / 1.011
+  right_hip_yaw    0.049 / 0.529
+  right_hip_roll   0.117 / 0.908
+  right_hip_pitch  0.088 / 0.684
+  right_knee       0.174 / 0.860
+  right_ankle      0.099 / 0.838
+joint           |cmd|  |actual|    |err|  max|act|     speed
+neck_pitch       0.0°      4.2°     4.2°     13.3°   10.2°/s
+head_pitch       0.0°      2.1°     2.1°     10.8°    9.8°/s
+head_yaw         0.0°      1.7°     1.7°     19.9°   11.4°/s
+head_roll        0.0°      3.4°     3.4°     13.0°   40.1°/s
+== fair_2_hard.log
+task Mjlab-Velocity-Flat-MickeyDuck-HD1910  envs 64  20 s  pushes: True  head: full  ckpt: model_1500.pt
+head_pose ranges (play): ((-1.1, 1.1), (-1.1, 1.1), (-2.96, 2.96), (-0.31, 0.31))
+falls (terminations, not time-outs) in 20 s x 64 envs: 52   time-outs: 34
+mean |vx| command 0.155 m/s   actual 0.136 m/s
+velocity tracking error: xy 0.200 m/s   yaw 0.575 rad/s
+action rate (mean |a_t - a_t-1|): 0.0782
+torque |mean| / max per joint (N m; HD-1910 rated 0.36, stall 1.47):
+  left_hip_yaw     0.075 / 1.016
+  left_hip_roll    0.110 / 1.016
+  left_hip_pitch   0.162 / 1.016
+  left_knee        0.217 / 1.016
+  left_ankle       0.122 / 1.016
+  neck_pitch       0.132 / 1.016
+  head_pitch       0.101 / 1.011
+  head_yaw         0.079 / 1.016
+  head_roll        0.059 / 1.016
+  mouth            0.172 / 1.016
+  right_hip_yaw    0.073 / 1.016
+  right_hip_roll   0.107 / 1.016
+  right_hip_pitch  0.154 / 1.016
+  right_knee       0.200 / 1.016
+  right_ankle      0.118 / 1.016
+joint           |cmd|  |actual|    |err|  max|act|     speed
+neck_pitch      30.7°     17.7°    18.0°    113.1°   34.2°/s
+head_pitch      31.5°     25.7°     9.8°     81.7°   40.3°/s
+head_yaw        82.5°     57.2°    29.2°    174.5°   85.7°/s
+head_roll        9.2°      9.9°     4.7°     29.4°   42.7°/s
+== fair_3_demo.log
+task Mjlab-Velocity-Flat-MickeyDuck-HD1910  envs 64  20 s  pushes: False  head: still  ckpt: model_3000.pt
+head_pose ranges (play): ((0.0, 0.0), (0.0, 0.0), (0.0, 0.0), (0.0, 0.0))
+falls (terminations, not time-outs) in 20 s x 64 envs: 0   time-outs: 64
+mean |vx| command 0.194 m/s   actual 0.120 m/s
+velocity tracking error: xy 0.170 m/s   yaw 0.290 rad/s
+action rate (mean |a_t - a_t-1|): 0.0525
+torque |mean| / max per joint (N m; HD-1910 rated 0.36, stall 1.47):
+  left_hip_yaw     0.048 / 0.352
+  left_hip_roll    0.114 / 0.756
+  left_hip_pitch   0.091 / 0.742
+  left_knee        0.203 / 0.785
+  left_ankle       0.105 / 1.012
+  neck_pitch       0.050 / 0.483
+  head_pitch       0.050 / 0.389
+  head_yaw         0.037 / 0.310
+  head_roll        0.031 / 0.183
+  mouth            0.154 / 1.016
+  right_hip_yaw    0.054 / 0.479
+  right_hip_roll   0.119 / 0.875
+  right_hip_pitch  0.084 / 0.652
+  right_knee       0.177 / 0.921
+  right_ankle      0.102 / 0.959
+joint           |cmd|  |actual|    |err|  max|act|     speed
+neck_pitch       0.0°      1.8°     1.8°     13.2°    9.9°/s
+head_pitch       0.0°      2.0°     2.0°      9.2°   10.2°/s
+head_yaw         0.0°      2.8°     2.8°     13.2°   10.3°/s
+head_roll        0.0°      2.1°     2.1°      8.1°    7.2°/s
+== fair_3_hard.log
+task Mjlab-Velocity-Flat-MickeyDuck-HD1910  envs 64  20 s  pushes: True  head: full  ckpt: model_3000.pt
+head_pose ranges (play): ((-1.1, 1.1), (-1.1, 1.1), (-2.96, 2.96), (-0.31, 0.31))
+falls (terminations, not time-outs) in 20 s x 64 envs: 15   time-outs: 50
+mean |vx| command 0.157 m/s   actual 0.118 m/s
+velocity tracking error: xy 0.184 m/s   yaw 0.456 rad/s
+action rate (mean |a_t - a_t-1|): 0.0666
+torque |mean| / max per joint (N m; HD-1910 rated 0.36, stall 1.47):
+  left_hip_yaw     0.064 / 1.016
+  left_hip_roll    0.114 / 0.983
+  left_hip_pitch   0.145 / 1.016
+  left_knee        0.200 / 1.016
+  left_ankle       0.118 / 1.016
+  neck_pitch       0.144 / 1.016
+  head_pitch       0.096 / 1.014
+  head_yaw         0.064 / 1.016
+  head_roll        0.041 / 0.921
+  mouth            0.177 / 1.016
+  right_hip_yaw    0.072 / 1.016
+  right_hip_roll   0.114 / 0.978
+  right_hip_pitch  0.146 / 1.016
+  right_knee       0.185 / 1.016
+  right_ankle      0.115 / 1.016
+joint           |cmd|  |actual|    |err|  max|act|     speed
+neck_pitch      31.5°     20.5°    15.8°     82.9°   34.3°/s
+head_pitch      31.5°     29.2°     5.8°     74.6°   30.9°/s
+head_yaw        85.4°     83.4°    12.0°    173.2°   71.1°/s
+head_roll        9.2°      8.8°     2.6°     28.4°   16.5°/s
