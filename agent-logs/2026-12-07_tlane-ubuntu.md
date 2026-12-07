@@ -253,3 +253,9 @@ MICRODUCK_WARM_START=1 HF_ENDPOINT=https://huggingface.co setsid nohup systemd-i
   2191 113/946, 2913 116/942. Dip after ~1500 lines up with curricula reaching their final
   (harder) values: head_pose_range 2.96 rad (±170°), head_pose_bias_weight 3.0, action_rate -1.0.
 - Falls vs time-outs (per log step): 0.46 / 3.92 now, was 0.79 / 2.67 at start.
+
+## 21:12 EST: Playing trial-1 peak checkpoint for the user
+
+- `uv run play Mjlab-Velocity-Flat-MickeyDuck-HD1910 --checkpoint-file logs/rsl_rl/mickeyduck_hd1910_velocity/2026-12-07_07-53-25_trial1_ft_velstand/model_1500.pt --num-envs 4 --viewer viser`
+- model_1500 = nearest saved checkpoint to the reward peak (iter 1461). Viewer at :8080.
+  Training still running (iter 2964/3400), slowed a bit by the viewer.
