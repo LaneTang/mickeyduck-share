@@ -19,7 +19,7 @@ Everything laid flat on the desk, nothing in the body. Tick each box. Tool: [too
 - [ ] Camera: `v4l2-ctl --list-devices` lists it; grab one frame
 
 ## 3. One servo
-New servos are all ID 1. Two ID-1 servos on one bus = garbage. Do IDs one servo at a time.
+New servos are all ID 1. Two ID-1 servos on one bus = garbage. Add servos to the bus one at a time; each newcomer is the only ID 1, so `setid 1 <new>` is safe.
 - [ ] Board on USB, 1 servo plugged, battery on
 - [ ] `ls /dev/ttyACM*` shows the board
 - [ ] `scan` → `[1]`

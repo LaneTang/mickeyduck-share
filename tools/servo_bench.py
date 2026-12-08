@@ -8,7 +8,7 @@ Factory default: ID 1, 1 Mbps.
 
   python3 servo_bench.py PORT scan              # ping IDs 0..253
   python3 servo_bench.py PORT read 1            # position / voltage / temp, torque stays off
-  python3 servo_bench.py PORT setid 1 10        # change ID 1 -> 10 (ONLY ONE servo on the bus!)
+  python3 servo_bench.py PORT setid 1 10        # change ID 1 -> 10 (only ONE servo may have ID 1)
   python3 servo_bench.py PORT wiggle 10         # +-100 steps (~9 deg) around current pos, then torque off
   python3 servo_bench.py PORT watch 10 11 12    # live position readout, move joints by hand
 
@@ -95,9 +95,12 @@ def main():
             print(status(bus, sid))
     elif cmd == "setid":
         old, new = args
-        others = [i for i in range(254) if i != old and bus.ping(i)]
-        if others or not bus.ping(old):
-            sys.exit(f"stop: need exactly one servo (ID {old}) on the bus; also saw {others}")
+        # Other servos may stay on the bus, as long as only ONE servo has ID `old`
+        # (add servos one at a time: each new one arrives as factory ID 1).
+        if not bus.ping(old):
+            sys.exit(f"stop: no reply from ID {old}")
+        if bus.ping(new):
+            sys.exit(f"stop: ID {new} is already used on this bus")
         bus.write(old, REG_LOCK, [0])
         bus.write(old, REG_ID, [new])
         time.sleep(0.05)
