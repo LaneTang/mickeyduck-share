@@ -61,13 +61,13 @@ class Bus:
                 self.s.write(packet(sid, instr, params))
                 self.s.flush()
                 r = self._rx(sid)
-            except (serial.SerialException, OSError):
+            except Exception:  # SerialException, OSError, termios.error after a USB reset
                 # USB board unplugged/replugged: reopen once and retry
                 try:
                     self.s.close()
                     time.sleep(0.2)
                     self.s = serial.Serial(self.port, 1_000_000, timeout=0.01)
-                except (serial.SerialException, OSError):
+                except Exception:
                     pass
                 r = None
             if r is not None:
