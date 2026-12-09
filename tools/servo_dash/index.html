@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MickeyDuck servo dashboard</title>
+<style>
+  :root { --bg:#f6f5f1; --card:#fff; --ink:#1d1d1b; --mute:#77756f; --line:#e3e1da; --ok:#1f8a4c; --warn:#c47a00; --bad:#c2372f; --acc:#2a5bd7; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 -apple-system, system-ui, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:16px 24px; border-bottom:1px solid var(--line); background:var(--card); display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:17px; margin:0 12px 0 0; }
+  h2 { font-size:14px; margin:0 0 10px; }
+  main { padding:16px 24px; display:grid; gap:16px; max-width:1300px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; }
+  .chip { display:inline-block; padding:2px 8px; border-radius:99px; font-size:12px; border:1px solid var(--line); margin-right:6px; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); } .mute { color:var(--mute); }
+  .chip.ok { border-color:var(--ok); } .chip.bad { border-color:var(--bad); }
+  .bar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  select, button, input { font:inherit; padding:5px 9px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  button { cursor:pointer; background:#f3f2ee; }
+  button:hover { border-color:#bbb; }
+  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+  button.danger { color:var(--bad); }
+  button:disabled { opacity:.5; cursor:default; }
+  .card { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { font-weight:600; font-size:12px; color:var(--mute); }
+  td.num { font-variant-numeric:tabular-nums; text-align:right; }
+  .note { font-size:12px; color:var(--mute); }
+  .banner { padding:10px 12px; border-radius:6px; margin-bottom:10px; background:#fff7e6; border:1px solid #f0d49a; }
+  .banner.bad { background:#fdecea; border-color:#f2b8b3; }
+  #log { font:12px ui-monospace, Menlo, monospace; max-height:180px; overflow:auto; white-space:pre-wrap; }
+  .gauge { width:120px; height:8px; background:#eee; border-radius:4px; position:relative; display:inline-block; vertical-align:middle; }
+  .gauge i { position:absolute; top:-3px; width:3px; height:14px; background:var(--acc); }
+  .gauge b { position:absolute; left:50%; top:0; width:1px; height:8px; background:#999; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MickeyDuck servo dashboard</h1>
+  <span id="checks" class="note">loading…</span>
+</header>
+<main>
+  <section class="card">
+    <div class="bar">
+      <label>Port <select id="port"></select></label>
+      <label>Board <select id="board"><option value="L">L: left leg (20–24)</option><option value="R">R: right leg (10–14)</option><option value="U">U: neck/head (29–33)</option></select></label>
+      <button class="primary" id="scan">Scan bus</button>
+      <label><input type="checkbox" id="live" checked> Live readout</label>
+      <span class="note" id="scanmsg"></span>
+    </div>
+    <p class="note" style="margin:8px 0 0">New servos are all ID 1. Add one servo to the chain at a time, scan, then give it its ID. Wiggle moves ±9° and turns torque off after.</p>
+  </section>
+
+  <section class="card">
+    <h2>On this bus</h2>
+    <div id="banner"></div>
+    <table>
+      <thead><tr><th>ID</th><th>Joint</th><th>Link</th><th class="num">Pos</th><th>From centre</th><th class="num">V</th><th class="num">°C</th><th class="num">mA</th><th>Torque</th><th>Actions</th></tr></thead>
+      <tbody id="servos"><tr><td colspan="10" class="mute">Press Scan bus.</td></tr></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Calibration: board <span id="calboard"></span></h2>
+    <p class="note" style="margin:0 0 8px">Per joint: pose it at neutral (as in the CAD) and press <b>Set zero here</b>. Wiggle to see which way + moves and pick the sign. With torque off, move the joint by hand to each end and press <b>Record min / max</b>.</p>
+    <table>
+      <thead><tr><th>ID</th><th>Joint</th><th>On bus</th><th>Now (deg)</th><th>Zero</th><th>Sign</th><th class="num">Min (deg)</th><th class="num">Max (deg)</th><th>Record</th></tr></thead>
+      <tbody id="calib"></tbody>
+    </table>
+    <p class="note">Saved on the Pi in <code>~/servo_dash/calibration.json</code>. <a href="#" id="dl">Download JSON</a></p>
+  </section>
+
+  <section class="card">
+    <h2>Log</h2>
+    <div id="log"></div>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const DEG = 360 / 4096;
+let info = null, found = [], state = {}, busy = false, pick = {};
+
+function log(msg, cls = "") {
+  const t = new Date().toLocaleTimeString();
+  $("#log").insertAdjacentHTML("afterbegin", `<div class="${cls}">${t}  ${msg}</div>`);
+}
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+const port = () => $("#port").value;
+const board = () => $("#board").value;
+const deg = p => p == null ? "–" : ((p - 2048) * DEG).toFixed(1);
+const jointsOf = b => info.boards[b];
+const nameOf = id => { for (const b in info.boards) for (const [i, n] of info.boards[b]) if (i === id) return n; return null; };
+
+async function loadInfo() {
+  info = await api("/api/info");
+  const c = info.checks;
+  $("#checks").innerHTML =
+    `<span class="chip ${c.ports.length ? "ok" : "bad"}">servo ports: ${c.ports.length}</span>` +
+    `<span class="chip ${c["i2c-1"] ? "ok" : "bad"}">I²C bus ${c["i2c-1"] ? "ready" : "missing"}</span>` +
+    `<span class="chip ${c.usb_cameras.length ? "ok" : "bad"}">USB camera: ${c.usb_cameras.length ? "found" : "none"}</span>`;
+  const prev = port();
+  $("#port").innerHTML = c.ports.map(p => `<option value="${p}">${p.replace("/dev/serial/by-id/", "usb: ")}${info.calib.ports[p] ? "  [" + info.calib.ports[p] + "]" : ""}</option>`).join("");
+  if (prev && c.ports.includes(prev)) $("#port").value = prev;
+  const lab = info.calib.ports[port()];
+  if (lab) $("#board").value = lab;
+  renderCalib();
+}
+
+async function scan() {
+  busy = true; $("#scan").disabled = true; $("#scanmsg").textContent = "scanning IDs 0–253 (about 5 s)…";
+  try {
+    await api("/api/label", { port: port(), board: board() });
+    const r = await api("/api/scan", { port: port() });
+    found = r.servos; state = {};
+    $("#scanmsg").textContent = `found ${found.length}: ${found.map(s => s.id).join(", ") || "none"}`;
+    log(`scan ${port()}: ${found.map(s => `${s.id} (${Math.round(s.quality * 100)}% link)`).join(", ") || "nothing"}`);
+    await loadInfo();
+  } catch (e) { log("scan failed: " + e.message, "bad"); }
+  busy = false; $("#scan").disabled = false; renderServos(); renderCalib();
+}
+
+function renderServos() {
+  const tb = $("#servos");
+  if (!found.length) { tb.innerHTML = `<tr><td colspan="10" class="mute">No servos found. Check power, the jumper (B for USB) and the cable.</td></tr>`; $("#banner").innerHTML = ""; return; }
+  const present = new Set(found.map(s => s.id));
+  const free = jointsOf(board()).filter(([id]) => !present.has(id));
+  let ban = "";
+  if (found.some(s => s.quality < 0.9)) ban += `<div class="banner bad">Bad link on some IDs. Most likely several servos share one ID (all new servos are ID 1). Unplug the chain after the first new servo.</div>`;
+  if (present.has(1)) ban += `<div class="banner">A new servo (ID 1) is on the bus. Pick its joint below and press <b>Set ID</b>. Not sure which joint? Press <b>Wiggle</b> and watch.</div>`;
+  $("#banner").innerHTML = ban;
+  tb.innerHTML = found.map(s => {
+    const st = state[s.id];
+    const q = Math.round(s.quality * 100);
+    const g = st ? Math.max(0, Math.min(100, st.pos / 4095 * 100)) : 50;
+    const opts = free.map(([id, n]) => `<option value="${id}" ${pick[s.id] == id ? "selected" : ""}>${id} ${n}</option>`).join("");
+    return `<tr>
+      <td><b>${s.id}</b></td>
+      <td>${s.joint || '<span class="warn">not assigned</span>'}</td>
+      <td class="${q >= 95 ? "ok" : q >= 80 ? "warn" : "bad"}">${q}%</td>
+      <td class="num">${st ? st.pos : "–"}</td>
+      <td><span class="gauge" title="0 … 4095, centre 2048"><b></b><i style="left:${g}%"></i></span> ${st ? deg(st.pos) + "°" : ""}</td>
+      <td class="num ${st && st.volt < 6.6 ? "bad" : ""}">${st ? st.volt.toFixed(1) : "–"}</td>
+      <td class="num ${st && st.temp > 60 ? "bad" : ""}">${st ? st.temp : "–"}</td>
+      <td class="num">${st && st.current_ma != null ? st.current_ma : "–"}</td>
+      <td>${st ? (st.torque ? '<span class="warn">on</span>' : "off") : "–"}${st && st.status ? ` <span class="bad">err ${st.status}</span>` : ""}</td>
+      <td class="bar">
+        ${opts ? `<select id="new${s.id}" onchange="pick[${s.id}]=this.value">${opts}</select><button onclick="setId(${s.id})">Set ID</button>` : ""}
+        <button onclick="act('wiggle', ${s.id})">Wiggle</button>
+        <button onclick="torque(${s.id}, ${st && st.torque ? 0 : 1})">${st && st.torque ? "Torque off" : "Hold"}</button>
+      </td></tr>`;
+  }).join("");
+}
+
+function renderCalib() {
+  if (!info) return;
+  $("#calboard").textContent = board();
+  const cal = info.calib.joints;
+  const present = new Set(found.map(s => s.id));
+  $("#calib").innerHTML = jointsOf(board()).map(([id, n]) => {
+    const c = cal[id] || {}, st = state[id], on = present.has(id);
+    const f = v => v == null ? "–" : deg(v);
+    return `<tr>
+      <td><b>${id}</b></td><td>${n}${id === 29 ? ' <span class="note">(29 or 34: open)</span>' : ""}</td>
+      <td>${on ? '<span class="ok">yes</span>' : '<span class="mute">no</span>'}</td>
+      <td class="num">${st ? deg(st.pos) : "–"}</td>
+      <td>${c.zeroed ? `<span class="ok">set</span> <span class="note">${c.zeroed}</span>` : '<span class="mute">not set</span>'}</td>
+      <td><select onchange="record(${id}, 'sign', +this.value)" ${on ? "" : "disabled"}>
+            <option value="">?</option><option value="1" ${c.sign === 1 ? "selected" : ""}>+1</option><option value="-1" ${c.sign === -1 ? "selected" : ""}>−1</option></select></td>
+      <td class="num">${f(c.min)}</td><td class="num">${f(c.max)}</td>
+      <td class="bar">
+        <button onclick="zero(${id})" ${on ? "" : "disabled"}>Set zero here</button>
+        <button onclick="recPos(${id}, 'min')" ${on ? "" : "disabled"}>Record min</button>
+        <button onclick="recPos(${id}, 'max')" ${on ? "" : "disabled"}>Record max</button>
+      </td></tr>`;
+  }).join("");
+}
+
+async function act(kind, id, extra = {}) {
+  busy = true;
+  try { const r = await api("/api/" + kind, { port: port(), id, ...extra }); log(r.msg, "ok"); return r; }
+  catch (e) { log(`${kind} ID ${id}: ${e.message}`, "bad"); }
+  finally { busy = false; }
+}
+async function setId(id) {
+  const nw = +$("#new" + id).value;
+  if (!confirm(`Change servo ID ${id} to ${nw} (${nameOf(nw)})?`)) return;
+  if (await act("setid", id, { new: nw })) await scan();
+}
+const torque = (id, on) => act("torque", id, { on });
+async function zero(id) {
+  if (!confirm(`Pose ${nameOf(id)} at its neutral position now. Make the current position the new centre (2048)?`)) return;
+  const r = await act("zero", id);
+  if (r) await record(id, "zeroed", new Date().toLocaleString());
+}
+async function recPos(id, field) {
+  const st = state[id];
+  if (!st) return log(`ID ${id}: no live reading yet`, "bad");
+  await record(id, field, st.pos);
+}
+async function record(id, field, value) {
+  try { const r = await api("/api/record", { board: board(), id, field, value }); info.calib = r.calib; log(r.msg, "ok"); renderCalib(); }
+  catch (e) { log("save failed: " + e.message, "bad"); }
+}
+
+async function poll() {
+  if ($("#live").checked && !busy && found.length) {
+    try { const r = await api("/api/state", { port: port(), ids: found.map(s => s.id) }); state = r; if (document.activeElement.tagName !== "SELECT") { renderServos(); renderCalib(); } }
+    catch (e) { /* keep polling */ }
+  }
+  setTimeout(poll, 400);
+}
+
+$("#scan").onclick = scan;
+$("#port").onchange = () => { found = []; state = {}; const lab = info.calib.ports[port()]; if (lab) $("#board").value = lab; renderServos(); renderCalib(); };
+$("#board").onchange = () => { renderServos(); renderCalib(); };
+$("#dl").onclick = e => { e.preventDefault(); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(info.calib, null, 2)], { type: "application/json" })); a.download = "calibration.json"; a.click(); };
+loadInfo().then(poll).catch(e => log("cannot reach the Pi: " + e.message, "bad"));
+</script>
+</body>
+</html>
