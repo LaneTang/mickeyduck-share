@@ -47,11 +47,11 @@
     <div class="bar">
       <label>Port <select id="port"></select></label>
       <label>Board <select id="board"><option value="L">L: left leg (20–24)</option><option value="R">R: right leg (10–14)</option><option value="U">U: neck/head (29–33)</option></select></label>
-      <button class="primary" id="scan">Scan bus</button>
-      <label><input type="checkbox" id="live" checked> Live readout</label>
+      <button id="scan">Full scan (all IDs)</button>
+      <label><input type="checkbox" id="live" checked> Live scan</label>
       <span class="note" id="scanmsg"></span>
     </div>
-    <p class="note" style="margin:8px 0 0">New servos are all ID 1. Add one servo to the chain at a time, scan, then give it its ID. Wiggle moves ±9° and turns torque off after.</p>
+    <p class="note" style="margin:8px 0 0">Live scan watches ID 1 and this board’s IDs: plug in the next servo and it appears within about 2 s. New servos are all ID 1, so add one at a time, then give it its ID. Wiggle moves ±9° and turns torque off after.</p>
   </section>
 
   <section class="card">
@@ -129,7 +129,7 @@ async function scan() {
 
 function renderServos() {
   const tb = $("#servos");
-  if (!found.length) { tb.innerHTML = `<tr><td colspan="10" class="mute">No servos found. Check power, the jumper (B for USB) and the cable.</td></tr>`; $("#banner").innerHTML = ""; return; }
+  if (!found.length) { tb.innerHTML = `<tr><td colspan="10" class="mute">No servos found yet. Check power, the jumper (B for USB) and the cable. Live scan keeps looking.</td></tr>`; $("#banner").innerHTML = ""; return; }
   const present = new Set(found.map(s => s.id));
   const free = jointsOf(board()).filter(([id]) => !present.has(id));
   let ban = "";
@@ -210,10 +210,21 @@ async function record(id, field, value) {
   catch (e) { log("save failed: " + e.message, "bad"); }
 }
 
+let tick = 0;
 async function poll() {
-  if ($("#live").checked && !busy && found.length) {
-    try { const r = await api("/api/state", { port: port(), ids: found.map(s => s.id) }); state = r; if (document.activeElement.tagName !== "SELECT") { renderServos(); renderCalib(); } }
-    catch (e) { /* keep polling */ }
+  tick++;
+  if ($("#live").checked && !busy && port()) {
+    try {
+      if (tick % 4 === 1) {  // live scan: new ID-1 servo + this board's IDs
+        const ids = [...new Set([1, ...jointsOf(board()).map(([i]) => i), ...found.map(s => s.id)])];
+        const r = await api("/api/presence", { port: port(), ids });
+        const before = found.map(s => s.id).join(","), now = r.servos.map(s => s.id).join(",");
+        if (before !== now) log(`bus changed: ${before || "empty"} -> ${now || "empty"}`);
+        found = r.servos;
+      }
+      if (found.length) state = await api("/api/state", { port: port(), ids: found.map(s => s.id) });
+      if (document.activeElement.tagName !== "SELECT") { renderServos(); renderCalib(); }
+    } catch (e) { /* keep polling */ }
   }
   setTimeout(poll, 400);
 }

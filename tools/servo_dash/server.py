@@ -56,10 +56,20 @@ class Bus:
 
     def tx(self, sid, instr, params=b"", tries=3):
         for _ in range(tries):
-            self.s.reset_input_buffer()
-            self.s.write(packet(sid, instr, params))
-            self.s.flush()
-            r = self._rx(sid)
+            try:
+                self.s.reset_input_buffer()
+                self.s.write(packet(sid, instr, params))
+                self.s.flush()
+                r = self._rx(sid)
+            except (serial.SerialException, OSError):
+                # USB board unplugged/replugged: reopen once and retry
+                try:
+                    self.s.close()
+                    time.sleep(0.2)
+                    self.s = serial.Serial(self.port, 1_000_000, timeout=0.01)
+                except (serial.SerialException, OSError):
+                    pass
+                r = None
             if r is not None:
                 return r
         return None
@@ -240,17 +250,58 @@ def do_wiggle(bus, sid, amp):
     return {"msg": f"ID {sid} wiggle: start {p0}, + then - {amp} steps, reached {seen}, torque off"}
 
 
-def do_zero(bus, sid):
-    """Make the current position read 2048 (STS reg 40 <- 128), stored in EEPROM."""
-    bus.write(sid, 40, [0])
+def ofs_dec(r):  # reg 31: 0..2047 = +0..2047, 2048..4095 = -0..-2047
+    return r if r < 2048 else -(r - 2048)
+
+
+def ofs_enc(v):
+    v = max(-2047, min(2047, v))
+    return v if v >= 0 else 2048 - v
+
+
+def _write_ofs(bus, sid, v):
+    raw = ofs_enc(v)
     bus.write(sid, 55, [0])
-    ok = bus.write(sid, 40, [128])
+    bus.write(sid, 31, [raw & 0xFF, raw >> 8])
     time.sleep(0.05)
     bus.write(sid, 55, [1])
+    time.sleep(0.05)
+    return bus.pos(sid)
+
+
+def do_zero(bus, sid):
+    """Make the current position read 2048 by writing the offset register 31 (EEPROM).
+
+    The HD-1910 ignores the STS 'write 128 to reg 40' shortcut (tested 2026-12-09), and
+    the offset's sign convention is not in the manual, so try one sign, check, else the other.
+    """
+    bus.write(sid, 40, [0])
+    d = bus.read(sid, 31, 2)
     p = bus.pos(sid)
-    if not ok or p is None:
+    if d is None or p is None:
         raise RuntimeError("no reply")
-    return {"msg": f"ID {sid} zeroed, now reads {p} (should be ~2048)", "pos": p}
+    old = ofs_dec(d[0] | d[1] << 8)
+    err = ((p - 2048 + 2048) % 4096) - 2048  # wrap to -2048..2047
+    tried = []
+    for cand in (old + err, old - err):
+        if abs(cand) > 2047:
+            continue
+        q = _write_ofs(bus, sid, cand)
+        tried.append((cand, q))
+        if q is not None and abs(q - 2048) <= 15:
+            return {"msg": f"ID {sid} zeroed: offset {old} -> {cand}, now reads {q}", "pos": q, "offset": cand}
+    q = _write_ofs(bus, sid, old)
+    raise RuntimeError(f"zero failed, offset restored to {old} (reads {q}); tried {tried}")
+
+
+def do_presence(bus, ids):
+    """Quick live scan: which of these IDs answer, and how cleanly (5 pings each)."""
+    out = []
+    for i in ids:
+        if bus.ping(i, tries=2):
+            q = sum(bus.ping(i) for _ in range(5)) / 5
+            out.append({"id": i, "joint": joint_name(i), "quality": q})
+    return {"servos": out}
 
 
 def do_record(board, sid, field, value):
@@ -308,6 +359,8 @@ class H(BaseHTTPRequestHandler):
             with bus.lock:
                 if path == "/api/scan":
                     res = do_scan(bus)
+                elif path == "/api/presence":
+                    res = do_presence(bus, [int(i) for i in req["ids"]])
                 elif path == "/api/state":
                     res = do_state(bus, [int(i) for i in req["ids"]])
                 elif path == "/api/setid":
