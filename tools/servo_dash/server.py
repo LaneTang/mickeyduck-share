@@ -250,13 +250,13 @@ def do_wiggle(bus, sid, amp):
     return {"msg": f"ID {sid} wiggle: start {p0}, + then - {amp} steps, reached {seen}, torque off"}
 
 
-def ofs_dec(r):  # reg 31: 0..2047 = +0..2047, 2048..4095 = -0..-2047
-    return r if r < 2048 else -(r - 2048)
+def ofs_dec(r):  # HD-1910 reg 31: bit 15 = sign (tested 2026-12-09; the STS manual's bit-11 rule is wrong here)
+    return -(r & 0x7FFF) if r & 0x8000 else r
 
 
 def ofs_enc(v):
     v = max(-2047, min(2047, v))
-    return v if v >= 0 else 2048 - v
+    return v if v >= 0 else 0x8000 | -v
 
 
 def _write_ofs(bus, sid, v):
@@ -281,17 +281,18 @@ def do_zero(bus, sid):
     if d is None or p is None:
         raise RuntimeError("no reply")
     old = ofs_dec(d[0] | d[1] << 8)
-    err = ((p - 2048 + 2048) % 4096) - 2048  # wrap to -2048..2047
-    tried = []
-    for cand in (old + err, old - err):
-        if abs(cand) > 2047:
-            continue
-        q = _write_ofs(bus, sid, cand)
-        tried.append((cand, q))
-        if q is not None and abs(q - 2048) <= 15:
-            return {"msg": f"ID {sid} zeroed: offset {old} -> {cand}, now reads {q}", "pos": q, "offset": cand}
+    # reading = raw - offset (tested). The position does not wrap at 4096 and can go negative
+    # after crossing the seam; a power cycle resets that.
+    err = p - 2048
+    if abs(old + err) > 2047:
+        err = (p % 4096) - 2048
+    cand = max(-2047, min(2047, old + err))
+    q = _write_ofs(bus, sid, cand)
+    if q is not None and abs(q - 2048) <= 15:
+        return {"msg": f"ID {sid} zeroed: offset {old} -> {cand}, now reads {q}", "pos": q, "offset": cand}
+    tried = [(cand, q)]
     q = _write_ofs(bus, sid, old)
-    raise RuntimeError(f"zero failed, offset restored to {old} (reads {q}); tried {tried}")
+    raise RuntimeError(f"zero failed, offset restored to {old} (reads {q}); tried {tried}. If it reads beyond 0..4095, power-cycle the servos and try again.")
 
 
 def do_presence(bus, ids):
