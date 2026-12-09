@@ -30,7 +30,7 @@ SEAM_MARGIN = 200  # steps (~17 deg) kept away from the 0/4095 encoder seam when
 BOARDS = {
     "L": [(20, "left_hip_yaw"), (21, "left_hip_roll"), (22, "left_hip_pitch"), (23, "left_knee"), (24, "left_ankle")],
     "R": [(10, "right_hip_yaw"), (11, "right_hip_roll"), (12, "right_hip_pitch"), (13, "right_knee"), (14, "right_ankle")],
-    "U": [(30, "neck_pitch"), (31, "head_pitch"), (32, "head_yaw"), (33, "head_roll"), (29, "mouth")],
+    "U": [(30, "neck_pitch"), (31, "head_pitch"), (32, "head_yaw"), (33, "head_roll"), (34, "mouth")],
 }
 
 

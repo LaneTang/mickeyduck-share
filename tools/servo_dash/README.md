@@ -10,6 +10,6 @@ docker rm -f servo_dash; docker run -d --name servo_dash --network host --user 1
 ```
 
 - Ports: USB boards (`/dev/serial/by-id/*`, jumper on B) and GPIO UARTs `ttyAMA0/2/3` (jumper on A).
-- Joint map = `~/mickeyduck/duck_core/joint_map.py` (L 20-24, R 10-14, U 30-33 + mouth 29, mouth ID still open).
+- Joint map = `~/mickeyduck/duck_core/joint_map.py` (L 20-24, R 10-14, U 30-34 (mouth 34)).
 - Wiggle refuses near the 0/4095 seam; "Set zero here" writes 128 to reg 40 (current position -> 2048, saved in EEPROM).
 - Calibration is saved to `~/servo_dash/calibration.json` (zero time, sign, min, max per servo ID).

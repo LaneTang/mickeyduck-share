@@ -46,7 +46,7 @@
   <section class="card">
     <div class="bar">
       <label>Port <select id="port"></select></label>
-      <label>Board <select id="board"><option value="L">L: left leg (20–24)</option><option value="R">R: right leg (10–14)</option><option value="U">U: neck/head (29–33)</option></select></label>
+      <label>Board <select id="board"><option value="L">L: left leg (20–24)</option><option value="R">R: right leg (10–14)</option><option value="U">U: neck/head (30–34)</option></select></label>
       <button id="scan">Full scan (all IDs)</button>
       <label><input type="checkbox" id="live" checked> Live scan</label>
       <span class="note" id="scanmsg"></span>
@@ -168,7 +168,7 @@ function renderCalib() {
     const c = cal[id] || {}, st = state[id], on = present.has(id);
     const f = v => v == null ? "–" : deg(v);
     return `<tr>
-      <td><b>${id}</b></td><td>${n}${id === 29 ? ' <span class="note">(29 or 34: open)</span>' : ""}</td>
+      <td><b>${id}</b></td><td>${n}</td>
       <td>${on ? '<span class="ok">yes</span>' : '<span class="mute">no</span>'}</td>
       <td class="num">${st ? deg(st.pos) : "–"}</td>
       <td>${c.zeroed ? `<span class="ok">set</span> <span class="note">${c.zeroed}</span>` : '<span class="mute">not set</span>'}</td>
