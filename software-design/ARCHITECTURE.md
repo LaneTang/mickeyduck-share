@@ -1,7 +1,7 @@
 # MickeyDuck software architecture
 
 Status: **owner's design, 2026-12-10. This file is the single source of truth.**
-Replaces the Dec 6 draft (git history: `7ddaa8d`). Nothing here has run end to end yet.
+Replaces the Dec 6 draft (git history: `7ddaa8d`). The v1 console-to-controller path has run on the Pi with simulated motors. The physical walk is pending. See the [Dec 10 verification log](../agent-logs/2026-12-10_tlane-mac.md).
 **(open)** = team decision still needed. **(proposed)** = Claude's suggestion, not yet confirmed by the owner.
 
 ## 1. Goal

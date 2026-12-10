@@ -1,0 +1,25 @@
+telemetry joints ok (50 Hz) · imu ok (50 Hz) · camera ok (10 Hz) · tof ok (20 Hz) 0.50 m
+stand · {"status":"success","summary_json":"{\"reason\": \"stand\", \"mode\": \"STAND\", \"yaw\": 0.0, \"delta_yaw\": 0.0, \"tilt\": 0.0, \"battery_voltage\": 7.8}"}
+look · {"status":"success","summary_json":"{\"reason\": \"joint target settled\", \"mode\": \"STAND\", \"yaw\": 0.0, \"delta_yaw\": 0.0, \"tilt\": 0.0, \"battery_voltage\": 7.8}"}
+nod · {"status":"success","summary_json":"{\"reason\": \"joint target settled\", \"mode\": \"STAND\", \"yaw\": 0.0, \"delta_yaw\": 0.0, \"tilt\": 0.0, \"battery_voltage\": 7.8}"}
+joint · {"status":"success","summary_json":"{\"reason\": \"joint target settled\", \"mode\": \"STAND\", \"yaw\": 0.0, \"delta_yaw\": 0.0, \"tilt\": 0.0, \"battery_voltage\": 7.8}"}
+home · {"status":"success","summary_json":"{\"reason\": \"joint target settled\", \"mode\": \"STAND\", \"yaw\": 0.0, \"delta_yaw\": 0.0, \"tilt\": 0.0, \"battery_voltage\": 7.8}"}
+walk · {"status":"success","summary_json":"{\"reason\": \"duration reached\", \"mode\": \"STAND\", \"yaw\": 0.0, \"delta_yaw\": 0.0, \"tilt\": 0.0, \"battery_voltage\": 7.8}"}
+turn · {"status":"success","summary_json":"{\"reason\": \"angle reached\", \"mode\": \"STAND\", \"yaw\": 0.0, \"delta_yaw\": 0.0, \"tilt\": 0.0, \"battery_voltage\": 7.8}"}
+relax · {"status":"success","summary_json":"{\"mode\": \"RELAXED\", \"reason\": \"torque off confirmed\"}"}
+cancel walk · GoalError: Action was canceled: {"status":"cancelled","summary_json":"{\"reason\": \"cancel requested\", \"mode\": \"STAND\", \"yaw\": 0.0, \"delta_yaw\": 0.0, \"tilt\": 0.0, \"battery_voltage\": 7.8}"}
+estop E-stop · torque off confirmed
+trial 1 at tunnel cut: RUNNING · walk · 7.8 V · tilt 0.0°
+trial 2 at tunnel cut: RUNNING · walk · 7.8 V · tilt 0.0°
+trial 3 at tunnel cut: RUNNING · walk · 7.8 V · tilt 0.0°
+[fast_container-1] [INFO] [1796938959.786964834] [primitive_executor]: Heartbeat expired: first ramp target published 165.01 ms after last echoed challenge issuance; twist=[0.09000000000000001, 0.0, 0.0]
+[fast_container-1] [INFO] [1796938963.041907130] [primitive_executor]: Heartbeat expired: first ramp target published 166.15 ms after last echoed challenge issuance; twist=[0.09000000000000001, 0.0, 0.0]
+[fast_container-1] [INFO] [1796938966.282859175] [primitive_executor]: Heartbeat expired: first ramp target published 166.39 ms after last echoed challenge issuance; twist=[0.09000000000000001, 0.0, 0.0]
+[fast_container-1] [INFO] [1796938997.401487714] [primitive_executor]: 50 Hz fast path: 2000 frames, 1 missed deadlines, worst release-to-write 33.77 ms
+data: v1 console task bench check
+---
+Summary: 23 tests, 0 errors, 0 failures, 0 skipped
+/console_bridge
+/local_controller
+/primitive_executor
+/sensor_node
