@@ -6,10 +6,12 @@ Open **http://100.71.225.97:8080** (Tailscale only: it binds to the Tailscale IP
 ## Sections
 
 - **Overview:** each board (servos answering / 5, lowest voltage, hottest servo, error flags), ToF, camera, IMU. Live.
+- **Stand pose:** Hold all, Release all, Save current pose as stand, Go to stand (smooth move, then hold). Hold widens a servo's limits if it sits outside them, so it never jumps.
 - **Servo check:** live position, voltage, temperature, torque per servo. Wiggle (± steps, then torque off), Hold (torque on where it is), Torque off.
 - **Sensors:**
   - ToF (VL53L0X, I²C 0x29): live distance, trace, rate, valid %, mean ± std, min/max, condition. Capture N seconds to CSV.
   - Camera (first `/dev/v4l/by-id/*index0`, 640×480 MJPG): live image, fps, brightness, sharpness with a focus bar, clipped/black %, condition. Snapshot to JPG.
+  - IMU (GY-BNO08X, own I²C bus 3 on pins 16 SDA / 18 SCL, 0x4B): gyro, gravity, roll/pitch, condition, gyro trace. Capture to CSV.
   - Captures are saved to `~/servo_dash/captures/` and linked on the page.
 - **Calibration** (same flow as LeRobot SO-101 `calibrate()`):
   1. **Set home:** torque off, pose every joint of the board at its zero pose, press the button. Limits reset to 0…4095, then each offset (reg 31) is set so the position reads 2048.
@@ -33,8 +35,10 @@ One-time setup of `~/tof_venv`:
 
 ```bash
 python3 -m venv ~/tof_venv
-~/tof_venv/bin/pip install pyserial adafruit-circuitpython-vl53l0x adafruit-blinka "gpiod>=2.2.2,<3" opencv-python-headless numpy
+~/tof_venv/bin/pip install pyserial adafruit-circuitpython-vl53l0x adafruit-blinka "gpiod>=2.2.2,<3" opencv-python-headless numpy adafruit-circuitpython-bno08x adafruit-extended-bus
 ```
+
+IMU bus (once, then reboot): `dtoverlay=i2c-gpio,bus=3,i2c_gpio_sda=23,i2c_gpio_scl=24,i2c_gpio_delay_us=2` in `/boot/firmware/config.txt`.
 
 ## Notes
 

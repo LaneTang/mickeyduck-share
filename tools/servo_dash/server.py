@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MickeyDuck bench dashboard: servos (scan, IDs, wiggle, hold, calibration) and sensors (ToF, camera, IMU presence).
+"""MickeyDuck bench dashboard: servos (scan, IDs, wiggle, hold, calibration) and sensors (ToF, camera, BNO08x IMU).
 
 Runs on the Pi. Needs pyserial; sensors also need adafruit-circuitpython-vl53l0x, adafruit-blinka,
 gpiod 2.x, opencv-python-headless, numpy (all in ~/tof_venv). Missing sensor libs only disable that sensor.
@@ -872,6 +872,100 @@ class Camera:
         return {"msg": f"saved {name}", "file": name, "shape": None if frame is None else list(frame.shape)}
 
 
+class IMU08x:
+    """BNO08x (GY-BNO08X) on its own I2C bus 3 (i2c-gpio overlay on GPIO23/24 = pins 16/18), address 0x4B."""
+
+    BUS, ADDR = 3, 0x4B
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.samples = collections.deque(maxlen=600)  # (t, gx, gy, gz, ax, ay, az)
+        self.state = "starting"
+        self.error = None
+        self.capture = None
+
+    def run(self):
+        try:
+            from adafruit_bno08x import BNO_REPORT_GRAVITY, BNO_REPORT_GYROSCOPE
+            from adafruit_bno08x.i2c import BNO08X_I2C
+            from adafruit_extended_bus import ExtendedI2C
+        except Exception as e:  # noqa: BLE001
+            self.state, self.error = "no driver", f"{type(e).__name__}: {e}"
+            return
+        dev = None
+        while True:
+            try:
+                if dev is None:
+                    if not os.path.exists(f"/dev/i2c-{self.BUS}"):
+                        raise OSError(f"/dev/i2c-{self.BUS} missing (i2c-gpio overlay)")
+                    dev = BNO08X_I2C(ExtendedI2C(self.BUS), address=self.ADDR)
+                    dev.enable_feature(BNO_REPORT_GYROSCOPE)
+                    dev.enable_feature(BNO_REPORT_GRAVITY)
+                    self.state, self.error = "ok", None
+                g, a = dev.gyro, dev.gravity
+                t = time.time()
+                row = (t, *g, *a)
+                with self.lock:
+                    self.samples.append(row)
+                    cap = self.capture
+                    if cap:
+                        cap["rows"].append(row)
+                        if t >= cap["until"]:
+                            self._finish_capture()
+                time.sleep(0.01)
+            except Exception as e:  # noqa: BLE001
+                dev = None
+                self.state, self.error = "not connected", f"{type(e).__name__}: {e}"
+                time.sleep(2)
+
+    def summary(self, window=3.0):
+        now = time.time()
+        with self.lock:
+            recent = [r for r in self.samples if now - r[0] <= window]
+            cap = self.capture
+        if self.state != "ok" or not recent:
+            return {"state": self.state, "error": self.error, "addr": f"bus {self.BUS}, 0x{self.ADDR:02X}"}
+        t, gx, gy, gz, ax, ay, az = recent[-1]
+        gmag = math.sqrt(ax * ax + ay * ay + az * az)
+        roll = math.degrees(math.atan2(ay, az))
+        pitch = math.degrees(math.atan2(-ax, math.sqrt(ay * ay + az * az)))
+        rate = math.sqrt(gx * gx + gy * gy + gz * gz)
+        rates = [math.sqrt(r[1] ** 2 + r[2] ** 2 + r[3] ** 2) for r in recent]
+        if abs(gmag - 9.81) > 0.5:
+            cond = f"gravity {gmag:.2f} m/s2: not settled / bad reading"
+        elif max(rates) > 0.2:
+            cond = "moving"
+        else:
+            cond = "ok (still)"
+        return {
+            "state": "ok", "addr": f"bus {self.BUS}, 0x{self.ADDR:02X}", "condition": cond,
+            "gyro": [round(v, 3) for v in (gx, gy, gz)], "gravity": [round(v, 2) for v in (ax, ay, az)],
+            "g_mag": round(gmag, 2), "roll_deg": round(roll, 1), "pitch_deg": round(pitch, 1),
+            "rate_hz": round(len(recent) / window, 1), "gyro_max": round(max(rates), 3),
+            "trace": [[round(r[1], 3), round(r[2], 3), round(r[3], 3)] for r in list(self.samples)[-200:]],
+            "capturing": None if not cap else round(cap["until"] - now, 1),
+        }
+
+    def start_capture(self, seconds):
+        seconds = max(1, min(120, float(seconds)))
+        with self.lock:
+            if self.capture:
+                raise ValueError("capture already running")
+            self.capture = {"until": time.time() + seconds, "rows": []}
+        return {"msg": f"capturing IMU for {seconds:g} s"}
+
+    def _finish_capture(self):  # holds self.lock
+        cap, self.capture = self.capture, None
+        CAPTURES.mkdir(exist_ok=True)
+        name = time.strftime("imu_%Y%m%d_%H%M%S.csv")
+        t0 = cap["rows"][0][0] if cap["rows"] else 0
+        lines = ["t_s,gyro_x,gyro_y,gyro_z,grav_x,grav_y,grav_z"] + [f"{r[0] - t0:.3f}," + ",".join(f"{v:.4f}" for v in r[1:]) for r in cap["rows"]]
+        (CAPTURES / name).write_text("\n".join(lines) + "\n")
+        gz = [math.sqrt(r[1] ** 2 + r[2] ** 2 + r[3] ** 2) for r in cap["rows"]]
+        LAST_CAPTURES.appendleft({"file": name, "kind": "imu", "samples": len(cap["rows"]),
+                                  "gyro_std": stats(gz)["std"] if gz else None})
+
+
 I2C_SLAVE = 0x0703
 
 
@@ -891,19 +985,17 @@ def i2c_present(addr, bus=1):
         os.close(fd)
 
 
-IMU = {"present": None, "checked": 0}
 LAST_CAPTURES = collections.deque(maxlen=20)
 TOF = ToF()
 CAM = Camera()
+IMU = IMU08x()
 
 
 def sensors_summary():
-    if time.time() - IMU["checked"] > 3:
-        IMU.update(present=i2c_present(0x28), checked=time.time())
     return {
         "tof": TOF.summary(),
         "camera": CAM.summary(),
-        "imu": {"state": {True: "ok", False: "not connected", None: "no I2C bus"}[IMU["present"]], "addr": "0x28"},
+        "imu": IMU.summary(),
         "i2c_bus": os.path.exists("/dev/i2c-1"),
     }
 
@@ -967,6 +1059,8 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, cal_stop(bool(req.get("save", True)), bool(req.get("write_limits", True))))
             if path == "/api/tof/capture":
                 return self.send(200, TOF.start_capture(req.get("seconds", 10)))
+            if path == "/api/imu/capture":
+                return self.send(200, IMU.start_capture(req.get("seconds", 10)))
             if path == "/api/cam/snapshot":
                 return self.send(200, CAM.snapshot())
             if path == "/api/cal/home":
@@ -1009,6 +1103,7 @@ def main():
     a = ap.parse_args()
     threading.Thread(target=TOF.run, daemon=True).start()
     threading.Thread(target=CAM.run, daemon=True).start()
+    threading.Thread(target=IMU.run, daemon=True).start()
     print(f"bench dashboard on http://{a.host}:{a.port}", flush=True)
     ThreadingHTTPServer((a.host, a.port), H).serve_forever()
 
