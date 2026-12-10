@@ -1,0 +1,15 @@
+Stalled walking inference: first independent stand write 154.73 ms
+.
+1 passed in 6.27s
+Requesting SIGINT from run state RUNNING · walk · 7.8 V · tilt 0.0°
+Cutting SSH during RUNNING · walk · 7.8 V · tilt 0.0°
+[fast_container-1] [INFO] [1796939482.873513488] [local_controller]: shutdown: torque off confirmed
+[INFO] [rosbridge_websocket-2]: process has finished cleanly [pid 8234]
+[INFO] [fast_container-1]: process has finished cleanly [pid 8233]
+[rosbridge_websocket-2] [INFO] [1796939502.984339595] [console_bridge]: Client disconnected. 0 clients total.
+[fast_container-1] [INFO] [1796939503.160854485] [primitive_executor]: Heartbeat expired: first ramp target published 166.09 ms after last echoed challenge issuance; twist=[0.09000000000000001, 0.0, 0.0]
+[fast_container-1] [INFO] [1796939509.452457442] [primitive_executor]: 50 Hz fast path: 500 frames, 2 missed deadlines, worst release-to-write 36.61 ms
+[fast_container-1] [INFO] [1796939519.453941985] [primitive_executor]: 50 Hz fast path: 1000 frames, 2 missed deadlines, worst release-to-write 36.61 ms
+Summary: 23 tests, 0 errors, 0 failures, 0 skipped
+STAND
+---
