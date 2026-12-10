@@ -158,11 +158,27 @@ The Pi already runs ROS 2 Jazzy in the `duck` container. Five nodes, all on the 
 
 | Node | Does | Inputs | Outputs |
 |---|---|---|---|
-| `agentic_planner` | LLM, memory, one primitive call per turn | user task; `/camera/image/compressed`, `/tof/range`; `/robot_state` | goals to action `/primitive` (and cancel) |
+| `agentic_planner` | LLM, memory, one primitive call per turn | `/task`; `/camera/image/compressed`, `/tof/range`; `/robot_state` | goals to action `/primitive` (and cancel) |
 | `primitive_executor` | primitive library + runs one primitive at a time; ONNX policy for policy-based ones | action `/primitive`; `/imu`, `/joint_states` | `/joint_targets` (desired positions, 50 Hz); `/robot_state`; action feedback + result |
 | `local_controller` | passes targets to servo firmware, safety, owns the 3 servo ports | `/joint_targets`; `/estop` | servo writes; raw joint readings to the sensor node |
 | `sensor_node` | always running; keeps the latest sensor state | IMU (BNO055), joint readings, camera, ToF | `/imu`, `/joint_states` (50 Hz+); `/camera/image/compressed`, `/tof/range` |
-| `console` (browser) | live view, planner reasoning, e-stop | topics via the Pi web dashboard | `/estop` |
+| `console_bridge` | WebSocket bridge for the dashboard console (rosbridge) | all topics below | `/task`, `/estop`, `/primitive` goals (v1) |
+
+### Topics, actions and services
+
+| Name | Type | From → to | Rate | Content |
+|---|---|---|---|---|
+| `/task` | `std_msgs/String` | console → planner | per task | task text from the user |
+| `/primitive` | action `duck_interfaces/Primitive` | planner or console → executor | one per turn | goal: name + JSON args · feedback: progress · result: status + JSON summary |
+| `/robot_state` | `duck_interfaces/RobotState` | executor → planner, console | 10 Hz | mode, active primitive, yaw, tilt, fallen, battery voltage |
+| `/imu` | `sensor_msgs/Imu` | sensor_node → executor | 50–100 Hz | gyro, orientation (gravity) |
+| `/joint_states` | `sensor_msgs/JointState` | sensor_node → executor | 50 Hz | 15 positions (rad, relative to calibration zero), velocities |
+| `/joint_targets` | `sensor_msgs/JointState` (position only) | executor → local_controller | 50 Hz | 15 desired positions (rad) |
+| `/servo_raw` | `duck_interfaces/ServoRaw` | local_controller → sensor_node | 50 Hz | raw counts, voltage, temperature, errors |
+| `/camera/image/compressed` | `sensor_msgs/CompressedImage` | sensor_node → planner, console | 5–15 Hz | JPEG |
+| `/tof/range` | `sensor_msgs/Range` | sensor_node → planner, console | 10–30 Hz | distance (m) |
+| `/planner/log` | `std_msgs/String` | planner → console | per turn | the planner's one-line reason + call |
+| `/estop` | service `std_srvs/Trigger` | console, keyboard → local_controller | on demand | torque off at once |
 
 Notes:
 
@@ -174,6 +190,50 @@ Notes:
 - **Perception goes only to the planner.** The executor never needs camera or ToF.
 - **Planner on the Pi** (proposed): it only needs internet for the LLM API and avoids ROS 2 traffic between machines.
 - The servo dashboard must be stopped while `local_controller` runs.
+
+### Dashboard console (owner's design, Dec 10)
+
+The console is the human interface for the demo and the presentation.
+
+- **A local website on the laptop**, connected to the Pi over **SSH** (tunnel to `console_bridge` on the Pi).
+- Functions:
+  - **Task box:** type the task in plain language → `/task` → planner.
+  - **Console:** live camera with ToF distance, robot state, active primitive, the planner's reasoning per turn,
+    the primitive results (call → result timeline).
+  - **Manual primitive buttons** (v1 demo, replaces the keyboard client): stand, walk, turn, look, nod, home, joint, relax, stop.
+  - **E-stop** button, always visible.
+- Safety does not rely on the console: if the SSH link drops, command expiry in the harness makes the duck stand.
+  Keep a physical way to cut servo power during the demo.
+- Connection: `ssh -L 9090:localhost:9090 mickey@<pi>` then open the local site; it talks to rosbridge on `ws://localhost:9090`.
+- The existing servo dashboard (`tools/servo_dash`) can be reused as the starting point for the UI.
+
+### Directory layout (ROS 2 workspace on the Pi, `~/mickeyduck_ws`)
+
+```
+src/
+├── duck_interfaces/        # Primitive.action, RobotState.msg, ServoRaw.msg
+├── duck_sensors/           # sensor_node: BNO055, camera, ToF, joint state
+├── duck_control/           # local_controller: 3 Feetech buses, safety, e-stop
+├── duck_executor/          # primitive_executor
+│   ├── executor_node.py    # action server, one primitive at a time
+│   ├── policy_runtime.py   # 65-input obs builder + ONNX, HOME + 1.0 × action
+│   └── primitives/
+│       ├── policy/         # stand.py  walk.py  turn.py
+│       └── direct/         # look.py  nod.py  home.py  joint.py  relax.py
+├── duck_planner/           # agentic_planner (later): prompts/, memory/, llm_client.py
+├── duck_teleop/            # keyboard_client (backup for the console)
+└── duck_bringup/
+    ├── launch/             # demo.launch.py: 3 fast nodes in one container + console_bridge
+    └── config/             # joints.yaml (IDs, zeros, signs), limits.yaml, policy.yaml
+
+models/                     # policy .onnx, never in git
+logs/                       # episode traces, timing
+
+console/  (on the laptop)   # local dashboard website: index.html + app.js (roslibjs)
+```
+
+The existing `~/mickeyduck/duck_core` (Feetech bus, BNO055, ONNX, safety, calibration) is reused inside
+`duck_control`, `duck_sensors` and `duck_executor`.
 
 ## 8. Hardware facts the software relies on (Dec 10)
 
@@ -189,7 +249,8 @@ Notes:
 
 - Nodes: `sensor_node`, `primitive_executor`, `local_controller` (one process).
 - Primitives: the v1 set: `stand`, `walk`, `turn` (policy) and `look`, `nod`, `home`, `joint`, `relax` (deterministic).
-- A keyboard client sends primitive goals instead of the planner; stop = cancel, plus e-stop.
+- The dashboard console sends primitive goals (buttons) instead of the planner; stop = cancel, plus e-stop.
+  Keyboard client as backup.
 - Test order: duck in the air → feet on the ground, held → short walk with a hand ready.
 - The planner and the camera/ToF parts of `sensor_node` add on later without a rewrite.
 
