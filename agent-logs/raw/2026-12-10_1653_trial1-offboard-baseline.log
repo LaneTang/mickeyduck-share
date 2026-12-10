@@ -1,0 +1,13 @@
+task Mjlab-Velocity-Flat-MickeyDuck-HD1910  envs 64  20 s  pushes: False  head: still  ckpt: model_3399.pt
+falls (terminations, not time-outs) in 20 s x 64 envs: 0   time-outs: 64
+mean |vx| command 0.194 m/s   actual 0.150 m/s
+velocity tracking error: xy 0.162 m/s   yaw 0.369 rad/s
+task Mjlab-Velocity-Flat-MickeyDuck-HD1910  envs 64  20 s  pushes: True  head: full  ckpt: model_3399.pt
+falls (terminations, not time-outs) in 20 s x 64 envs: 42   time-outs: 32
+mean |vx| command 0.147 m/s   actual 0.179 m/s
+velocity tracking error: xy 0.222 m/s   yaw 0.733 rad/s
+task Mjlab-Velocity-Flat-MickeyDuck-HD1910  envs 256  20 s  pushes: True  head: full  ckpt: model_3399.pt
+falls (terminations, not time-outs) in 20 s x 256 envs: 144   time-outs: 147
+mean |vx| command 0.154 m/s   actual 0.183 m/s
+velocity tracking error: xy 0.222 m/s   yaw 0.755 rad/s
+EXIT=0
