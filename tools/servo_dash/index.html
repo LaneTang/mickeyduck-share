@@ -158,7 +158,7 @@
     <li><b>Shadow run</b> (nothing moves): <button id="pshadow">Start shadow</button> The policy runs at 50 Hz on the real joints and IMU and shows what it would command.
       Upright and still at HOME, gravity should read ≈ [0, 0, −1] and the actions stay small.</li>
     <li><b>Live, duck in the air first.</b> <button id="plive" class="primary">Start live</button> <button id="pstop">Stop (hold pose)</button>
-      Torque on, 1 s blend from the current pose, targets clamped to the calibrated ranges and rate-limited; tilt &gt; 45° → torque off.
+      Torque on, 1 s blend from the current pose, targets kept within the sim joint range, ±29° of HOME and the calibrated ranges, and rate-limited; tilt &gt; 45° → torque off.
       <div class="bar" style="margin-top:6px">
         <label>forward <input type="range" id="pvx" min="-0.15" max="0.15" step="0.01" value="0"> <span id="pvxv">0</span> m/s</label>
         <label>sideways <input type="range" id="pvy" min="-0.1" max="0.1" step="0.01" value="0"> <span id="pvyv">0</span> m/s</label>
@@ -554,7 +554,8 @@ async function pollPolicy(once) {
         row("ms median / max (read · infer · write · tick)", ["read", "infer", "write", "tick"].map(k => st.ms[k].join("/")).join(" · ")) +
         row("gravity (trunk)", st.gravity.join("  ") + `  tilt ${st.tilt_deg}°`) + row("gyro (trunk, rad/s)", st.gyro.join("  ")) +
         row("command", `${st.cmd.vx} m/s, ${st.cmd.vy} m/s, ${st.cmd.wz} rad/s${st.cmd_expired ? " (expired → zero)" : ""}`) +
-        row("largest action / target − now", `${st.max_action} / ${st.max_target_minus_q_deg}°`));
+        row("largest action / target − now", `${st.max_action} / ${st.max_target_minus_q_deg}°`) +
+        row("held by safety clamp (ticks)", Object.entries(st.clamped_ticks || {}).map(([k, v]) => `${k} ${v}`).join(", ") || "none"));
       setHTML("#prun", st.joints.map(j => `<tr><td>${j.name}</td><td class="num">${j.q_deg}</td><td class="num">${j.home_deg}</td><td class="num">${j.target_deg}</td><td class="num">${j.action}</td></tr>`).join(""));
     } else if (pol.mode === "idle") { setHTML("#pstat", ""); }
   } catch (e) { $("#pinfo").textContent = e.message; }

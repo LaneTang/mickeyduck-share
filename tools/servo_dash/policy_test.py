@@ -30,6 +30,15 @@ BLEND_S = 1.0
 MAX_STEP_RAD = 0.12  # per tick (6 rad/s): the policy's own steps are far smaller when it behaves
 EXPIRY_S = 0.5
 TILT_LIMIT_DEG = 45.0
+# Joint ranges of the sim model the policy was trained on (model/mickeyduck/robot_walk.xml), radians.
+SIM_RANGE = {
+    "left_hip_yaw": (-0.436332, 0.523599), "left_hip_roll": (-0.383972, 0.383972), "left_hip_pitch": (-1.570796, 1.570796),
+    "left_knee": (-1.570796, 1.570796), "left_ankle": (-1.570796, 1.570796), "neck_pitch": (-1.570796, 1.047198),
+    "head_pitch": (-1.570796, 1.570796), "head_yaw": (-2.967060, 2.967060), "head_roll": (-0.436332, 0.436332),
+    "right_hip_yaw": (-0.523599, 0.436332), "right_hip_roll": (-0.383972, 0.383972), "right_hip_pitch": (-1.570796, 1.570796),
+    "right_knee": (-1.570796, 1.570796), "right_ankle": (-1.570796, 1.570796), "mouth": (-0.087266, 0.523599),
+}
+HOME_WINDOW = 0.5  # rad (29 deg): first tests keep every target within this of HOME (many legs have no recorded range)
 CMD_LIMITS = {"vx": 0.15, "vy": 0.10, "wz": 0.6}  # conservative first-test limits (training used up to 0.4/0.3/1.0)
 
 
@@ -264,6 +273,9 @@ class PolicyRunner:
         lims = [self.hw.limits(sid) for sid in ids]
         lo = np.array([lim[0] for lim in lims], float)
         hi = np.array([lim[1] for lim in lims], float)
+        q_lo = np.array([max(SIM_RANGE.get(n, (-9, 9))[0], m.home[i] - HOME_WINDOW) for i, n in enumerate(names)])
+        q_hi = np.array([min(SIM_RANGE.get(n, (-9, 9))[1], m.home[i] + HOME_WINDOW) for i, n in enumerate(names)])
+        clamped = np.zeros(len(names), int)
         to_rad = lambda raw: sign * (raw - zero) / COUNTS_PER_RAD  # noqa: E731
         to_raw = lambda q: zero + sign * q * COUNTS_PER_RAD  # noqa: E731
         prev = np.zeros(m.act_len)
@@ -322,7 +334,9 @@ class PolicyRunner:
                     self._fault(mode, f"tilt {tilt:.0f} deg > {TILT_LIMIT_DEG:.0f} for 3 ticks: torque off")
                     break
                 a = min(1.0, (t0 - t_start) / BLEND_S)
-                want = start_q + a * (target - start_q)
+                safe = np.clip(target, q_lo, q_hi)
+                clamped += (safe != target)
+                want = start_q + a * (safe - start_q)
                 step = np.clip(want - sent, -MAX_STEP_RAD, MAX_STEP_RAD)
                 goal_raw = np.clip(to_raw(sent + step), lo, hi)
                 sent = to_rad(goal_raw)
@@ -345,6 +359,7 @@ class PolicyRunner:
                         "joints": [{"name": n, "q_deg": round(math.degrees(q[i]), 1), "home_deg": round(math.degrees(m.home[i]), 1),
                                     "target_deg": round(math.degrees(target[i]), 1), "action": round(float(action[i]), 3)}
                                    for i, n in enumerate(names)],
+                        "clamped_ticks": {n: int(clamped[i]) for i, n in enumerate(names) if clamped[i]},
                         "max_action": round(float(np.max(np.abs(action))), 3),
                         "max_target_minus_q_deg": round(math.degrees(float(np.max(np.abs(target - q)))), 1),
                     }
