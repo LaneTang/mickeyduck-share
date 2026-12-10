@@ -22,7 +22,7 @@ function connect() {
   const action = new Action({ros, name: "/primitive", actionType: "duck_interfaces/action/Primitive"});
   const estop = new Service({ros, name: "/estop", serviceType: "std_srvs/srv/Trigger"});
   function refresh() {
-    const fresh = ros.isConnected && performance.now() - confirmed < 120;
+    const fresh = ros.isConnected && performance.now() - confirmed < 150;
     el("link").textContent = fresh ? "Heartbeat live" : ros.isConnected ? "Waiting for heartbeat" : "Disconnected";
     for (const name of motion) el(name).disabled = !fresh || !!goal;
     el("stop").disabled = !ros.isConnected || !goal;
@@ -42,7 +42,7 @@ function connect() {
       if (!ros.isConnected) return;
       challenge = msg.data;
       const now = performance.now();
-      for (const [key, sent] of pending) if (now - sent >= 120) pending.delete(key);
+      for (const [key, sent] of pending) if (now - sent >= 150) pending.delete(key);
       pending.set(challenge, now);
       echo.publish({data: session + "/" + challenge});
       refresh();
@@ -60,7 +60,7 @@ function connect() {
     topic("/planner/log", "std_msgs/msg/String").subscribe(msg => record(msg.data));
   });
   for (const name of motion) el(name).onclick = () => {
-    if (goal || !ros.isConnected || performance.now() - confirmed >= 120) return;
+    if (goal || !ros.isConnected || performance.now() - confirmed >= 150) return;
     const args = {};
     const fields = name === "walk" ? ["speed", "duration"] : name === "turn" ? ["angle"] : [];
     for (const key of fields) {

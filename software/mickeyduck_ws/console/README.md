@@ -24,7 +24,7 @@ requires current `/imu` (body-frame orientation and gyro) and `/joint_states`
 before it accepts a policy goal. It publishes desired positions to `/joint_targets`.
 
 Each browser connection gets its own session ID. The executor issues a challenge
-every 40 ms and expires a session 120 ms after issuing its last answered challenge.
+every 20 ms and expires a session 150 ms after issuing its last answered challenge.
 An expired goal ramps toward the stand command on the next 20 ms tick. A new
 motion requires a fresh goal. The stop button cancels the current goal. E-stop
 calls the local controller's `/estop` service and displays its reply.

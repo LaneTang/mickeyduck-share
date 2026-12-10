@@ -26,10 +26,24 @@ def test_reordering_delay_reconnect_and_new_goal():
     assert h.bind(OWNER, second, 0.1)
     assert h.check(0.15)
     h.reply(OWNER, second, 0.17)
-    assert not h.check(0.17)
-    third = h.challenge(0.18)
-    h.reply(OTHER, third, 0.19)
-    assert not h.bind(OTHER, third, 0.19)
+    assert not h.check(0.20)
+    third = h.challenge(0.21)
+    h.reply(OTHER, third, 0.22)
+    assert not h.bind(OTHER, third, 0.22)
     h.release()
-    assert not h.bind(OWNER, first, 0.19)
-    assert h.bind(OTHER, third, 0.19)
+    assert not h.bind(OWNER, first, 0.22)
+    assert h.bind(OTHER, third, 0.22)
+
+
+def test_goal_discovery_delay_requires_an_unbroken_lease():
+    h = ConsoleHeartbeat()
+    goal_token = h.challenge(0.)
+    h.reply(OWNER, goal_token, 0.01)
+    for now in [0.05, 0.10, 0.15, 0.20, 0.25]:
+        h.reply(OWNER, h.challenge(now), now + 0.01)
+    assert h.fresh(OWNER, goal_token, 0.27)
+    # After a missed lease, the same socket can submit only a new goal token.
+    new = h.challenge(0.50)
+    h.reply(OWNER, new, 0.51)
+    assert not h.fresh(OWNER, goal_token, 0.52)
+    assert h.fresh(OWNER, new, 0.52)

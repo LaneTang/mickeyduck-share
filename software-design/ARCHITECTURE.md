@@ -174,7 +174,7 @@ The Pi already runs ROS 2 Jazzy in the `duck` container. Five nodes, all on the 
 | Name | Type | From → to | Rate | Content |
 |---|---|---|---|---|
 | `/task` | `std_msgs/String` | console → planner | per task | task text from the user |
-| `/console/challenge` | `std_msgs/String` | executor → console | 25 Hz | random token issued and timed on the Pi |
+| `/console/challenge` | `std_msgs/String` | executor → console | 50 Hz | random token issued and timed on the Pi |
 | `/console/heartbeat` | `std_msgs/String` | console → executor | per challenge | connection-scoped session ID and echoed token, joined by `/` |
 | `/console/heartbeat_ack` | `std_msgs/String` | executor → console | per accepted echo | the console enables motion after its own echo is confirmed |
 | `/primitive` | action `duck_interfaces/Primitive` | planner or console → executor | one per turn | goal: name + JSON args, console session and challenge for v1 · feedback: progress · result: status + JSON summary |
@@ -228,7 +228,7 @@ The console is the human interface for the demo and the presentation.
     the primitive results (call → result timeline).
   - **Manual primitive buttons** (v1 demo, replaces the keyboard client): stand, walk, turn, look, nod, home, joint, relax, stop.
   - **E-stop** button, always visible.
-- Console heartbeat (owner, Dec 10): bind a motion goal to its issuing connection. The Pi expires its heartbeat 120 ms after issuing the most recent challenge that connection answered. The next 50 Hz executor tick reduces the velocity command toward zero, leaving scheduling margin within the 200 ms disconnect budget. Fresh replies from another tab or a reconnected console cannot resume interrupted motion. The local controller separately enforces target expiry if the executor stops publishing.
+- Console heartbeat (owner, Dec 10): bind a motion goal to its issuing connection. The Pi expires its heartbeat 150 ms after issuing the most recent challenge that connection answered. The next 50 Hz executor tick reduces the velocity command toward zero, leaving scheduling margin within the 200 ms disconnect budget. Fresh replies from another tab or a reconnected console cannot resume interrupted motion. The local controller separately enforces target expiry if the executor stops publishing.
   Keep a physical way to cut servo power during the demo.
 - Connection: `ssh -L 9090:localhost:9090 mickey@<pi>` then open the local site; it talks to rosbridge on `ws://localhost:9090`.
 - The existing servo dashboard (`tools/servo_dash`) can be reused as the starting point for the UI.

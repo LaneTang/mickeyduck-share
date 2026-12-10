@@ -227,7 +227,7 @@ class PrimitiveExecutor(Node):
         if self.active:
             self.publish_feedback(now)
         if self.active and self.stop_time == now and self.stop_reason == "console heartbeat expired":
-            sent = self.heartbeat.sessions[self.heartbeat.owner]
+            sent = self.heartbeat.sessions[self.heartbeat.owner].last
             age_ms = (time.monotonic() - sent) * 1000
             self.get_logger().info(f"Heartbeat expired: first ramp target published {age_ms:.2f} ms "
                                    f"after last echoed challenge issuance; twist={self.twist.tolist()}")
