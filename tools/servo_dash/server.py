@@ -23,6 +23,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import numpy as np
 import serial
 
 HERE = Path(__file__).resolve().parent
@@ -872,6 +873,142 @@ class Camera:
         return {"msg": f"saved {name}", "file": name, "shape": None if frame is None else list(frame.shape)}
 
 
+class CamCal:
+    """Checkerboard intrinsic calibration (OpenCV calibrateCamera), like ROS camera_calibration:
+    show a checkerboard (open /checkerboard full screen on a laptop), move it around in front of the
+    camera; a view is kept automatically when the board is found and sits somewhere new.
+    Square size only scales translations, so K and distortion need no measurement.
+    Valid only for the current lens focus: re-run after turning the lens."""
+
+    MAX_VIEWS = 30
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.active = False
+        self.cols, self.rows = 9, 6  # inner corners (board of 10 x 7 squares)
+        self.views = []  # corner arrays (N, 1, 2), float32
+        self.size = None
+        self.seen = False
+        self.jpeg = None
+        self.msg = ""
+        self.result = None
+
+    def start(self, cols=9, rows=6):
+        with self.lock:
+            if self.active:
+                return {"msg": "already collecting"}
+            self.cols, self.rows = int(cols), int(rows)
+            self.views, self.seen, self.result, self.msg = [], False, None, "looking for the board"
+            self.active = True
+        threading.Thread(target=self._loop, daemon=True).start()
+        return {"msg": f"collecting views of a {self.cols}x{self.rows}-corner board"}
+
+    def stop(self):
+        self.active = False
+        return {"msg": f"stopped with {len(self.views)} views"}
+
+    def _new_place(self, c):
+        """Kept only if its corners are on average > 25 px away from every kept view (moved, tilted or scaled)."""
+        return all(float(np.mean(np.linalg.norm(c - v, axis=2))) > 25 for v in self.views)
+
+    def _loop(self):
+        import cv2
+        flags = cv2.CALIB_CB_ADAPTIVE_THRESH | cv2.CALIB_CB_NORMALIZE_IMAGE | cv2.CALIB_CB_FAST_CHECK
+        last_keep = 0
+        while self.active:
+            CAM.want()
+            with CAM.lock:
+                frame = getattr(CAM, "frame", None)
+            if frame is None:
+                time.sleep(0.2)
+                continue
+            frame = frame.copy()
+            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+            found, corners = cv2.findChessboardCorners(gray, (self.cols, self.rows), flags)
+            if found:
+                corners = cv2.cornerSubPix(gray, corners, (11, 11), (-1, -1),
+                                           (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 0.01))
+                with self.lock:
+                    self.size = (gray.shape[1], gray.shape[0])
+                    if len(self.views) < self.MAX_VIEWS and time.time() - last_keep > 0.7 and self._new_place(corners):
+                        self.views.append(corners)
+                        last_keep = time.time()
+                        self.msg = f"kept view {len(self.views)}"
+                    else:
+                        self.msg = "board found: move or tilt it somewhere new"
+            else:
+                self.msg = "no board in view (whole board visible? in focus? not too much glare?)"
+            self.seen = bool(found)
+            for v in self.views:  # where kept views were, to show coverage
+                for p in v[:: max(1, len(v) // 6)]:
+                    cv2.circle(frame, tuple(int(x) for x in p[0]), 2, (0, 170, 255), -1)
+            cv2.drawChessboardCorners(frame, (self.cols, self.rows), corners, found)
+            ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 75])
+            if ok:
+                self.jpeg = buf.tobytes()
+            time.sleep(0.1)
+
+    def coverage(self):
+        """Share of a 4 x 4 grid over the image that some kept corner falls in (want most cells)."""
+        if not self.views or not self.size:
+            return 0
+        w, h = self.size
+        cells = {(int(4 * p[0][0] / w), int(4 * p[0][1] / h)) for v in self.views for p in v}
+        return round(100 * len(cells) / 16)
+
+    def solve(self):
+        import cv2
+        with self.lock:
+            views, size = list(self.views), self.size
+        if len(views) < 8:
+            raise RuntimeError(f"need at least 8 views, have {len(views)}")
+        obj = np.zeros((self.cols * self.rows, 3), np.float32)
+        obj[:, :2] = np.mgrid[0 : self.cols, 0 : self.rows].T.reshape(-1, 2)  # unit squares
+        objs = [obj] * len(views)
+        rms, K, dist, rvecs, tvecs = cv2.calibrateCamera(objs, views, size, None, None)
+        per_view = []
+        for o, v, r, t in zip(objs, views, rvecs, tvecs):
+            proj, _ = cv2.projectPoints(o, r, t, K, dist)
+            per_view.append(float(np.sqrt(np.mean(np.sum((proj - v) ** 2, axis=2)))))
+        fx, fy = K[0, 0], K[1, 1]
+        res = {
+            "time": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "image_size": list(size),
+            "board_inner_corners": [self.cols, self.rows],
+            "views": len(views),
+            "coverage_pct": self.coverage(),
+            "rms_px": round(float(rms), 3),
+            "worst_view_px": round(max(per_view), 3),
+            "K": [[round(float(x), 3) for x in row] for row in K],
+            "dist_k1_k2_p1_p2_k3": [round(float(x), 5) for x in dist.ravel()[:5]],
+            "fov_deg": [round(float(2 * math.degrees(math.atan(size[0] / (2 * fx)))), 1),
+                        round(float(2 * math.degrees(math.atan(size[1] / (2 * fy)))), 1)],
+            "sharpness_at_calibration": CAM.info.get("sharpness"),
+        }
+        res["quality"] = ("good" if rms < 0.5 else "usable" if rms < 1.0 else "poor: refocus or redo with more varied views")
+        c = load_calib()
+        c["camera"] = res
+        save_calib(c)
+        self.result, self.active = res, False
+        return {"msg": f"calibrated from {len(views)} views: RMS {res['rms_px']} px ({res['quality']}); saved", **res}
+
+    def status(self):
+        return {"active": self.active, "views": len(self.views), "max_views": self.MAX_VIEWS, "seen": self.seen,
+                "coverage_pct": self.coverage(), "msg": self.msg, "board": [self.cols, self.rows],
+                "result": self.result or load_calib().get("camera")}
+
+
+CHECKERBOARD_HTML = """<!doctype html><meta charset=utf-8><title>checkerboard 10x7</title>
+<style>html,body{margin:0;height:100%;background:#fff}svg{width:100vw;height:100vh;display:block}</style>
+<svg viewBox="-1 -1 12 9" preserveAspectRatio="xMidYMid meet">{cells}</svg>
+<script>document.body.onclick=()=>document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()</script>"""
+
+
+def checkerboard_page():
+    cells = "".join(f'<rect x="{x}" y="{y}" width="1" height="1"/>' for y in range(7) for x in range(10) if (x + y) % 2 == 0)
+    return CHECKERBOARD_HTML.replace("{cells}", cells)
+
+
 class IMU08x:
     """BNO08x (GY-BNO08X) on its own I2C bus 3 (i2c-gpio overlay on GPIO23/24 = pins 16/18), address 0x4B."""
 
@@ -988,13 +1125,14 @@ def i2c_present(addr, bus=1):
 LAST_CAPTURES = collections.deque(maxlen=20)
 TOF = ToF()
 CAM = Camera()
+CAMCAL = CamCal()
 IMU = IMU08x()
 
 
 def sensors_summary():
     return {
         "tof": TOF.summary(),
-        "camera": CAM.summary(),
+        "camera": {**CAM.summary(), "cal": CAMCAL.status()},
         "imu": IMU.summary(),
         "i2c_bus": os.path.exists("/dev/i2c-1"),
     }
@@ -1033,6 +1171,12 @@ class H(BaseHTTPRequestHandler):
                 with CAM.lock:
                     jpeg = CAM.jpeg
                 return self.send(200, jpeg, "image/jpeg") if jpeg else self.send(503, {"error": "no frame yet"})
+            if path == "/checkerboard":
+                return self.send(200, checkerboard_page().encode(), "text/html; charset=utf-8")
+            if path == "/api/camcal.jpg":
+                CAM.want()
+                jpeg = CAMCAL.jpeg if CAMCAL.active else None
+                return self.send(200, jpeg, "image/jpeg") if jpeg else self.send(503, {"error": "not collecting"})
             if path == "/api/cal/status":
                 return self.send(200, cal_status())
             if path.startswith("/captures/"):
@@ -1061,6 +1205,12 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, TOF.start_capture(req.get("seconds", 10)))
             if path == "/api/imu/capture":
                 return self.send(200, IMU.start_capture(req.get("seconds", 10)))
+            if path == "/api/camcal/start":
+                return self.send(200, CAMCAL.start(req.get("cols", 9), req.get("rows", 6)))
+            if path == "/api/camcal/stop":
+                return self.send(200, CAMCAL.stop())
+            if path == "/api/camcal/solve":
+                return self.send(200, CAMCAL.solve())
             if path == "/api/cam/snapshot":
                 return self.send(200, CAM.snapshot())
             if path == "/api/cal/home":

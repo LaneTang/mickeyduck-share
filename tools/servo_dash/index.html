@@ -99,6 +99,14 @@
       <table style="margin-top:6px"><tbody id="camstats"></tbody></table>
       <div style="margin-top:6px"><span class="note">Focus: turn the lens to push this bar right (sharpness vs. best seen)</span><div class="meter"><i id="focus" style="width:0"></i></div></div>
       <div class="bar" style="margin-top:8px"><button id="snap">Snapshot</button></div>
+      <h3 style="margin-top:14px">Calibrate camera (lens model)</h3>
+      <div class="note">Focus first (the bar above). Then open <a href="/checkerboard" target="_blank">the checkerboard</a> full screen on a laptop or phone (click it),
+        press Start and show it to the camera: near and far, left/right/top/bottom/corners, tilted. Views are kept automatically. Solve at 15+ views and coverage 70 %+.</div>
+      <div class="bar" style="margin-top:6px"><button id="ccstart">Start</button><button id="ccsolve">Solve &amp; save</button><button id="ccstop">Stop</button>
+        <span id="ccmsg" class="note"></span></div>
+      <div style="margin-top:4px"><span class="note">views kept</span><div class="meter"><i id="ccviews" style="width:0"></i></div>
+        <span class="note">image coverage</span><div class="meter"><i id="cccov" style="width:0"></i></div></div>
+      <table style="margin-top:6px"><tbody id="ccres"></tbody></table>
     </div>
     <div>
       <h3>IMU (BNO08x, I²C bus 3, 0x4B)</h3>
@@ -295,6 +303,18 @@ async function pollSensors() {
         row("clipped / black", `${c.clipped_pct} % / ${c.dark_pct} %`) + row("condition", `<span class="${c.condition === "ok" ? "ok" : "warn"}">${esc(c.condition)}</span>`);
       $("#focus").style.width = `${Math.min(100, 100 * c.sharpness / Math.max(1, c.peak_sharpness))}%`;
     } else $("#camstats").innerHTML = row("state", `<span class="${c.state === "ok" ? "mute" : "bad"}">${esc(c.state)}</span> ${esc(c.error || "")}`);
+    const cc = c.cal;
+    if (cc) {
+      camCalActive = cc.active;
+      $("#ccmsg").innerHTML = cc.active ? `<span class="${cc.seen ? "ok" : "warn"}">${esc(cc.msg)}</span>` : "";
+      $("#ccviews").style.width = `${100 * cc.views / cc.max_views}%`;
+      $("#cccov").style.width = `${cc.coverage_pct}%`;
+      const r = cc.result;
+      $("#ccres").innerHTML = row("views / coverage", `${cc.views} / ${cc.coverage_pct} %`) + (r ? row("saved", esc(r.time)) +
+        row("reprojection RMS", `<span class="${r.rms_px < 0.5 ? "ok" : r.rms_px < 1 ? "warn" : "bad"}">${r.rms_px} px (${esc(r.quality)})</span>`) +
+        row("fx fy / cx cy (px)", `${r.K[0][0]} ${r.K[1][1]} / ${r.K[0][2]} ${r.K[1][2]}`) + row("field of view", `${r.fov_deg[0]}° × ${r.fov_deg[1]}°`) +
+        row("distortion k1 k2 p1 p2 k3", r.dist_k1_k2_p1_p2_k3.join("  ")) : row("saved", "not calibrated yet"));
+    }
     const m = s.imu;
     if (m.state === "ok") {
       $("#imubig").textContent = `roll ${m.roll_deg}°  pitch ${m.pitch_deg}°`;
@@ -318,8 +338,12 @@ function refreshCam() {
   const img = new Image();
   img.onload = () => { $("#cam").src = img.src; setTimeout(refreshCam, 200); };
   img.onerror = () => setTimeout(refreshCam, 1000);
-  img.src = "/api/cam.jpg?t=" + Date.now();
+  img.src = (camCalActive ? "/api/camcal.jpg?t=" : "/api/cam.jpg?t=") + Date.now();
 }
+let camCalActive = false;
+$("#ccstart").onclick = async () => { try { log((await api("/api/camcal/start", {})).msg, "ok"); camCalActive = true; } catch (e) { log(e.message, "bad"); } };
+$("#ccstop").onclick = async () => { try { log((await api("/api/camcal/stop", {})).msg); camCalActive = false; } catch (e) { log(e.message, "bad"); } };
+$("#ccsolve").onclick = async () => { try { log((await api("/api/camcal/solve", {})).msg, "ok"); camCalActive = false; } catch (e) { log(e.message, "bad"); } };
 
 $("#tofcap").onclick = async () => { try { log((await api("/api/tof/capture", { seconds: +$("#tofsec").value })).msg, "ok"); } catch (e) { log(e.message, "bad"); } };
 $("#imucap").onclick = async () => { try { log((await api("/api/imu/capture", { seconds: +$("#imusec").value })).msg, "ok"); } catch (e) { log(e.message, "bad"); } };
