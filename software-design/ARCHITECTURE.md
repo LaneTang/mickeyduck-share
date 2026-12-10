@@ -17,24 +17,21 @@ Replaces the Dec 6 draft (git history: `7ddaa8d`). Nothing here has run end to e
  Task input (from the user, plain language)
         │
         ▼
- Agentic planner ──────────── picks from ───────────┐
-        │  one primitive call per turn               │
-        ▼                                            ▼
- Primitive executor  ◄──── runs ──────  Primitive library (action primitives only)
-        │  orchestrates, can interrupt                 • policy-based: RL walking policy
-        ▼                                              • deterministic: IK / direct joint control
- Desired joint positions
+ Agentic planner ──── picks from ────► Primitive library (action primitives only)
+        │  one primitive call per turn     • policy-based: RL walking policy
+        ▼                                  • deterministic: IK / direct joint control
+ Primitive executor  (runs the primitive, can be interrupted)
+        │  desired joint positions
+        ▼
+ Local controller  (passes targets through + safety; owns the servo ports)
         │
         ▼
- Local microcontroller = servo firmware (each HD-1910 holds its own position)
-        │
-        ▼
- Motors
+ Servo firmware  (each HD-1910's own position controller) → motors
 
- Sensor feedback:
+ Sensor node (always running, keeps the latest state):
    IMU + joint states ──► primitive executor  (fast, 50 Hz)
    camera + ToF       ──► agentic planner     (for reasoning)
-   primitive result + robot-state summary ──► agentic planner
+   primitive result + robot-state summary ──► agentic planner (from the executor)
 ```
 
 ## 3. Primitive library
@@ -45,13 +42,36 @@ There is **one kind of primitive: the action primitive.** It comes in two catego
 
 - Use **only our RL policy**: fine-tuned from Pollen Robotics' `velstand` policy (mouth-v1 layout, 65 inputs → 15 outputs).
 - The primitive steers the policy through its **command inputs** (forward speed, sideways speed, turn rate; head and body commands).
-- Examples (v1): `walk(speed, duration)`, `turn(angle)`, `sidestep(speed, duration)`, `stand()`.
 - The policy outputs targets for all 15 joints, including head and mouth.
+- **All leg motion goes through the policy.** The legs can't keep balance without it, so there are no deterministic leg moves.
 
 ### Deterministic primitives
 
-- **IK and direct joint control**: tilt the head, nod, move one motor.
-- Examples (v1): `head_tilt(angle)`, `nod(times)`, `look(yaw, pitch)`, `mouth(open)`, `joint(name, angle)`.
+- **IK and direct joint control** of head, mouth or a single joint.
+
+### Catalog
+
+**v1 = demo set (owner, Dec 10):** `stand`, `walk`, `turn`, `look`, `nod`, `home`, `joint`, `relax`.
+
+| Primitive | Category | Parameters | Ends when | v1 |
+|---|---|---|---|---|
+| `stand()` | policy | none | settled (zero command) | yes |
+| `walk(speed, duration)` | policy | m/s (± = forward/back), s | duration over, or cancelled | yes |
+| `turn(angle)` | policy | rad (±); closed on IMU yaw | yaw error below tolerance, or timeout | yes |
+| `look(yaw, pitch)` | deterministic | head angles within limits | head settled | yes |
+| `nod(times)` | deterministic | count | gesture done | yes |
+| `home()` | deterministic | none | slowly at the HOME stand pose | yes |
+| `joint(name, angle)` | deterministic | joint name, rad | joint settled (debug) | yes |
+| `relax()` | deterministic | none | torque off (safe shutdown) | yes |
+| `sidestep(speed, duration)` | policy | m/s, s | duration over | later |
+| `walk_arc(speed, turn_rate, duration)` | policy | m/s, rad/s, s | duration over | later |
+| `look_while_walking(yaw, pitch)` | policy | head command | next primitive | later |
+| `shake(times)`, `tilt(angle)` | deterministic | count / rad | gesture done | later |
+| `mouth(open)`, `quack()` | deterministic | 0–1 / none | done | later |
+
+- `stop` (cancel the running primitive) and `estop` are **executor commands**, not primitives.
+- Deterministic primitives run only while the duck **stands** (no walking command), so they never fight the policy for the head.
+  `look`/`nod` while walking would go through the policy's head command (`look_while_walking`, later).
 
 ### Rules for every primitive
 
@@ -84,8 +104,9 @@ read (task, camera image, ToF, last result, robot state, memory)
 
 - Runs **one primitive at a time**. A new call while one runs is rejected unless it cancels the old one.
 - Each primitive is a small state machine: `START → RUNNING → RAMP_DOWN → SETTLING → DONE(result)`.
-- Runs the **50 Hz control loop** on the Pi:
-  read servos + IMU → active primitive → (policy-based: build the 65 inputs, run the ONNX policy) → safety → write joint targets.
+- Runs the **50 Hz loop** for the active primitive:
+  latest IMU + joint states (from the sensor node) → primitive → (policy-based: build the 65 inputs, run the ONNX policy)
+  → publish **desired joint positions** to the local controller.
 - **Policy runtime contract** (must match training exactly; reference: `microduck_rl/scripts/infer_policy.py`):
   - joint order: left leg 5, neck/head 4, mouth, right leg 5
   - inputs: gyro 3, gravity 3, joint positions relative to HOME 15, joint velocities 15, previous action 15,
@@ -94,6 +115,16 @@ read (task, camera image, ToF, last result, robot state, memory)
   - servo gains and command delay as in training
 - **Startup:** torque on, holding the current pose; blend into the policy over about 1 s; report `READY` when settled.
 - **Command expiry:** if no command arrives for 200 ms, ramp to zero speed (the duck stands).
+
+## 5b. Local controller
+
+- Receives desired joint positions and sends them to the servos.
+- **No extra PID on top.** The servo firmware already runs position control, and the policy was trained with targets
+  going straight to that controller (with its gain). An extra loop would change what the policy learned.
+  Torque control would need a policy trained for it.
+- Applies safety (section 6) last, right before the servos.
+- **The only program that opens the servo serial ports.** It also reads back joint positions, velocity, voltage and
+  temperature and hands them to the sensor node.
 
 ## 6. Safety
 
@@ -107,26 +138,28 @@ Lives next to the motors, so it works even if the planner or network fails.
 | Joint limits | target outside the calibrated range | clamp and log |
 | Low voltage | servo bus voltage below threshold | stop, stand, report |
 
-## 7. Node design (ROS 2, proposed)
+## 7. Node design (ROS 2, owner's design)
 
-The Pi already runs ROS 2 Jazzy in the `duck` container.
+The Pi already runs ROS 2 Jazzy in the `duck` container. Five nodes, all on the Pi:
 
-| Node | Runs on | Does | Talks over |
+| Node | Does | Inputs | Outputs |
 |---|---|---|---|
-| `duck_control` | Pi | primitive executor + library, policy runtime, safety, servo buses, IMU. **One process, fixed 50 Hz.** | action server `/primitive` (goal, feedback, result, cancel); publishes `/robot_state`; service `/estop` |
-| `perception` | Pi | camera and ToF drivers | publishes `/camera/image/compressed`, `/tof/range` |
-| `agentic_planner` | Pi (proposed) | LLM client, memory, planning loop | action client of `/primitive`; subscribes `/camera/...`, `/tof/range`, `/robot_state` |
-| `console` | browser | live view, planner reasoning, e-stop | reads topics through the Pi web dashboard |
+| `agentic_planner` | LLM, memory, one primitive call per turn | user task; `/camera/image/compressed`, `/tof/range`; `/robot_state` | goals to action `/primitive` (and cancel) |
+| `primitive_executor` | primitive library + runs one primitive at a time; ONNX policy for policy-based ones | action `/primitive`; `/imu`, `/joint_states` | `/joint_targets` (desired positions, 50 Hz); `/robot_state`; action feedback + result |
+| `local_controller` | passes targets to servo firmware, safety, owns the 3 servo ports | `/joint_targets`; `/estop` | servo writes; raw joint readings to the sensor node |
+| `sensor_node` | always running; keeps the latest sensor state | IMU (BNO055), joint readings, camera, ToF | `/imu`, `/joint_states` (50 Hz+); `/camera/image/compressed`, `/tof/range` |
+| `console` (browser) | live view, planner reasoning, e-stop | topics via the Pi web dashboard | `/estop` |
 
-Why this cut:
+Notes:
 
-- **The 50 Hz loop stays in one process.** IMU → policy → servos must happen every 20 ms. Splitting it over nodes adds delay and jitter.
-  The existing `duck_core` loop on the Pi becomes the core of `duck_control`.
-- **ROS 2 actions are the primitive interface.** They give cancel (= interruption), feedback while running, and a result.
-- **Perception goes only to the planner**, as the design says. `duck_control` never needs camera or ToF.
-- **Planner on the Pi** (proposed): it only needs internet for the LLM API, and it avoids ROS 2 traffic between machines
-  (DDS discovery over Tailscale is unreliable). The laptop only opens the console in a browser.
-- Only `duck_control` opens the servo serial ports. The servo dashboard must be stopped while it runs.
+- **ROS 2 actions are the primitive interface:** goal, feedback, result, and cancel (= interruption).
+- **Timing:** the fast path sensor → executor → controller → servos must fit in 20 ms. Run `sensor_node`,
+  `primitive_executor` and `local_controller` as **composable nodes in one process** so messages pass in memory.
+  They stay separate nodes in code and in the diagram.
+- `sensor_node` reads joint states through `local_controller`, because only one program may own each servo port.
+- **Perception goes only to the planner.** The executor never needs camera or ToF.
+- **Planner on the Pi** (proposed): it only needs internet for the LLM API and avoids ROS 2 traffic between machines.
+- The servo dashboard must be stopped while `local_controller` runs.
 
 ## 8. Hardware facts the software relies on (Dec 10)
 
@@ -140,17 +173,18 @@ Why this cut:
 
 ## 9. Demo build for Dec 11 (minimal)
 
-- `duck_control` only, with `walk`, `turn`, `stand` (policy-based) and `head_tilt`, `nod` (deterministic).
-- A keyboard client instead of the planner: forward, turn, stop, e-stop.
+- Nodes: `sensor_node`, `primitive_executor`, `local_controller` (one process).
+- Primitives: the v1 set: `stand`, `walk`, `turn` (policy) and `look`, `nod`, `home`, `joint`, `relax` (deterministic).
+- A keyboard client sends primitive goals instead of the planner; stop = cancel, plus e-stop.
 - Test order: duck in the air → feet on the ground, held → short walk with a hand ready.
-- The rest of this design stays the same, so the planner and perception nodes add on later without a rewrite.
+- The planner and the camera/ToF parts of `sensor_node` add on later without a rewrite.
 
 ## 10. Open decisions
 
 | # | Decision | Options | Needed by |
 |---|---|---|---|
-| D1 | Head control while walking | policy owns the head while walking (head moves via its head command) · deterministic primitives only when standing · split joints | before deterministic primitives run with the policy |
-| D2 | Primitive transport | ROS 2 actions (proposed) · other | before the planner |
+| D1 | Head control while walking | v1: deterministic primitives only while standing (in doc); later: head via policy head command | confirm |
+| D2 | Primitive transport | ROS 2 actions (owner, Dec 10) | decided |
 | D3 | Planner location | Pi (proposed) · laptop | before the planner |
 | D4 | ToF stop reflex in safety | yes, as a safety check only · no, ToF stays planner-only | before walking near obstacles |
 | D5 | Safe mode after a fall | torque off · soft hold | before the first real walk |
