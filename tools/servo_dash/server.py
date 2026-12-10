@@ -532,8 +532,9 @@ def cal_reset_limits(port, board):
 
 def cal_status():
     out = {k: CAL.get(k) for k in ("running", "board", "port", "ids")}
-    out["joints"] = {str(k): v for k, v in CAL.get("joints", {}).items()}
-    out["elapsed"] = round(time.time() - CAL["started"], 1) if CAL.get("started") else None
+    running = bool(CAL.get("running"))
+    out["joints"] = {str(k): v for k, v in CAL.get("joints", {}).items()} if running else {}
+    out["elapsed"] = round(time.time() - CAL["started"], 1) if running else None
     return out
 
 
