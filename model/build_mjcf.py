@@ -2,7 +2,7 @@
 
 Usage:
     .venv/bin/python build_mjcf.py <path/to/mickeyduck_description> [<path/to/upstream robot_walk.xml>]
-        [--payload=onboard|tethered]   (default onboard)
+        [--payload=onboard|offboard|tethered]   (default onboard)
 
 Writes model/mickeyduck/{robot_walk.xml, scene_walk.xml, assets/}.
 
@@ -84,6 +84,17 @@ PAYLOADS = {
         ("cables in body (USB x3, battery leads, servo bus)", "base_link", ("part", 4, (0, 0, 0)), 0.050, None),
         ("Raspberry Pi 5 + active cooler (head)", "head_roll_link", ("head_centre", (0, 0, 0)), 0.065, (0.085, 0.056, 0.022)),
         ("cables in head/neck", "head_roll_link", ("head_centre", (0, 0, -0.015)), 0.010, None),
+        ("USB camera (face)", "head_roll_link", ("part", 45, (0, 0, 0)), 0.010, None),
+        ("ToF module (face)", "head_roll_link", ("part", 45, (0, 0, -0.010)), 0.003, None),
+    ],
+    # Dec 10 owner update: Pi 5 and LiPos come OFF the duck (on the bench, cables to the duck).
+    # Power support (CAD part 1) carries 2 Waveshare boards + BNO055; 3rd board at the bottom back of the head.
+    "offboard": [
+        ("2 Waveshare boards on power support", "base_link", ("part", 1, (0, 0, 0.012)), 0.020, (0.042, 0.033, 0.016)),
+        ("BNO055 on power support wall", "base_link", ("part", 1, (0, 0, 0.015)), 0.003, None),
+        ("cables in body (servo bus, USB/I2C tether)", "base_link", ("part", 1, (0, 0, 0)), 0.030, None),
+        ("3rd Waveshare board, bottom back of head (spot TBD)", "head_roll_link", ("head_centre", (-0.025, 0, -0.015)), 0.010, (0.042, 0.033, 0.016)),
+        ("cables in head/neck", "head_roll_link", ("head_centre", (0, 0, -0.015)), 0.005, None),
         ("USB camera (face)", "head_roll_link", ("part", 45, (0, 0, 0)), 0.010, None),
         ("ToF module (face)", "head_roll_link", ("part", 45, (0, 0, -0.010)), 0.003, None),
     ],

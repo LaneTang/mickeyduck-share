@@ -6,9 +6,25 @@ Datasheet follow-up (2026-11-29): see [hardware adaptation review](research/DATA
 
 This is the project hardware baseline for the Raspberry Pi 5 port. It records the intended configuration, not a completed electrical or motion validation. Use this architecture when planning software and assembly rather than assuming the upstream replica's mainboard, HAT, or bus IMU arrangement.
 
+## Update 2026-12-10: Pi and batteries off the duck (from the project owner)
+
+Replaces the Dec 6 onboard layout below:
+
+- **Off the duck:** Pi 5 and the LiPos. They sit on the bench; cables run to the duck.
+- **On the power support** (new print, CAD part 1 in the trunk): servo boards + BNO055 IMU.
+  CAD: `MickeyDuck/output/power-support-waveshare/` (`build.py`, `power_support_waveshare_flat.stl`).
+  The print has bosses for **one** Waveshare board (M2.5, 37 × 28 mm) and a wall for the IMU
+  (zip-tie slots). The owner plans two boards there: the second board's mount is still open.
+- **One more board:** bottom back of the head. Spot not fixed.
+- Camera and ToF (VL53L0X, not L8CX) stay on the face.
+
+Sim model with this layout (`build_mjcf.py --payload=offboard`): **0.84 kg** (onboard 1.29 kg,
+Pollen 0.82 kg). COM 1.9 mm behind the feet (onboard 7.7 mm). Stands at STAND. The trained
+policy used the onboard model, so it needs a check or fine-tune on this one. See `model/README.md`.
+
 ## Update 2026-12-06: onboard layout (from the project owner)
 
-Replaces the tethered bench rack below for the robot itself:
+Superseded by the Dec 10 update above. Replaced the tethered bench rack below for the robot itself:
 
 - 3 LiPos hang around the duck's body.
 - Pi 5 goes in the head.

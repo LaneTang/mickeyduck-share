@@ -11,6 +11,12 @@ Written Dec 6, 2026. For the Claude Code session on the CUDA laptop.
 - Lit-review presentation is Tue Dec 8. Don't let sim work eat into it.
 - Full timeline: [ROADMAP.md](ROADMAP.md).
 
+## Dec 10 update (mechanical)
+
+- Pi 5 and LiPos come **off the duck**. Boards + IMU on the new power support. See HARDWARE.md "Update 2026-12-10".
+- Sim: new `--payload=offboard` variant, 0.84 kg (trained model was 1.29 kg onboard). Not yet the default.
+- [ ] Owner OK: make offboard the default model, then check / fine-tune the policy on it (GPU laptop).
+
 ## Decisions made
 
 - Use Pollen's `microduck_rl` (mjlab / MuJoCo Warp, PPO). **Not Isaac Sim.**

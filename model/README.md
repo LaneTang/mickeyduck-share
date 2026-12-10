@@ -32,6 +32,22 @@ The URDF source folder is only on the Mac (`MickeyDuck/output/urdf-export/`).
 - Joint axes within ~2° of Pollen's. 6 flipped to match + direction.
 - Zero pose and leg lengths about the same, so Pollen's STAND pose fits.
 
+## Dec 10: Pi and batteries off the duck
+
+Owner update (HARDWARE.md, Dec 10): Pi 5 and LiPos come off the duck. Boards + IMU go on
+the power support; one board at the bottom back of the head. New variant `--payload=offboard`.
+**Not the default yet**: `mickeyduck/` is still the onboard build that Trial 1 trained on.
+
+| | Offboard (Dec 10) | Onboard (committed) | Pollen |
+| --- | --- | --- | --- |
+| Mass | 0.84 kg | 1.29 kg | 0.82 kg |
+| COM vs feet center (x) | 1.9 mm behind | 7.7 mm behind | 0 mm |
+| Stands 3 s at STAND (stiff) | yes, 2.3° tilt | yes, 2.0° | yes, 0.2° |
+| Max joint torque to stand | 0.15 N·m (knee) | 0.17 N·m | 0.07 N·m |
+
+Built and checked on the Mac (scratch copy), Dec 10. Payload spots are estimates.
+Next: switch the default to offboard, then check the Trial 1 policy on it / fine-tune.
+
 ## Check results (Dec 6)
 
 Default payload = **onboard** (owner's design, HARDWARE.md Dec 6 update).
