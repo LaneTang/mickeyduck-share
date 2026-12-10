@@ -50,6 +50,7 @@ class PrimitiveExecutor(Node):
         self.yaw = self.tilt = math.nan
         self.steady = Clock(clock_type=ClockType.STEADY_TIME)
         self.challenge_pub = self.create_publisher(String, "/console/challenge", 1)
+        self.ack_pub = self.create_publisher(String, "/console/heartbeat_ack", 10)
         self.targets_pub = self.create_publisher(JointState, "/joint_targets", 1)
         self.state_pub = self.create_publisher(RobotState, "/robot_state", 1)
         self.create_subscription(String, "/console/heartbeat", self.echo, 1)
@@ -68,8 +69,8 @@ class PrimitiveExecutor(Node):
 
     def echo(self, msg):
         session, sep, challenge = msg.data.partition("/")
-        if sep:
-            self.heartbeat.reply(session, challenge, time.monotonic())
+        if sep and self.heartbeat.reply(session, challenge, time.monotonic()):
+            self.ack_pub.publish(msg)
 
     def joints(self, msg):
         if (len(msg.name) == 15 and set(msg.name) == set(JOINTS) and
@@ -104,8 +105,14 @@ class PrimitiveExecutor(Node):
             self.get_logger().warning(str(e))
             return GoalResponse.REJECT
         now = time.monotonic()
-        if (self.active or not self.sensors_fresh(now) or
-                not self.heartbeat.fresh(request.console_session, request.challenge, now)):
+        if self.active:
+            self.get_logger().warning("Goal rejected: another primitive is active")
+            return GoalResponse.REJECT
+        if not self.sensors_fresh(now):
+            self.get_logger().warning("Goal rejected: fresh joint and IMU readings required")
+            return GoalResponse.REJECT
+        if not self.heartbeat.fresh(request.console_session, request.challenge, now):
+            self.get_logger().warning("Goal rejected: console challenge or session expired")
             return GoalResponse.REJECT
         return GoalResponse.ACCEPT
 

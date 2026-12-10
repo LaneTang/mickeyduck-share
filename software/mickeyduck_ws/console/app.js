@@ -12,7 +12,8 @@ function record(message) {
 function connect() {
   const ros = new Ros();
   const session = crypto.randomUUID().replaceAll("-", "");
-  let challenge = "", received = -Infinity, goal;
+  let challenge = "", confirmed = -Infinity, goal;
+  const pending = new Map();
   const topic = (name, messageType) => new Topic({
     ros, name, messageType, reconnect_on_close: false, queue_length: 1, queue_size: 1,
   });
@@ -21,7 +22,7 @@ function connect() {
   const action = new Action({ros, name: "/primitive", actionType: "duck_interfaces/action/Primitive"});
   const estop = new Service({ros, name: "/estop", serviceType: "std_srvs/srv/Trigger"});
   function refresh() {
-    const fresh = ros.isConnected && performance.now() - received < 120;
+    const fresh = ros.isConnected && performance.now() - confirmed < 120;
     el("link").textContent = fresh ? "Heartbeat live" : ros.isConnected ? "Waiting for heartbeat" : "Disconnected";
     for (const name of motion) el(name).disabled = !fresh || !!goal;
     el("stop").disabled = !ros.isConnected || !goal;
@@ -30,10 +31,19 @@ function connect() {
   const timer = setInterval(refresh, 60);
   ros.on("connection", () => {
     echo.advertise();
+    topic("/console/heartbeat_ack", "std_msgs/msg/String").subscribe(msg => {
+      const [sender, key] = msg.data.split("/");
+      if (sender === session && pending.has(key)) {
+        confirmed = Math.max(confirmed, pending.get(key));
+        refresh();
+      }
+    });
     topic("/console/challenge", "std_msgs/msg/String").subscribe(msg => {
       if (!ros.isConnected) return;
       challenge = msg.data;
-      received = performance.now();
+      const now = performance.now();
+      for (const [key, sent] of pending) if (now - sent >= 120) pending.delete(key);
+      pending.set(challenge, now);
       echo.publish({data: session + "/" + challenge});
       refresh();
     });
@@ -50,7 +60,7 @@ function connect() {
     topic("/planner/log", "std_msgs/msg/String").subscribe(msg => record(msg.data));
   });
   for (const name of motion) el(name).onclick = () => {
-    if (goal || !ros.isConnected || performance.now() - received >= 120) return;
+    if (goal || !ros.isConnected || performance.now() - confirmed >= 120) return;
     const args = {};
     const fields = name === "walk" ? ["speed", "duration"] : name === "turn" ? ["angle"] : [];
     for (const key of fields) {
@@ -77,7 +87,7 @@ function connect() {
   };
   ros.on("close", () => {
     clearInterval(timer);
-    received = -Infinity;
+    confirmed = -Infinity;
     refresh();
     el("state").textContent = "Telemetry disconnected";
     el("camera").hidden = true;

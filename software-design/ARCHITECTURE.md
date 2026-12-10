@@ -176,6 +176,7 @@ The Pi already runs ROS 2 Jazzy in the `duck` container. Five nodes, all on the 
 | `/task` | `std_msgs/String` | console → planner | per task | task text from the user |
 | `/console/challenge` | `std_msgs/String` | executor → console | 25 Hz | random token issued and timed on the Pi |
 | `/console/heartbeat` | `std_msgs/String` | console → executor | per challenge | connection-scoped session ID and echoed token, joined by `/` |
+| `/console/heartbeat_ack` | `std_msgs/String` | executor → console | per accepted echo | the console enables motion after its own echo is confirmed |
 | `/primitive` | action `duck_interfaces/Primitive` | planner or console → executor | one per turn | goal: name + JSON args, console session and challenge for v1 · feedback: progress · result: status + JSON summary |
 | `/robot_state` | `duck_interfaces/RobotState` | executor → planner, console | 10 Hz | mode, active primitive, yaw, tilt, fallen, battery voltage; (proposed) sensor health per sensor (ok / stale / down, rate) |
 | `/imu` | `sensor_msgs/Imu` | sensor_node → executor | 50–100 Hz | gyro, orientation (gravity) |

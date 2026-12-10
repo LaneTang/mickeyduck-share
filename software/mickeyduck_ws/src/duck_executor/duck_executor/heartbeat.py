@@ -29,10 +29,11 @@ class ConsoleHeartbeat:
         self.check(now)
         sent = self.challenges.get(challenge)
         if session == self.owner and self.lost:
-            return
+            return False
         if len(session) != 32 or sent is None or now - sent >= LEASE:
-            return
+            return False
         self.sessions[session] = max(sent, self.sessions.get(session, sent))
+        return True
 
     def fresh(self, session, challenge, now):
         sent = self.challenges.get(challenge)
