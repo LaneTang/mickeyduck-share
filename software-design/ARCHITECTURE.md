@@ -161,7 +161,7 @@ The Pi already runs ROS 2 Jazzy in the `duck` container. Five nodes, all on the 
 | `agentic_planner` | LLM, memory, one primitive call per turn | `/task`; `/camera/image/compressed`, `/tof/range`; `/robot_state` | goals to action `/primitive` (and cancel) |
 | `primitive_executor` | primitive library + runs one primitive at a time; ONNX policy for policy-based ones | action `/primitive`; `/imu`, `/joint_states` | `/joint_targets` (desired positions, 50 Hz); `/robot_state`; action feedback + result |
 | `local_controller` | passes targets to servo firmware, safety, owns the 3 servo ports | `/joint_targets`; `/estop` | servo writes; raw joint readings to the sensor node |
-| `sensor_node` | always running; keeps the latest sensor state | IMU (BNO055), joint readings, camera, ToF | `/imu`, `/joint_states` (50 Hz+); `/camera/image/compressed`, `/tof/range` |
+| `sensor_node` | always running; keeps the latest sensor state | IMU (BNO08X), joint readings, camera, ToF | `/imu`, `/joint_states` (50 Hz+); `/camera/image/compressed`, `/tof/range` |
 | `console_bridge` | WebSocket bridge for the dashboard console (rosbridge) | all topics below | `/task`, `/estop`, `/primitive` goals (v1) |
 
 ### Topics, actions and services
@@ -212,7 +212,7 @@ The console is the human interface for the demo and the presentation.
 ```
 src/
 ├── duck_interfaces/        # Primitive.action, RobotState.msg, ServoRaw.msg
-├── duck_sensors/           # sensor_node: BNO055, camera, ToF, joint state
+├── duck_sensors/           # sensor_node: BNO08X, camera, ToF, joint state
 ├── duck_control/           # local_controller: 3 Feetech buses, safety, e-stop
 ├── duck_executor/          # primitive_executor
 │   ├── executor_node.py    # action server, one primitive at a time
@@ -232,15 +232,15 @@ logs/                       # episode traces, timing
 console/  (on the laptop)   # local dashboard website: index.html + app.js (roslibjs)
 ```
 
-The existing `~/mickeyduck/duck_core` (Feetech bus, BNO055, ONNX, safety, calibration) is reused inside
+The existing `~/mickeyduck/duck_core` (Feetech bus, IMU adapter (written for BNO055; needs BNO08X), ONNX, safety, calibration) is reused inside
 `duck_control`, `duck_sensors` and `duck_executor`.
 
 ## 8. Hardware facts the software relies on (Dec 10)
 
-- Pi 5 and batteries are **off the duck** (tethered bench). Servo boards + BNO055 on the power support.
+- Pi 5 and batteries are **off the duck** (tethered bench). Servo boards + IMU (GY-BNO08X) on the power support.
 - 15 Feetech HD-1910 on three Waveshare boards over USB, found by serial number:
   L = `5B79015390` (IDs 20–24), R = `5B79016651` (IDs 10–14), U = `5B8E115647` (IDs 30–34, mouth = 34).
-- IMU: BNO055, I²C `0x28` (not wired yet). **Its mounting direction must match the model.**
+- IMU: **GY-BNO08X, I²C `0x4B` on its own bus 3** (per `tools/servo_dash/README.md`). **Its mounting direction must match the model.**
 - ToF: **VL53L0X**, I²C `0x29`, one distance, up to ~2 m.
 - Camera: USB "USB2.0 CAM1", MJPG up to 1920×1080, used at 640×480. Lens focus to fix.
 - Sim model: `model/mickeyduck`, offboard payload, 0.84 kg.

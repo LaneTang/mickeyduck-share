@@ -22,6 +22,11 @@ Written Dec 6, 2026. For the Claude Code session on the CUDA laptop.
 - [ ] If it's worse: fine-tune from `model_3399` on offboard (warm start, same settings).
       Owner OK Dec 10 for up to 2000 iterations (~1 h 40 min). Bigger: ask first.
 
+## Dec 10 update (software)
+
+- Design SSOT: [software-design/ARCHITECTURE.md](software-design/ARCHITECTURE.md) (owner's design).
+- [ ] v1 runtime (ROS 2 nodes + console) handed to Codex: [handoffs/2026-12-10_codex_v1_runtime.md](handoffs/2026-12-10_codex_v1_runtime.md).
+
 ## Decisions made
 
 - Use Pollen's `microduck_rl` (mjlab / MuJoCo Warp, PPO). **Not Isaac Sim.**
