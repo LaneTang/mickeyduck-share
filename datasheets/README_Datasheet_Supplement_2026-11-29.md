@@ -37,3 +37,19 @@ Added 2026-11-29 to the School Drive datasheets folder. Original four files were
 - `MickeyDuck_Hardware_Adaptation_Notes_2026-11-29.md`: `1046c4ed6bd1eb947d4c0f537aa24593e4564b3bace8bb9e07bc16eb970c2d44`
 - `MickeyDuck_Hardware_Adaptation_Notes_2026-11-29.pdf`: `d86ad3d9d0e92118288dee4cf0ee15c671084617e9e3b22ebcafcbdd14dc449c`
 - `Raspberry_Pi_5_Official_Product_Brief.pdf`: `f1ca525452e6fa4e9592a6705e41fb811bf12709d0605fd7cc2099c1b25534f3`
+
+## Added 2026-12-10: IMU is a BNO08x (GY-BNO08X board), not a BNO055
+
+The BNO055 files above stay for reference; the IMU on the robot is the CEVA BNO085 (board GY-BNO08X).
+Downloaded from CEVA's site, original PDF bytes preserved:
+
+- `CEVA_BNO08X_Datasheet_1000-3927_v1.17.pdf` (59 pages): pins, I2C address 0x4A/0x4B, SHTP header and channels,
+  H_INTN rules. https://www.ceva-ip.com/wp-content/uploads/BNO080_085-Datasheet.pdf
+- `CEVA_SH-2_Reference_Manual_1000-3625_v1.9.pdf` (95 pages): report IDs, Set Feature, Q points (gyro Q9, gravity Q8).
+  https://www.ceva-ip.com/wp-content/uploads/SH-2-Reference-Manual.pdf
+- `CEVA_SH-2_SHTP_Reference_Manual.pdf` (8 pages): transport protocol. https://www.ceva-ip.com/wp-content/uploads/SH-2-SHTP-Reference-Manual.pdf
+
+SHA-256:
+- `CEVA_BNO08X_Datasheet_1000-3927_v1.17.pdf`: `34ac0ca1dda8fb0ecf347b35042bb32d22c953b127a0e414852213edc2c502ca`
+- `CEVA_SH-2_Reference_Manual_1000-3625_v1.9.pdf`: `dfa74afa12177982428574ef6a60df0009f32ff8ea339e44db37442e9066b984`
+- `CEVA_SH-2_SHTP_Reference_Manual.pdf`: `3a5accc0659b173654d49a8cb91cd123db52cc08f72313cf25592f310d90a553`
