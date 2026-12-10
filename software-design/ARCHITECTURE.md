@@ -11,6 +11,20 @@ Replaces the Dec 6 draft (git history: `7ddaa8d`). Nothing here has run end to e
 - Reference: Harness VLA (`docs/Harness VLA- Steering Frozen VLAs into Reliable Manipulation Primitives via Memory-Guided Agents.pdf`).
   Our learned primitive is the **RL walking policy** instead of a VLA.
 
+## 1b. This is a harness for the agent
+
+Everything below the planner (primitives, executor, controller, sensors) is the **harness**: the runtime the agent works through.
+Design choices favour **agent efficiency** first: fewer turns, fewer tokens, less waiting per turn.
+
+- **Small, fixed tool surface.** The v1 catalog is the whole interface. Short names, few typed parameters, clear limits in the schema.
+- **Compact, structured results.** Every primitive returns short JSON: status, what changed (yaw, distance estimate),
+  and a robot-state summary. No raw sensor streams to the agent.
+- **Images only when useful.** One small settled image (about 512 px JPEG) per turn, or on request; ToF as one number.
+- **Fast turns.** The harness answers immediately on end, failure or cancel; the agent never polls.
+- **Clear errors the agent can act on.** Rejected calls say why and what range is allowed (`rejected: speed 0.4 > max 0.2`).
+- **Stable prompt prefix.** System prompt, catalog and memory stay fixed between turns so prompt caching works.
+- **Safety never depends on the agent.** It sits in the local controller, so the agent doesn't spend turns guarding the robot.
+
 ## 2. The design in one picture
 
 ```
