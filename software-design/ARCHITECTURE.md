@@ -1,325 +1,158 @@
 # MickeyDuck software architecture
 
-Status: design draft, 2026-12-06. Nothing here has been run on hardware or in full-system simulation yet. Items marked **(unverified)** or **(open)** need a check or a team decision.
+Status: **owner's design, 2026-12-10. This file is the single source of truth.**
+Replaces the Dec 6 draft (git history: `7ddaa8d`). Nothing here has run end to end yet.
+**(open)** = team decision still needed. **(proposed)** = Claude's suggestion, not yet confirmed by the owner.
 
-## 1. Purpose and scope
+## 1. Goal
 
-The first presentable milestone is a **live walk-to-tag demo**:
+- First milestone: the duck **really walks** from A to B (demo Dec 11).
+- Then: a task in plain language ("walk to the tag") is solved by an agentic planner that calls primitives.
+- Reference: Harness VLA (`docs/Harness VLA- Steering Frozen VLAs into Reliable Manipulation Primitives via Memory-Guided Agents.pdf`).
+  Our learned primitive is the **RL walking policy** instead of a VLA.
 
-- A fiducial tag marks the destination. It can be placed anywhere and moved during the demo.
-- The duck starts wherever it is standing. There is no start tag and no map.
-- The duck starts standing, but its joint angles are not assumed to be exactly at the default (HOME) pose.
-- An agentic LLM planner reaches the tag by calling primitives, the same way HarnessVLA steers a frozen VLA.
-
-The structure follows HarnessVLA ("Steering Frozen VLAs into Reliable Manipulation Primitives via Memory-Guided Agents", `docs/`). It has the same parts: a primitive library, an agentic planner and memory (task memory plus global memory). The difference is that the VLA primitive is replaced by an **RL locomotion primitive**: the pretrained or fine-tuned MicroDuck `velstand` policy.
-
-Out of scope for this milestone: kicking, soccer, ground pick, sitting, the mouth, policy switching, automatic recovery from a fall, and global localization or mapping.
-
-## 2. Design principles
-
-1. **The policy never stops.** `velstand` runs at 50 Hz from startup to shutdown. At a zero command it stands and balances. A primitive starts and ends; the policy does not.
-2. **The LLM is never in a control loop.** The planner chooses the next primitive while the duck stands still. All loops that need to react quickly (balance, heading, tag following, ToF stop, fall detection) run on the Pi.
-3. **Every primitive can be stopped and always ends the same way.** Ramp the command down, wait until the robot settles, then return a structured result.
-4. **Coordinates are relative to the robot.** Targets are measured from the duck's current pose. Odometry and IMU yaw only bridge short gaps when the tag is out of view.
-5. **One API for simulation and hardware.** The planner, memory and primitives run unchanged against the MuJoCo backend or the real robot.
-6. **Safety does not depend on upper layers.** Command expiry, ToF stop, fall detection and e-stop work even if the planner, network or executor fails.
-
-## 3. Layer overview
+## 2. The design in one picture
 
 ```
- ┌───────────────────────────── Laptop / cloud ───────────────────────────────┐
- │ L4  Agentic Planner      multimodal LLM, one primitive call per turn        │
- │ L3  Memory               task memory (traces) + global memory (lessons)     │
- │ UI  Operator Console     camera + tag overlay, planner reasoning, e-stop    │
- └───────────────────────────────────┬────────────────────────────────────────┘
-                                      │ Primitive API: call / feedback / result / cancel
- ┌──────────────────────────────── Raspberry Pi 5 ────────────────────────────┐
- │ L2  Primitive Executor   SCAN LOOK TURN WALK SIDESTEP WALK_TO_TAG ...       │
- │ P   Perception Service   tag detector, ToF summary, IMU yaw, odometry       │
- │ L1.5 Safety Supervisor   command expiry, ToF reflex, fall detect, e-stop    │
- │ L1  Policy Runtime       obs builder → velstand.onnx → joint targets @50 Hz │
- │ L0  HAL                  servo buses A/B/C, BNO055, ToF, camera, gamepad    │
- └────────────────────────────────────────────────────────────────────────────┘
-          L0 has two backends: RealBackend (hardware) and SimBackend (MuJoCo)
+ Task input (from the user, plain language)
+        │
+        ▼
+ Agentic planner ──────────── picks from ───────────┐
+        │  one primitive call per turn               │
+        ▼                                            ▼
+ Primitive executor  ◄──── runs ──────  Primitive library (action primitives only)
+        │  orchestrates, can interrupt                 • policy-based: RL walking policy
+        ▼                                              • deterministic: IK / direct joint control
+ Desired joint positions
+        │
+        ▼
+ Local microcontroller = servo firmware (each HD-1910 holds its own position)
+        │
+        ▼
+ Motors
+
+ Sensor feedback:
+   IMU + joint states ──► primitive executor  (fast, 50 Hz)
+   camera + ToF       ──► agentic planner     (for reasoning)
+   primitive result + robot-state summary ──► agentic planner
 ```
 
-Rates: L0/L1/L1.5 at 50 Hz · Perception at camera rate (~15–30 Hz, (unverified)) · L2 tick at 50 Hz · L4 about 0.1–0.5 Hz (one call per primitive).
+## 3. Primitive library
 
-### HarnessVLA to MickeyDuck mapping
+There is **one kind of primitive: the action primitive.** It comes in two categories.
 
-| HarnessVLA | MickeyDuck |
-|---|---|
-| `VLA_ACT(prompt)`: frozen VLA steered by language | `WALK(...)`, `SIDESTEP(...)`: frozen RL policy steered by its command vector (vx, vy, yaw_rate, head) |
-| `MOVE_TO(x,y,z)`: analytic IK | `WALK_TO_TAG(stop_dist)`, `TURN(θ)`: analytic controllers that send commands to the RL policy |
-| `SET_GRIPPER` | none in v1 |
-| RGB + depth observation | Head camera + ToF depth grid + tag detections |
-| Robot state (eef pose, gripper) | IMU yaw, gravity vector, odometry since start, fallen flag, last primitive result |
-| Task memory and global memory | Same. Filled in simulation first, then on hardware |
+### Policy-based primitives
 
-Important difference: in HarnessVLA, analytic primitives sit **beside** the VLA and skip it. In MickeyDuck they sit **on top of** the RL policy, because balance always needs the policy.
+- Use **only our RL policy**: fine-tuned from Pollen Robotics' `velstand` policy (mouth-v1 layout, 65 inputs → 15 outputs).
+- The primitive steers the policy through its **command inputs** (forward speed, sideways speed, turn rate; head and body commands).
+- Examples (v1): `walk(speed, duration)`, `turn(angle)`, `sidestep(speed, duration)`, `stand()`.
+- The policy outputs targets for all 15 joints, including head and mouth.
 
-## 4. Layer specifications
+### Deterministic primitives
 
-### L0: Hardware abstraction layer (HAL)
+- **IK and direct joint control**: tilt the head, nod, move one motor.
+- Examples (v1): `head_tilt(angle)`, `nod(times)`, `look(yaw, pitch)`, `mouth(open)`, `joint(name, angle)`.
 
-One interface, `RobotBackend`:
+### Rules for every primitive
 
-```python
-class RobotBackend(Protocol):
-    def read_state(self) -> RawState: ...         # joints pos/vel, IMU gyro+gravity+yaw, ToF grid, timestamp
-    def write_joint_targets(self, q: np.ndarray): ...  # 14 policy joints, radians, home-relative already resolved
-    def set_torque(self, on: bool, hold_current: bool = True): ...
-    def latest_frame(self) -> Frame | None: ...   # camera image + timestamp
+- **Small and parameterized.** The planner sets speed, angle and duration. A primitive does not find its own target.
+- **Ends with a result:** `success`, `timeout`, `cancelled`, `fell`, `rejected`, plus a short state summary.
+- **Can be interrupted.** On cancel it ramps down and settles, then returns `cancelled`.
+
+## 4. Agentic planner
+
+Works like Harness VLA: **one primitive per turn, in a closed loop.**
+
+```
+read (task, camera image, ToF, last result, robot state, memory)
+  → choose ONE primitive call (JSON: name + arguments)
+  → executor runs it until it ends
+  → observe the effect, recover if needed
+  → repeat until the task is done or the step budget runs out
 ```
 
-**RealBackend**
+- **Perception lives here.** The planner locates the target from the camera (and ToF) and turns it into primitive arguments,
+  for example `turn(25°)` then `walk(0.15 m/s, 2 s)`.
+- **Drift is fixed between primitives**: after each short primitive, the planner looks again and corrects.
+  Walking is stop-and-go by design (an LLM turn takes about 1–3 s).
+- **Memory** (as in Harness VLA):
+  - task memory: successful primitive sequences (JSONL), reused as few-shot examples
+  - global memory: general rules and known failure modes
+- **Validation:** the call is checked against the primitive schema and its limits. Invalid twice → ask the human.
 
-- **Servos:** three Waveshare boards (A = right leg, B = left leg, C = head/neck) over USB. Map each to a persistent device ID, never to USB enumeration order.
-- **Servo model:** 15 Feetech HD-1910. The policy uses 14 joints, named by policy slot, never sorted by servo ID (see `docs/research/PRETRAINED_POLICY_AND_FEETECH.md`). The mouth (ID 34) is held fixed in v1.
-- **IMU:** BNO055 on GPIO I²C. Gives gyro, gravity vector and fused yaw.
-- **ToF:** sensor labelled "L8CX" on the same I²C bus, `0x29` (unverified). If it is a VL53L8CX, it gives an 8×8 distance grid.
-- **Camera:** USB camera, UVC, 640×480 (unverified model and frame rate).
-- **Gamepad:** Bluetooth (unverified). Used only for e-stop and manual teleop.
+## 5. Primitive executor
 
-**SimBackend**
+- Runs **one primitive at a time**. A new call while one runs is rejected unless it cancels the old one.
+- Each primitive is a small state machine: `START → RUNNING → RAMP_DOWN → SETTLING → DONE(result)`.
+- Runs the **50 Hz control loop** on the Pi:
+  read servos + IMU → active primitive → (policy-based: build the 65 inputs, run the ONNX policy) → safety → write joint targets.
+- **Policy runtime contract** (must match training exactly; reference: `microduck_rl/scripts/infer_policy.py`):
+  - joint order: left leg 5, neck/head 4, mouth, right leg 5
+  - inputs: gyro 3, gravity 3, joint positions relative to HOME 15, joint velocities 15, previous action 15,
+    velocity command 3, head command 4, body command 6, mouth command 1
+  - target = HOME + **1.0** × action (action scale 1.0)
+  - servo gains and command delay as in training
+- **Startup:** torque on, holding the current pose; blend into the policy over about 1 s; report `READY` when settled.
+- **Command expiry:** if no command arrives for 200 ms, ramp to zero speed (the duck stands).
 
-- MuJoCo, using the microduck_rl MJCF and actuator model. The MickeyDuck URDF export can be used where the geometry differs.
-- A simulated camera at the head-camera pose, with a tag texture placed in the scene.
-- A simulated ToF made from ray casts in an 8×8 pattern.
+## 6. Safety
 
-### L1: Policy runtime
-
-- **Fixed 50 Hz loop.** Each tick: read state → build observation → run ONNX → targets = HOME + action_scale · action → filter and limit → write.
-- **Policy contract (open, see §9):**
-  - legacy `velstand`: 61 inputs → 14 outputs
-  - current mouth-v1: 65 inputs → 15 outputs
-- **The runtime is matched to its model.** It loads the observation layout, action scale and joint order from the model's metadata or manifest, and keeps the ONNX file and its deployment config together as one versioned pair.
-- **Command register:**
-  - The only input from upper layers: `vx, vy, yaw_rate`, head command (4 values) and body command (roll/pitch).
-  - Each write carries an **expiry** (default 200 ms). Once expired, the runtime ramps every command back to zero.
-  - The ramp is limited, for example 0.5 m/s² for velocity, so a single write can never produce a step change.
-- **Startup blend.** The starting pose is "standing", not exactly HOME:
-  1. Turn torque on, holding the joints where they are.
-  2. Initialize the previous-action input to zero, as in training.
-  3. For about 1 s, send `q_target = (1-α)·q_measured_at_start + α·q_policy`, with α going from 0 to 1.
-  4. After that, the policy has full control.
-  5. Report `READY` once the settle check passes (see L2).
-- **Timing:** record time per tick and missed deadlines. The ONNX model is small, but tick time on the Pi has not been measured yet (unverified).
-
-### L1.5: Safety supervisor
-
-Runs in the same process as L1, after the policy and before the HAL write.
+Lives next to the motors, so it works even if the planner or network fails.
 
 | Check | Condition | Action |
 |---|---|---|
-| Command expiry | no command written for 200 ms | ramp to zero (the duck stands) |
-| ToF reflex | forward ToF distance < `TOF_STOP` (e.g. 0.12 m) while vx > 0 | ramp vx to zero, set `blocked` |
-| Fall | gravity-vector tilt > `FALL_TILT` (e.g. 45°) for 3 or more ticks | stop sending commands, switch to safe mode, set `fell` |
-| E-stop | gamepad button, or console button | safe mode right away |
-| Joint limits | target outside calibrated limits | clamp and log |
+| Command expiry | no command for 200 ms | ramp to zero, stand |
+| Fall | tilt > 45° for 3+ ticks | torque off / soft, result `fell` |
+| E-stop | button (console or keyboard) | torque off at once |
+| Joint limits | target outside the calibrated range | clamp and log |
+| Low voltage | servo bus voltage below threshold | stop, stand, report |
 
-**Safe mode for v1:** soft torque (low stiffness) or torque off, decided during bring-up. **(open)** A person picks the duck up. Automatic stand-up is out of scope.
+## 7. Node design (ROS 2, proposed)
 
-### Perception service (on the Pi)
+The Pi already runs ROS 2 Jazzy in the `duck` container.
 
-- **Tag detector:**
-  - AprilTag family 36h11. One known ID marks the destination.
-  - From each frame: distance, bearing (horizontal angle to the tag) and the tag's facing angle, via solvePnP with calibrated intrinsics.
-  - The detection is converted to the body frame using the head joint angles (camera-to-body extrinsics).
-- **Tag tracker:**
-  - Keeps the last sighting.
-  - While the tag is out of view, it moves that estimate forward using odometry and IMU yaw.
-  - Its confidence decays with time since the last sighting.
-- **ToF summary:**
-  - minimum distance in the forward cone, plus left, center and right minimums
-  - an "obstacle present" flag
-- **Odometry:**
-  - **Heading** comes from IMU yaw.
-  - **Translation** comes from integrating the commanded velocity, multiplied by a per-floor calibration factor (stored in global memory).
-  - Both reset to zero at demo start.
-- **Image capture for the planner:** JPEG at about 512 px wide, taken after the robot has settled.
-
-### L2: Primitive executor
-
-Every primitive is a state machine that the executor ticks at 50 Hz:
-
-```
- START → RAMP_UP → RUNNING → RAMP_DOWN → SETTLING → DONE(result)
-                      │           ▲
-                      └── abort ──┘  (goal reached, timeout, ToF blocked, tag lost, cancel)
-   any state ── fell ──► FAILED(fell)  (supervisor has already entered safe mode)
-```
-
-- **RAMP_UP / RAMP_DOWN:** change the command gradually over 0.3–0.5 s.
-- **SETTLING:** "still" means gyro magnitude < ε_ω, joint velocities < ε_q and tilt < ε_tilt, all for N ticks in a row. If that doesn't happen within `SETTLE_TIMEOUT`, return `unstable`. Set these thresholds from simulation measurements of `velstand` coming to rest at zero command.
-- **One primitive at a time.** A new call while one is running is rejected unless it comes with a cancel.
-- **Cancelling:** always goes through RAMP_DOWN and SETTLING, never an immediate stop.
-
-#### Primitive catalog (v1)
-
-| Primitive | Type | Parameters | Ends when | Result fields |
-|---|---|---|---|---|
-| `SCAN()` | perception | — | head sweep finished (for example yaw −60°, 0°, +60°) | images[], tag detections per view |
-| `LOOK(yaw, pitch)` | perception | head angles, within calibrated limits | head settled | image, tag detection |
-| `TURN(theta)` | analytic (IMU yaw loop over yaw_rate) | angle in rad, ± | yaw error < tolerance, or timeout | status, final yaw |
-| `WALK(distance, speed)` | RL + heading hold | m, m/s (clamped to the calibrated range) | estimated distance reached, timeout, ToF blocked | status, estimated distance moved |
-| `SIDESTEP(distance, dir)` | RL (vy) | m, left/right | as for WALK | status, estimated distance moved |
-| `WALK_TO_TAG(stop_dist)` | analytic (follows the tag, adjusts speed and heading) | m (default 0.30) | `success`: distance ≤ stop_dist · `lost`: tag not seen for > 1 s · `blocked` · `timeout` | status, final tag pose, path summary |
-| `DONE(reason)` | ending | text | — | ends the episode |
-| `ASK_HUMAN(question)` | ending | text | operator answers on the console | answer text |
-
-`WALK_TO_TAG` keeps the head pointed toward the tag through the head command slots. It does not write head servo positions directly, because the policy controls those joints.
-
-### L3: Memory
-
-Stored as plain files that the planner can read, under `memory/` (in git):
-
-- **Task memory** (`memory/traces/*.jsonl`): one file per successful episode. Each line is the observation summary, then the primitive call, then the result. The 1–3 most similar traces are added to the prompt as few-shot examples.
-- **Global memory** (`memory/lessons.md`): short lessons in plain language, for example "on carpet, WALK distance estimate is 15% high," "after `lost`, SCAN before TURN." Lessons are written by a reflection step after each episode (an LLM call) and reviewed by a person before they are committed.
-- **Calibration** (`memory/calibration.yaml`): numbers for each floor (speed scale, yaw drift). The executor reads them directly. It is not prompt text.
-
-### L4: Agentic planner
-
-**Loop:**
-
-```
-observe → prompt(system + memory + observation) → LLM → validate call → execute → result → repeat
-```
-
-It ends on `DONE`, on reaching the step or time limit, or on a `fell` result.
-
-**Input each turn:**
-
-- the task text
-- the latest settled image(s)
-- tag detections as numbers
-- the ToF summary
-- IMU yaw and odometry
-- the last primitive and its result
-- the step count
-- memory
-
-**Output:**
-
-- exactly one primitive call, as a tool or function call matching the catalog schema
-- a one-line reason, shown on the console
-
-**Validation:**
-
-- The schema is checked and parameters are clamped to calibrated limits.
-- An invalid call goes back to the model once with the error.
-- If it fails a second time, the planner calls `ASK_HUMAN`.
-
-**Model requirements:**
-
-1. multimodal: accepts images through the API
-2. supports tool calling or structured JSON output
-3. **fast:** median under about 3 s to a full answer with one 512 px image, measured from the demo network
-4. reasoning effort set low or off
-
-The model is chosen with the latency benchmark (see the checklist). **(open)** The design also supports an optional second tier: a stronger model only after `lost`, `blocked`, `unstable` or an invalid call.
-
-**Latency budget:**
-
-- planner calls run only while the duck stands still
-- expected 3–6 calls per run
-- prompt caching for the system prompt and memory
-- 512 px JPEG
-- short output
-
-### Operator console (laptop)
-
-The console shows:
-
-- the live camera view with the tag overlay
-- the current primitive and its state
-- the planner's reason for each call
-- ToF bars
-- latency per call
-- an e-stop button
-
-It also handles `ASK_HUMAN` answers and the episode start/stop button.
-
-## 5. Data contracts
-
-```jsonc
-// PrimitiveCall (planner → executor)
-{ "id": "ep12-s04", "name": "WALK_TO_TAG", "args": { "stop_dist": 0.30 }, "reason": "tag visible at 1.8 m, path clear" }
-
-// PrimitiveResult (executor → planner, memory)
-{ "id": "ep12-s04", "status": "success",       // success | lost | blocked | timeout | unstable | fell | rejected | cancelled
-  "duration_s": 7.9, "odom_delta": { "x": 1.42, "y": 0.11, "yaw": 0.08 },
-  "tag": { "visible": true, "dist": 0.29, "bearing": 0.03, "facing": -0.21, "age_s": 0.0 },
-  "tof": { "min_fwd": 0.41, "left": 0.9, "center": 0.41, "right": 1.2 },
-  "image_ref": "ep12/s04.jpg" }
-
-// Observation (executor → planner, after settle)
-{ "t": 31.2, "yaw": 0.08, "odom": { "x": 1.42, "y": 0.11 }, "tilt_deg": 2.1,
-  "tag": { ... }, "tof": { ... }, "images": ["ep12/s04.jpg"], "last_result": { ... } }
-```
-
-## 6. Deployment and processes
-
-| Machine | Process | Contents | Notes |
+| Node | Runs on | Does | Talks over |
 |---|---|---|---|
-| Pi 5 | `duck_rt` | L0 + L1 + L1.5 | One process with real-time priority and a fixed 50 Hz loop. Owns all hardware except the camera |
-| Pi 5 | `duck_perception` | Camera, tag detector and tracker, ToF summary, odometry | Shares state with `duck_rt` through shared memory or local IPC |
-| Pi 5 | `duck_executor` | L2, the Primitive API server | Writes only to the command register |
-| Laptop | `harness` | L4 planner, L3 memory, LLM client | Sends calls over the Primitive API |
-| Laptop | `console` | Operator UI | Reads planner events and the camera stream |
+| `duck_control` | Pi | primitive executor + library, policy runtime, safety, servo buses, IMU. **One process, fixed 50 Hz.** | action server `/primitive` (goal, feedback, result, cancel); publishes `/robot_state`; service `/estop` |
+| `perception` | Pi | camera and ToF drivers | publishes `/camera/image/compressed`, `/tof/range` |
+| `agentic_planner` | Pi (proposed) | LLM client, memory, planning loop | action client of `/primitive`; subscribes `/camera/...`, `/tof/range`, `/robot_state` |
+| `console` | browser | live view, planner reasoning, e-stop | reads topics through the Pi web dashboard |
 
-**Primitive API transport (open):** ROS 2 Actions (goal, feedback, result, cancel) or gRPC/WebSocket. ROS 2 matches the hardware baseline plan. gRPC is lighter on the Pi. Either works, as long as cancel and command expiry behave as described above.
+Why this cut:
 
-**Network:** tethered bench setup first (see `docs/HARDWARE.md`). The laptop and the Pi are on one LAN, and only the planner needs the internet.
+- **The 50 Hz loop stays in one process.** IMU → policy → servos must happen every 20 ms. Splitting it over nodes adds delay and jitter.
+  The existing `duck_core` loop on the Pi becomes the core of `duck_control`.
+- **ROS 2 actions are the primitive interface.** They give cancel (= interruption), feedback while running, and a result.
+- **Perception goes only to the planner**, as the design says. `duck_control` never needs camera or ToF.
+- **Planner on the Pi** (proposed): it only needs internet for the LLM API, and it avoids ROS 2 traffic between machines
+  (DDS discovery over Tailscale is unreliable). The laptop only opens the console in a browser.
+- Only `duck_control` opens the servo serial ports. The servo dashboard must be stopped while it runs.
 
-## 7. Episode flow (live demo)
+## 8. Hardware facts the software relies on (Dec 10)
 
-1. The operator places the duck standing anywhere and places the tag anywhere.
-2. `duck_rt` runs the startup blend → settle → `READY`. Odometry and yaw reset to zero.
-3. The operator presses Start with a task such as "Walk to the tag."
-4. Planner turn 1 sees the first observation. A typical sequence:
-   - `SCAN` if the tag isn't visible
-   - `TURN` toward it
-   - `WALK_TO_TAG`
-   - `SIDESTEP` or `WALK` around an obstacle when the result is `blocked`
-   - `WALK_TO_TAG` again
-   - `DONE`
-5. If the tag moves while `WALK_TO_TAG` runs, the primitive follows it locally. If it goes out of view, the result is `lost`, and the planner decides what to do next.
-6. The episode is logged. On success, the trace goes to task memory and the reflection step suggests lessons.
+- Pi 5 and batteries are **off the duck** (tethered bench). Servo boards + BNO055 on the power support.
+- 15 Feetech HD-1910 on three Waveshare boards over USB, found by serial number:
+  L = `5B79015390` (IDs 20–24), R = `5B79016651` (IDs 10–14), U = `5B8E115647` (IDs 30–34, mouth = 34).
+- IMU: BNO055, I²C `0x28` (not wired yet). **Its mounting direction must match the model.**
+- ToF: **VL53L0X**, I²C `0x29`, one distance, up to ~2 m.
+- Camera: USB "USB2.0 CAM1", MJPG up to 1920×1080, used at 640×480. Lens focus to fix.
+- Sim model: `model/mickeyduck`, offboard payload, 0.84 kg.
 
-## 8. Failure handling
+## 9. Demo build for Dec 11 (minimal)
 
-| Failure | Detected by | Handling |
-|---|---|---|
-| Planner or network stalls | command expiry | the duck stands. The console shows the stall, and the operator can retry or use teleop |
-| LLM returns an invalid call | schema validation | one retry with the error, then `ASK_HUMAN` |
-| Tag lost | `WALK_TO_TAG` returns `lost` | the planner calls SCAN, or turns toward the last known angle |
-| Obstacle | ToF reflex, `blocked` | the planner calls SIDESTEP or BACK_UP, or detours |
-| Fall | supervisor | safe mode, `fell`, the episode ends, a person resets |
-| Policy unstable after stopping | SETTLING timeout | `unstable`. The planner waits or ends the episode, and the run is logged for analysis |
-| Pi loop overrun | tick timing monitor | logged. Repeated overruns trigger safe mode |
+- `duck_control` only, with `walk`, `turn`, `stand` (policy-based) and `head_tilt`, `nod` (deterministic).
+- A keyboard client instead of the planner: forward, turn, stop, e-stop.
+- Test order: duck in the air → feet on the ground, held → short walk with a hand ready.
+- The rest of this design stays the same, so the planner and perception nodes add on later without a rewrite.
 
-## 9. Open decisions
+## 10. Open decisions
 
 | # | Decision | Options | Needed by |
 |---|---|---|---|
-| D1 | Policy family | legacy `velstand` 61→14 · mouth-v1 65→15 · fine-tuned for MickeyDuck servos and mass | before L1 on hardware |
-| D2 | Primitive API transport | ROS 2 Actions · gRPC/WebSocket | before L2 |
-| D3 | LLM model and tiers | decided by the latency benchmark | before L4 integration |
-| D4 | Safe mode | torque off · soft hold | before the first hardware walk |
-| D5 | Tag size and mounting | sized for the detection range needed | before perception tests |
-| D6 | Camera model and intrinsics | confirm model, calibrate | before perception tests |
-
-## 10. Suggested code layout
-
-```
-software/
-  duck_rt/          L0 HAL (real + sim backends), L1 policy runtime, L1.5 supervisor
-  duck_perception/  tag detector/tracker, ToF summary, odometry
-  duck_executor/    L2 primitives + Primitive API server
-  harness/          L4 planner, L3 memory, LLM client, prompts
-  console/          operator UI
-  memory/           traces/, lessons.md, calibration.yaml
-  configs/          policy manifest + deployment config, joint map, limits, thresholds
-  tools/            calibration scripts, latency benchmark, log viewer
-```
+| D1 | Head control while walking | policy owns the head while walking (head moves via its head command) · deterministic primitives only when standing · split joints | before deterministic primitives run with the policy |
+| D2 | Primitive transport | ROS 2 actions (proposed) · other | before the planner |
+| D3 | Planner location | Pi (proposed) · laptop | before the planner |
+| D4 | ToF stop reflex in safety | yes, as a safety check only · no, ToF stays planner-only | before walking near obstacles |
+| D5 | Safe mode after a fall | torque off · soft hold | before the first real walk |
+| D6 | LLM model | chosen by a latency test | before the planner |
+| D7 | Tag type and size | AprilTag 36h11 or ArUco, size for the range | before perception tests |
