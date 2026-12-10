@@ -54,9 +54,12 @@ def test_turn_uses_measured_heading(monkeypatch):
         echo = client.create_publisher(String, "/console/heartbeat", 1)
         challenge = []
 
+        echo_enabled = True
+
         def reply(msg):
             challenge[:] = [msg.data]
-            echo.publish(String(data=session+"/"+msg.data))
+            if echo_enabled:
+                echo.publish(String(data=session+"/"+msg.data))
 
         client.create_subscription(String, "/console/challenge", reply, 1)
 
@@ -85,3 +88,18 @@ def test_turn_uses_measured_heading(monkeypatch):
         outcome = result.result().result
         assert outcome.status == "success"
         assert json.loads(outcome.summary_json)["reason"] == "angle reached"
+
+
+        # A completed direct command can still be holding a joint away from stand.
+        goal = Primitive.Goal(name="joint", args_json='{"name":"mouth","angle":0.4}',
+                              console_session=session, challenge=challenge[0])
+        move = action.send_goal_async(goal)
+        until(move.done)
+        result = move.result().get_result_async()
+        until(result.done)
+        assert result.result().result.status == "success" and actor.hold
+        echo_enabled = False
+        until(lambda: actor.mode == "RAMP_DOWN")
+        assert time.monotonic() - actor.hold_session.last < 0.200
+        echo_enabled = True
+        until(lambda: actor.mode == "STAND" and actor.hold is None)

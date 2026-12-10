@@ -20,7 +20,7 @@ from duck_interfaces.msg import RobotState
 from .primitives.direct import relax
 from .primitives.policy import stand, turn, walk
 from .primitives.direct.trajectory import DirectMotion, KEYS
-from .heartbeat import CHALLENGE_PERIOD, ConsoleHeartbeat
+from .heartbeat import CHALLENGE_PERIOD, LEASE, ConsoleHeartbeat
 from .policy_runtime import JOINTS, PolicyRuntime
 
 PERIOD = 0.020
@@ -244,7 +244,8 @@ class PrimitiveExecutor(Node):
         self.heartbeat.release()
 
     def stop(self, now, reason):
-        if self.stop_time is None:
+        if self.stop_time is None or (self.direct and self.stop_reason == "joint target settled"
+                                      and reason in ("cancel requested", "console heartbeat expired")):
             self.stop_time, self.stop_reason = now, reason
             self.before_stop = self.twist.copy()
             self.mode = "RAMP_DOWN"
@@ -334,7 +335,17 @@ class PrimitiveExecutor(Node):
                 direct_target += mix * (target - direct_target)
             target = direct_target
         elif self.hold:
-            target = self.hold.target(target, self.hold.duration)
+            held = self.hold.target(target, self.hold.duration)
+            if self.hold_release is None and now - self.hold_session.last >= LEASE:
+                self.hold_release = now
+                self.mode = "RAMP_DOWN"
+            if self.hold_release is None:
+                target = held
+            else:
+                mix = min(1., (now - self.hold_release + PERIOD) / RAMP_SECONDS)
+                target = held + mix * (target - held)
+                if mix >= 1.:
+                    self.mode, self.hold = "STAND", None
         blend = min(1., now - self.blend_start)
         target = self.initial + blend * (target - self.initial)
         msg = JointState(name=list(JOINTS), position=target.tolist())
@@ -355,6 +366,10 @@ class PrimitiveExecutor(Node):
             status = {"console heartbeat expired": "cancelled", "cancel requested": "cancelled",
                       "turn timeout": "timeout", "joint timeout": "timeout", "stand timeout": "timeout"}.get(self.stop_reason, "success")
             self.hold = self.direct if status == "success" else None
+            if self.hold:
+                # Expiry creates a new Session object. A reconnect cannot revive this hold.
+                self.hold_session = self.heartbeat.sessions[self.heartbeat.owner]
+                self.hold_release = None
             self.direct = None
             self.finish(status, self.stop_reason)
 
