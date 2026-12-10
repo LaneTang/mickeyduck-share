@@ -16,10 +16,11 @@ Written Dec 6, 2026. For the Claude Code session on the CUDA laptop.
 - Pi 5 and LiPos come **off the duck**. Boards + IMU on the new power support. See HARDWARE.md "Update 2026-12-10".
 - [x] Sim: `model/mickeyduck` is now the **offboard** build, 0.84 kg (Trial 1 trained on 1.29 kg onboard, `c164197`).
       Owner OK Dec 10. Training loads this folder, so `git pull` on the GPU laptop is enough.
+- Brief for the run: [handoffs/2026-12-10_offboard_finetune.md](handoffs/2026-12-10_offboard_finetune.md) (owner OK, up to 2000 iters).
 - [ ] GPU laptop: play / eval the Trial 1 checkpoint (`model_3399`) on the offboard model.
       Same checks as Trial 1: falls while walking, push test, head steadiness.
 - [ ] If it's worse: fine-tune from `model_3399` on offboard (warm start, same settings).
-      **Ask the owner before starting** (size and length).
+      Owner OK Dec 10 for up to 2000 iterations (~1 h 40 min). Bigger: ask first.
 
 ## Decisions made
 
