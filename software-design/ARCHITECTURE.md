@@ -126,8 +126,13 @@ read (task, camera image, ToF, last result, robot state, memory)
   - inputs: gyro 3, gravity 3, joint positions relative to HOME 15, joint velocities 15, previous action 15,
     velocity command 3, head command 4, body command 6, mouth command 1
   - target = HOME + **1.0** × action (action scale 1.0)
+  - (proposed) "joint position relative to HOME" uses the **training** HOME (DEFAULT_POSE). Servo counts map to sim joint
+    angles through `joints.yaml` (zero + sign per joint). The hand-posed stand pose saved on Dec 10 is a start pose,
+    not this zero, and the leg zeros were never set for real: check them before the policy drives the legs.
   - servo gains and command delay as in training
 - **Startup:** torque on, holding the current pose; blend into the policy over about 1 s; report `READY` when settled.
+  (proposed) Not `READY` unless every sensor the loop needs is healthy (IMU fresh, all 15 joints answering)
+  and, standing still, the IMU gravity reads about [0, 0, −1] (`level_check()`): catches a wrong IMU mount.
 - **Command expiry:** if no command arrives for 200 ms, ramp to zero speed (the duck stands).
 
 ## 5b. Local controller
@@ -161,7 +166,7 @@ The Pi already runs ROS 2 Jazzy in the `duck` container. Five nodes, all on the 
 | `agentic_planner` | LLM, memory, one primitive call per turn | `/task`; `/camera/image/compressed`, `/tof/range`; `/robot_state` | goals to action `/primitive` (and cancel) |
 | `primitive_executor` | primitive library + runs one primitive at a time; ONNX policy for policy-based ones | action `/primitive`; `/imu`, `/joint_states` | `/joint_targets` (desired positions, 50 Hz); `/robot_state`; action feedback + result |
 | `local_controller` | passes targets to servo firmware, safety, owns the 3 servo ports | `/joint_targets`; `/estop` | servo writes; raw joint readings to the sensor node |
-| `sensor_node` | always running; keeps the latest sensor state | IMU (BNO08X), joint readings, camera, ToF | `/imu`, `/joint_states` (50 Hz+); `/camera/image/compressed`, `/tof/range` |
+| `sensor_node` | always running; keeps the latest sensor state; **the only program that opens the IMU, ToF and camera** | IMU (BNO08X), joint readings, camera, ToF | `/imu`, `/joint_states` (50 Hz+); `/camera/image/compressed`, `/camera/camera_info`, `/tof/range`; sensor health |
 | `console_bridge` | WebSocket bridge for the dashboard console (rosbridge) | all topics below | `/task`, `/estop`, `/primitive` goals (v1) |
 
 ### Topics, actions and services
@@ -170,13 +175,14 @@ The Pi already runs ROS 2 Jazzy in the `duck` container. Five nodes, all on the 
 |---|---|---|---|---|
 | `/task` | `std_msgs/String` | console → planner | per task | task text from the user |
 | `/primitive` | action `duck_interfaces/Primitive` | planner or console → executor | one per turn | goal: name + JSON args · feedback: progress · result: status + JSON summary |
-| `/robot_state` | `duck_interfaces/RobotState` | executor → planner, console | 10 Hz | mode, active primitive, yaw, tilt, fallen, battery voltage |
+| `/robot_state` | `duck_interfaces/RobotState` | executor → planner, console | 10 Hz | mode, active primitive, yaw, tilt, fallen, battery voltage; (proposed) sensor health per sensor (ok / stale / down, rate) |
 | `/imu` | `sensor_msgs/Imu` | sensor_node → executor | 50–100 Hz | gyro, orientation (gravity) |
 | `/joint_states` | `sensor_msgs/JointState` | sensor_node → executor | 50 Hz | 15 positions (rad, relative to calibration zero), velocities |
 | `/joint_targets` | `sensor_msgs/JointState` (position only) | executor → local_controller | 50 Hz | 15 desired positions (rad) |
 | `/servo_raw` | `duck_interfaces/ServoRaw` | local_controller → sensor_node | 50 Hz | raw counts, voltage, temperature, errors |
-| `/camera/image/compressed` | `sensor_msgs/CompressedImage` | sensor_node → planner, console | 5–15 Hz | JPEG |
-| `/tof/range` | `sensor_msgs/Range` | sensor_node → planner, console | 10–30 Hz | distance (m) |
+| `/camera/image/compressed` | `sensor_msgs/CompressedImage` | sensor_node → planner, console | 5–15 Hz | JPEG, already turned upright (camera is mounted 180°) |
+| `/camera/camera_info` | `sensor_msgs/CameraInfo` | sensor_node → planner (tag detector) | with each image | (proposed) intrinsics for the upright image; tag distance needs them |
+| `/tof/range` | `sensor_msgs/Range` | sensor_node → planner, console | 10–30 Hz | distance (m); no target = `+inf` (REP 117) |
 | `/planner/log` | `std_msgs/String` | planner → console | per turn | the planner's one-line reason + call |
 | `/estop` | service `std_srvs/Trigger` | console, keyboard → local_controller | on demand | torque off at once |
 
@@ -190,6 +196,23 @@ Notes:
 - **Perception goes only to the planner.** The executor never needs camera or ToF.
 - **Planner on the Pi** (proposed): it only needs internet for the LLM API and avoids ROS 2 traffic between machines.
 - The servo dashboard must be stopped while `local_controller` runs.
+
+### Sensor handling (proposed, from bench bring-up Dec 10)
+
+Problems found on the bench, each fixed in software:
+
+| Found on the bench | Fix | Where |
+|---|---|---|
+| Two programs on the BNO08x made it reset every few seconds (stale data, 85 % fresh). Alone: 100 % fresh, 0 resets in 30 s. | One owner per device: `sensor_node` alone opens the IMU, ToF and camera. The dashboard and tools read topics. Stop the bench dashboard (`~/servo_dash/stop.sh`) before launch. | `sensor_node`, launch |
+| IMU adapter was for the BNO055. | Use `duck_core/adapters/bno08x` (bus 3, 0x4B, INT on GPIO25 = pin 22, `data_ready=GpioInt()`): background read thread (`read()` ~15 µs), stale after 50 ms, re-enables reports after a chip reset. Tested on hardware. | `duck_sensors` |
+| IMU mount vs. body frame unknown. | Mount rotation in config; `level_check()` at startup (see section 5). | `config/imu.yaml` |
+| Camera image is upside down (mounted 180°). | Turn the image 180° before publishing; for those images cx' = 639 − cx, cy' = 479 − cy, p1 and p2 change sign (fx, fy, k1–k3 unchanged). | `sensor_node` |
+| Camera calibration exists only as a file. | Publish `/camera/camera_info` from `config/camera_aruco/camera_intrinsics.yaml` (Mickey17, owner OK Dec 10; recheck after the refocus is P2). | `config/camera.yaml` |
+| Camera settings reset on replug (anti-flicker was 50 Hz). | Set V4L2 controls each time the camera opens: power line 60 Hz, 640×480 MJPG. | `sensor_node` |
+| ToF stuck on its hidden register page after a program was killed mid-init (ID read 00 00 07 instead of EE AA 10). | Before every init write 0xFF = 0x00 and 0x80 = 0x00; re-init when the ID is wrong. | `sensor_node` ToF driver |
+| ToF can run with 0 % valid readings (sensor window blocked). | `+inf` for no target; health `down` after a few seconds with no valid reading, so the planner ignores ToF. | `/tof/range`, health |
+| No view of sensor health. | Per-sensor health (ok / stale / down, rate) in `/robot_state`; shown in the console. | `RobotState.msg` |
+| Stacked copies of a restart loop kept a second program on the sensors. | Start everything from one launch file under one systemd service: one copy, restart on crash, start at boot. | `duck_bringup` |
 
 ### Dashboard console (owner's design, Dec 10)
 
@@ -212,7 +235,7 @@ The console is the human interface for the demo and the presentation.
 ```
 src/
 ├── duck_interfaces/        # Primitive.action, RobotState.msg, ServoRaw.msg
-├── duck_sensors/           # sensor_node: BNO08X, camera, ToF, joint state
+├── duck_sensors/           # sensor_node: BNO08X (duck_core/adapters/bno08x), camera (upright + camera_info), ToF, joint state, health
 ├── duck_control/           # local_controller: 3 Feetech buses, safety, e-stop
 ├── duck_executor/          # primitive_executor
 │   ├── executor_node.py    # action server, one primitive at a time
@@ -224,7 +247,8 @@ src/
 ├── duck_teleop/            # keyboard_client (backup for the console)
 └── duck_bringup/
     ├── launch/             # demo.launch.py: 3 fast nodes in one container + console_bridge
-    └── config/             # joints.yaml (IDs, zeros, signs), limits.yaml, policy.yaml
+    ├── config/             # joints.yaml (IDs, zeros, signs), limits.yaml, policy.yaml, imu.yaml (mount), camera.yaml (intrinsics, controls)
+    └── systemd/            # (proposed) duck.service: one copy of demo.launch.py, restart on crash
 
 models/                     # policy .onnx, never in git
 logs/                       # episode traces, timing
@@ -232,7 +256,7 @@ logs/                       # episode traces, timing
 console/  (on the laptop)   # local dashboard website: index.html + app.js (roslibjs)
 ```
 
-The existing `~/mickeyduck/duck_core` (Feetech bus, IMU adapter (written for BNO055; needs BNO08X), ONNX, safety, calibration) is reused inside
+The existing `~/mickeyduck/duck_core` (Feetech bus, IMU adapters: `bno08x/` is the one on the robot, `bno055/` kept for reference; ONNX, safety, calibration) is reused inside
 `duck_control`, `duck_sensors` and `duck_executor`.
 
 ## 8. Hardware facts the software relies on (Dec 10)
@@ -240,9 +264,12 @@ The existing `~/mickeyduck/duck_core` (Feetech bus, IMU adapter (written for BNO
 - Pi 5 and batteries are **off the duck** (tethered bench). Servo boards + IMU (GY-BNO08X) on the power support.
 - 15 Feetech HD-1910 on three Waveshare boards over USB, found by serial number:
   L = `5B79015390` (IDs 20–24), R = `5B79016651` (IDs 10–14), U = `5B8E115647` (IDs 30–34, mouth = 34).
-- IMU: **GY-BNO08X, I²C `0x4B` on its own bus 3** (per `tools/servo_dash/README.md`). **Its mounting direction must match the model.**
-- ToF: **VL53L0X**, I²C `0x29`, one distance, up to ~2 m.
-- Camera: USB "USB2.0 CAM1", MJPG up to 1920×1080, used at 640×480. Lens focus to fix.
+- IMU: **GY-BNO08X, I²C `0x4B` on its own bus 3** (`i2c-gpio` overlay, pins 16 SDA / 18 SCL), INT on GPIO25 (pin 22). Wired and tested Dec 10.
+  Datasheets: `datasheets/CEVA_BNO08X_*`, `CEVA_SH-2_*`. **Its mounting direction must match the model** (not measured yet).
+- ToF: **VL53L0X**, I²C `0x29` on bus 1, one distance, up to ~2 m. Electrically OK; 0 % valid readings so far:
+  the sensor window looks dirty or covered, cleaning pending (hardware).
+- Camera: USB "USB2.0 CAM1", MJPG up to 1920×1080, used at 640×480. Lens focused Dec 10 (manual lens, no software focus).
+  **Mounted upside down.** Intrinsics: Mickey17 file (`config/camera_aruco/camera_intrinsics.yaml`), fx 324.0, fy 321.9.
 - Sim model: `model/mickeyduck`, offboard payload, 0.84 kg.
 
 ## 9. Demo build for Dec 11 (minimal)
