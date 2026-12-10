@@ -17,11 +17,9 @@ On the laptop, forward the port and open [the console](http://127.0.0.1:8000).
 ssh -N -L 127.0.0.1:9090:127.0.0.1:9090 mickey@100.71.225.97
 ```
 
-For an **isolated fake-feedback graph**, the policy executor starts with
-`ros2 run duck_executor primitive_executor --ros-args -p policy_path:=/path/to/trial1.onnx`.
-The Pi image supplies duck_core via `PYTHONPATH=/ws:$PYTHONPATH`. The executor
-requires current `/imu` (body-frame orientation and gyro) and `/joint_states`
-before it accepts a policy goal. It publishes desired positions to `/joint_targets`.
+The full Pi graph starts with `ros2 launch duck_bringup demo.launch.py`; it starts
+the bridge itself. Run the standalone bridge only when connecting an existing
+graph that lacks one. Default demo mode uses fake devices and the Trial 1 ONNX.
 
 Each browser connection gets its own session ID. The executor issues a challenge
 every 20 ms and expires a session 150 ms after issuing its last answered challenge.
@@ -29,5 +27,7 @@ An expired goal ramps toward the stand command on the next 20 ms tick. A new
 motion requires a fresh goal. The stop button cancels the current goal. E-stop
 calls the local controller's `/estop` service and displays its reply.
 
-This checkpoint implements walk, turn and stand in the executor. The hardware
-controller, sensor node and remaining primitives are pending.
+The console offers all eight v1 primitives, operator stop and e-stop, a task
+publisher, camera, ToF, robot state and the call/result timeline. A stale goal
+may be rejected after a connection interruption. Submit a new goal when the
+Pi confirms the heartbeat. Robot state displays the controller's latched faults.

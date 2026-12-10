@@ -1,7 +1,11 @@
 import { Action, Ros, Service, Topic } from "roslib";
 
 const el = (id) => document.getElementById(id);
-const motion = ["walk", "turn", "stand"];
+const motion = ["walk", "turn", "stand", "look", "nod", "home", "joint", "relax"];
+const joints = ["left_hip_yaw","left_hip_roll","left_hip_pitch","left_knee","left_ankle",
+  "neck_pitch","head_pitch","head_yaw","head_roll","mouth",
+  "right_hip_yaw","right_hip_roll","right_hip_pitch","right_knee","right_ankle"];
+for (const name of joints) el("joint-name").add(new Option(name, name));
 function record(message) {
   const item = document.createElement("li");
   item.textContent = message;
@@ -48,7 +52,11 @@ function connect() {
       refresh();
     });
     topic("/robot_state", "duck_interfaces/msg/RobotState").subscribe(msg => {
-      el("state").textContent = [msg.mode, msg.active_primitive].filter(Boolean).join(" · ");
+      const volts = Number.isFinite(msg.battery_voltage) ? msg.battery_voltage.toFixed(1) + " V" : "";
+      const tilt = Number.isFinite(msg.tilt) ? "tilt " + (msg.tilt * 180 / Math.PI).toFixed(1) + "°" : "";
+      el("state").textContent = [msg.mode, msg.active_primitive, volts, tilt].filter(Boolean).join(" · ");
+      el("sensors").textContent = msg.sensor_names.map((name,i) =>
+        name + " " + msg.sensor_health[i] + " (" + msg.sensor_rate_hz[i].toFixed(0) + " Hz)").join(" · ");
     });
     topic("/camera/image/compressed", "sensor_msgs/msg/CompressedImage").subscribe(msg => {
       el("camera").src = "data:image/jpeg;base64," + msg.data;
@@ -62,10 +70,12 @@ function connect() {
   for (const name of motion) el(name).onclick = () => {
     if (goal || !ros.isConnected || performance.now() - confirmed >= 150) return;
     const args = {};
-    const fields = name === "walk" ? ["speed", "duration"] : name === "turn" ? ["angle"] : [];
+    const fields = {walk: ["speed","duration"], turn: ["angle"], look: ["yaw","pitch"],
+                    nod: ["times"], joint: ["joint-angle"]}[name] || [];
+    if (name === "joint") args.name = el("joint-name").value;
     for (const key of fields) {
       if (!el(key).reportValidity() || !Number.isFinite(el(key).valueAsNumber)) return;
-      args[key] = el(key).valueAsNumber;
+      args[key === "joint-angle" ? "angle" : key] = el(key).valueAsNumber;
     }
     const finished = result => {
       goal = undefined;
@@ -90,6 +100,7 @@ function connect() {
     confirmed = -Infinity;
     refresh();
     el("state").textContent = "Telemetry disconnected";
+    el("sensors").textContent = "";
     el("camera").hidden = true;
     el("range").textContent = "Waiting for ToF";
     setTimeout(connect, 1000);

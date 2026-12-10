@@ -1,0 +1,20 @@
+# Overlay for ~/mickeyduck/compose.yaml. Resolve and check with 'docker compose config' first.
+services:
+  duck:
+    build: ../mickeyduck_ws/docker
+    image: mickeyduck:v1-runtime
+    volumes:
+      - ../mickeyduck_ws:/runtime
+      - ../servo_dash/.run.lock:/servo_dash/.run.lock:ro
+    devices: !override
+      - /dev/serial/by-id/usb-1a86_USB_Single_Serial_5B79015390-if00:/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B79015390-if00
+      - /dev/serial/by-id/usb-1a86_USB_Single_Serial_5B79016651-if00:/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B79016651-if00
+      - /dev/serial/by-id/usb-1a86_USB_Single_Serial_5B8E115647-if00:/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B8E115647-if00
+      - /dev/i2c-1:/dev/i2c-1
+      - /dev/i2c-3:/dev/i2c-3
+      - /dev/gpiochip0:/dev/gpiochip0
+      - /dev/v4l/by-id/usb-Sonix_Technology_Co.__Ltd._USB2.0_CAM1_USB2.0_CAM1-video-index0:/dev/v4l/by-id/usb-Sonix_Technology_Co.__Ltd._USB2.0_CAM1_USB2.0_CAM1-video-index0
+    group_add:
+      - "986" # Pi gpio
+      - "988" # Pi i2c
+      - "44"  # video; dialout comes from the base file

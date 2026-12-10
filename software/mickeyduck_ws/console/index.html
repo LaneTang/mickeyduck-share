@@ -10,13 +10,19 @@ button{cursor:pointer}button:disabled{opacity:.45}#estop{background:#ad301e;colo
 output{display:block}img{max-width:100%}li{margin:.3rem}
 </style></head><body>
 <header><h1>MickeyDuck console</h1><output id="link">Connecting</output><button id="estop" disabled>E-stop</button></header>
-<section><h2>Robot state</h2><output id="state">Waiting for telemetry</output></section>
+<section><h2>Robot state</h2><output id="state">Waiting for telemetry</output><output id="sensors"></output></section>
 <section><h2>Motion</h2><div class="row">
 <label>Speed (m/s) <input id="speed" type="number" value="0.1" min="-0.2" max="0.2" step="0.01"></label>
 <label>Duration (s) <input id="duration" type="number" value="1" min="0.01" step="0.01"></label>
 <button id="walk" disabled>Walk</button></div>
 <p class="row"><label>Angle (rad) <input id="angle" type="number" value="0.25" step="0.01"></label><button id="turn" disabled>Turn</button>
 <button id="stand" disabled>Stand</button><button id="stop" disabled>Stop</button></p></section>
+<section><h2>Standing motions</h2>
+<p class="row"><label>Yaw (rad) <input id="yaw" type="number" step="0.01" value="0"></label>
+<label>Pitch (rad) <input id="pitch" type="number" step="0.01" value="0"></label><button id="look" disabled>Look</button></p>
+<p class="row"><label>Repetitions <input id="times" type="number" min="1" step="1" value="1"></label><button id="nod" disabled>Nod</button></p>
+<p class="row"><label>Joint <select id="joint-name"></select></label><label>Angle (rad) <input id="joint-angle" type="number" step="0.01" value="0"></label><button id="joint" disabled>Move joint</button></p>
+<p class="row"><button id="home" disabled>Home</button><button id="relax" disabled>Relax</button></p></section>
 <section><h2>Task</h2><form id="task"><input id="text" aria-label="Task text" required><button id="send" disabled>Send task</button></form></section>
 <section><h2>Camera and range</h2><output id="range">Waiting for ToF</output><img id="camera" alt="Robot camera" hidden></section>
 <section><h2>Activity</h2><ol id="history" aria-live="polite"></ol></section>
