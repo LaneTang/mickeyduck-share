@@ -17,3 +17,10 @@ Copied as-is from the user's ROB6003 handoff (Dec 7): `README.txt`, `aruco_confi
 - The calibration is the course's `lekiwi_camera`. Not confirmed to be the duck's camera.
   Recalibrate (or confirm same camera, 640 × 480, same focus) before real-robot tests.
 - `square_size_m: 0.025` in the calibration is the checkerboard, not the tag.
+
+## Decision 2026-12-10
+
+- Owner: same camera as Mickey17; use this file as is on the duck. Dashboard calibration.json "camera" = this file.
+- Lens was refocused on Dec 10 (sharpness 7 -> ~470), after this calibration. Re-check is P2 (HANDOFF.md).
+- Duck image is upside down (camera mounted 180 deg): rotate the image 180 deg before use;
+  for intrinsics that means cx' = 639 - cx, cy' = 479 - cy, p1 and p2 change sign (fx, fy, k1-k3 unchanged).

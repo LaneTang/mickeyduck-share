@@ -61,6 +61,9 @@ Details: [agent-logs/2026-12-07_tlane-ubuntu.md](agent-logs/2026-12-07_tlane-ubu
 ## Later (Dec 9+)
 
 - Build our own MJCF: real part weights, joint map, signs, zeros
+- P2: camera recalibration. Using the Mickey17 file (`config/camera_aruco/camera_intrinsics.yaml`) as is
+  (owner decision Dec 10). Lens was refocused, so fx/fy may be a few % off (= ArUco distance error).
+  Check: dashboard Sensors > Calibrate camera, ~2 min with /checkerboard; Solve reports the difference.
 - Fine-tune again on our model
 
 ## Watch out
