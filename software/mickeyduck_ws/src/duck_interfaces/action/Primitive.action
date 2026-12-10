@@ -1,0 +1,10 @@
+# name selects a v1 primitive. args_json is a JSON object, including {}.
+string name
+string args_json
+---
+# success, timeout, cancelled, fell, rejected
+string status
+string summary_json
+---
+# Fraction complete in [0, 1].
+float32 progress

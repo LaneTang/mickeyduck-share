@@ -1,0 +1,10 @@
+# For the upright image published by sensor_node. Source: config/camera_aruco/camera_intrinsics.yaml.
+device_glob: "/dev/v4l/by-id/*index0"
+width: 640
+height: 480
+pixel_format: MJPG
+power_line_frequency_hz: 60
+rotate_degrees: 180
+distortion_model: plumb_bob
+camera_matrix: [323.9819843140013, 0.0, 302.4838539795253, 0.0, 321.8810033701724, 206.23331037291575, 0.0, 0.0, 1.0]
+distortion_coefficients: [0.004948064522319634, -0.11672827410634808, -0.007679389515357998, 0.006260395559039367, 0.07789075351993859]

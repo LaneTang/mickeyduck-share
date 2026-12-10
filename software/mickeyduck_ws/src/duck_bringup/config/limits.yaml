@@ -1,0 +1,18 @@
+# Dashboard feedback counts after firmware offset. null = no saved range.
+# The dashboard widened neck_pitch on Dec 10. Recheck its physical endpoints.
+range_counts:
+  left_hip_yaw: null
+  left_hip_roll: [1708, 2293]
+  left_hip_pitch: null
+  left_knee: [1074, 3237]
+  left_ankle: [1239, 2944]
+  neck_pitch: [1448, 3444]
+  head_pitch: [1300, 2885]
+  head_yaw: [1322, 2426]
+  head_roll: [1889, 2216]
+  mouth: [1607, 2058]
+  right_hip_yaw: null
+  right_hip_roll: null
+  right_hip_pitch: null
+  right_knee: [665, 2871]
+  right_ankle: null

@@ -1,0 +1,6 @@
+device: /dev/i2c-3
+address: 0x4B
+interrupt_chip: /dev/gpiochip0
+interrupt_line: 25
+# Rotation of sensor vectors into the training body frame, pending measurement.
+body_from_imu_quaternion_xyzw: null
