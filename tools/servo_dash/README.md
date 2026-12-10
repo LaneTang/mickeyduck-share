@@ -28,7 +28,12 @@ The dashboard runs on the Pi host (not docker), because it needs I²C, the camer
 cd ~/servo_dash && (setsid nohup ./run.sh >/dev/null 2>&1 < /dev/null &)
 ```
 
-`run.sh` stops an old copy, restarts the server if it crashes, and logs to `~/servo_dash/server.log`.
+`run.sh` restarts the server if it crashes and logs to `~/servo_dash/server.log`. Only one copy runs
+(a lock file; a second start says "already running"). Stop it with `~/servo_dash/stop.sh`, never with `pkill`
+on the server alone: the loop would start it again within 5 s.
+
+The dashboard reads the IMU. Stop it before any other program (e.g. the duck_core loop) uses the IMU:
+two programs on one BNO08x make the chip reset.
 It does not start by itself after a reboot.
 
 One-time setup of `~/tof_venv`:
