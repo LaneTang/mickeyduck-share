@@ -1,15 +1,45 @@
-# Servo dashboard
+# Bench dashboard (servos + sensors)
 
-Web page on the Pi to scan servo buses, set IDs, wiggle, zero and record calibration.
-Open **http://100.71.225.97:8080** (Tailscale only; it binds to the Tailscale IP, not campus Wi-Fi).
+Web page on the Pi for servo and sensor bring-up.
+Open **http://100.71.225.97:8080** (Tailscale only: it binds to the Tailscale IP, not campus Wi-Fi).
 
-Start / restart on the Pi (files in `~/servo_dash`):
+## Sections
+
+- **Overview:** each board (servos answering / 5, lowest voltage, hottest servo, error flags), ToF, camera, IMU. Live.
+- **Servo check:** live position, voltage, temperature, torque per servo. Wiggle (± steps, then torque off), Hold (torque on where it is), Torque off.
+- **Sensors:**
+  - ToF (VL53L0X, I²C 0x29): live distance, trace, rate, valid %, mean ± std, min/max, condition. Capture N seconds to CSV.
+  - Camera (first `/dev/v4l/by-id/*index0`, 640×480 MJPG): live image, fps, brightness, sharpness with a focus bar, clipped/black %, condition. Snapshot to JPG.
+  - Captures are saved to `~/servo_dash/captures/` and linked on the page.
+- **Calibration** (same flow as LeRobot SO-101 `calibrate()`):
+  1. **Set home:** torque off, pose every joint of the board at its zero pose, press the button. Limits reset to 0…4095, then each offset (reg 31) is set so the position reads 2048.
+  2. **Start recording:** move each joint by hand to both mechanical ends; min/max are tracked live.
+  3. **Stop & save:** min/max go to `calibration.json`, and to the servo angle limits (regs 9/11) if ticked. Joints moved less than 50 steps are skipped.
+  - "Reset limits" puts 0…4095 back.
+- **Setup** (collapsed): label a USB board L/R/U, full scan, set ID, set zero for one servo, watch for new ID-1 servos.
+
+## Run
+
+The dashboard runs on the Pi host (not docker), because it needs I²C, the camera and `~/tof_venv`:
 
 ```bash
-docker rm -f servo_dash; docker run -d --name servo_dash --network host --user 1000:1000 --group-add 20 -v /dev:/dev --device-cgroup-rule="c 166:* rmw" --device-cgroup-rule="c 204:* rmw" -v ~/servo_dash:/app -w /app mickeyduck:jazzy python3 server.py --host 100.71.225.97 --port 8080
+cd ~/servo_dash && (setsid nohup ./run.sh >/dev/null 2>&1 < /dev/null &)
 ```
 
+`run.sh` stops an old copy, restarts the server if it crashes, and logs to `~/servo_dash/server.log`.
+It does not start by itself after a reboot.
+
+One-time setup of `~/tof_venv`:
+
+```bash
+python3 -m venv ~/tof_venv
+~/tof_venv/bin/pip install pyserial adafruit-circuitpython-vl53l0x adafruit-blinka "gpiod>=2.2.2,<3" opencv-python-headless numpy
+```
+
+## Notes
+
+- Only one program may use a servo port at a time. Stop the dashboard before running other servo tools on the same board.
 - Ports: USB boards (`/dev/serial/by-id/*`, jumper on B) and GPIO UARTs `ttyAMA0/2/3` (jumper on A).
-- Joint map = `~/mickeyduck/duck_core/joint_map.py` (L 20-24, R 10-14, U 30-34 (mouth 34)).
-- Wiggle refuses near the 0/4095 seam; "Set zero here" writes 128 to reg 40 (current position -> 2048, saved in EEPROM).
-- Calibration is saved to `~/servo_dash/calibration.json` (zero time, sign, min, max per servo ID).
+- Joint map = `~/mickeyduck/duck_core/joint_map.py` (L 20-24, R 10-14, U 30-34, mouth 34).
+- HD-1910 offset (reg 31): reading = raw − offset, sign in bit 15. Writing 128 to reg 40 does nothing on this servo.
+- Not yet tested on hardware: Set home for a whole board, range recording, and writing angle limits (regs 9/11) on the HD-1910.

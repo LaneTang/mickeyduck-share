@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""MickeyDuck servo dashboard: scan buses, set IDs, wiggle, zero, record calibration.
+"""MickeyDuck bench dashboard: servos (scan, IDs, wiggle, hold, calibration) and sensors (ToF, camera, IMU presence).
 
-Runs on the Pi (needs the serial ports). Only dependency: pyserial.
-    python3 server.py --host 100.71.225.97 --port 8080
+Runs on the Pi. Needs pyserial; sensors also need adafruit-circuitpython-vl53l0x, adafruit-blinka,
+gpiod 2.x, opencv-python-headless, numpy (all in ~/tof_venv). Missing sensor libs only disable that sensor.
+    ~/tof_venv/bin/python server.py --host 100.71.225.97 --port 8080
 Bind to the Tailscale IP so nobody else on campus Wi-Fi can move the servos.
 
 Registers (Feetech STS memory table, datasheets/FEETECH_STS_Register_Manual_official-text.md):
@@ -11,7 +12,10 @@ Registers (Feetech STS memory table, datasheets/FEETECH_STS_Register_Manual_offi
 """
 
 import argparse
+import collections
+import fcntl
 import glob
+import math
 import json
 import os
 import threading
@@ -23,6 +27,7 @@ import serial
 
 HERE = Path(__file__).resolve().parent
 CALIB = HERE / "calibration.json"
+CAPTURES = HERE / "captures"
 PING, READ, WRITE = 0x01, 0x02, 0x03
 SEAM_MARGIN = 200  # steps (~17 deg) kept away from the 0/4095 encoder seam when moving
 
@@ -237,6 +242,13 @@ def do_wiggle(bus, sid, amp):
         raise RuntimeError("no reply")
     if not (SEAM_MARGIN + amp <= p0 <= 4095 - SEAM_MARGIN - amp):
         raise ValueError(f"position {p0} is too close to the 0/4095 seam. Pose the joint at neutral and press 'Set zero here' first.")
+    lim = bus.read(sid, 9, 4)
+    if lim is not None:
+        lo, hi = lim[0] | lim[1] << 8, lim[2] | lim[3] << 8
+        if (lo, hi) != (0, 4095):
+            amp = min(amp, p0 - lo - 10, hi - p0 - 10)
+            if amp < 20:
+                raise ValueError(f"position {p0} is at the edge of its calibrated range {lo}..{hi}. Move it toward the middle first.")
     seen = []
     try:
         bus.write(sid, 42, [p0 & 0xFF, p0 >> 8])
@@ -323,6 +335,448 @@ def do_label(port, board):
         return {"calib": c}
 
 
+# ---------- servo limits, overall status ----------
+
+
+def _write_limits(bus, sid, lo, hi):
+    """Angle limits 9/11 (EEPROM). Never write 0/0 (that switches some STS servos to wheel mode)."""
+    lo, hi = max(0, min(4095, int(lo))), max(0, min(4095, int(hi)))
+    if hi <= lo:
+        raise ValueError(f"ID {sid}: bad limits {lo}..{hi}")
+    bus.write(sid, 55, [0])
+    bus.write(sid, 9, [lo & 0xFF, lo >> 8, hi & 0xFF, hi >> 8])
+    time.sleep(0.05)
+    bus.write(sid, 55, [1])
+    d = bus.read(sid, 9, 4)
+    got = None if d is None else (d[0] | d[1] << 8, d[2] | d[3] << 8)
+    if got != (lo, hi):
+        raise RuntimeError(f"ID {sid}: limits read back {got}, wanted {(lo, hi)}")
+    return got
+
+
+def servo_status(bus, sid):
+    d = bus.read(sid, 56, 10)
+    if d is None:
+        return None
+    t = bus.read(sid, 40, 1)
+    return {
+        "pos": s16(d[0], d[1]),
+        "volt": d[6] / 10,
+        "temp": d[7],
+        "status": d[9],
+        "torque": None if t is None else t[0],
+    }
+
+
+STATUS_BITS = {0: "voltage", 1: "sensor", 2: "overheat", 3: "overcurrent", 5: "overload"}
+
+
+def board_ports():
+    """{port: board} for labelled ports that are plugged in, plus unlabelled USB boards as '?'."""
+    labels = load_calib()["ports"]
+    out = {}
+    for p in list_ports():
+        if p in labels:
+            out[p] = labels[p]
+        elif p.startswith("/dev/serial/by-id/"):
+            out[p] = "?"
+    return out
+
+
+def do_status():
+    boards = []
+    for port, b in board_ports().items():
+        expected = [i for i, _ in BOARDS.get(b, [])]
+        entry = {"port": port, "board": b, "servos": []}
+        if not expected:
+            boards.append(entry)
+            continue
+        bus = bus_for(port)
+        with bus.lock:
+            if CAL.get("port") == port and CAL.get("running"):
+                cached = CAL.get("joints", {})
+                for i in expected:
+                    j = cached.get(i)
+                    entry["servos"].append({"id": i, "joint": joint_name(i), "ok": j is not None, **({"pos": j["pos"]} if j else {})})
+                entry["calibrating"] = True
+            else:
+                for i in expected:
+                    st = servo_status(bus, i) if bus.ping(i, tries=1) else None
+                    row = {"id": i, "joint": joint_name(i), "ok": st is not None}
+                    if st:
+                        row.update(st)
+                        row["errors"] = [n for bit, n in STATUS_BITS.items() if st["status"] >> bit & 1]
+                    entry["servos"].append(row)
+        boards.append(entry)
+    return {"boards": boards, "sensors": sensors_summary(), "time": time.strftime("%H:%M:%S")}
+
+
+# ---------- LeRobot-style calibration (so101: set half-turn homing, then record range of motion) ----------
+# 1. torque off, pose every joint of the board at its middle / zero pose -> offset so it reads 2048
+#    (limits reset to 0..4095 first, like lerobot reset_calibration)
+# 2. record: stream positions while the user moves each joint by hand to both mechanical ends
+# 3. stop: min/max -> limits 9/11 in the servo + calibration.json
+
+CAL = {"running": False}
+CAL_THREAD_LOCK = threading.Lock()
+
+
+def cal_home(port, board):
+    bus = bus_for(port)
+    res = {}
+    with bus.lock:
+        for sid, _ in BOARDS[board]:
+            if not bus.ping(sid, tries=2):
+                res[sid] = {"error": "not on bus"}
+                continue
+            try:
+                bus.write(sid, 40, [0])
+                _write_limits(bus, sid, 0, 4095)
+                res[sid] = do_zero(bus, sid)
+            except (RuntimeError, ValueError) as e:
+                res[sid] = {"error": str(e)}
+    with CAL_LOCK:
+        c = load_calib()
+        for sid, r in res.items():
+            if "offset" in r:
+                j = c["joints"].setdefault(str(sid), {})
+                j.update({"board": board, "joint": joint_name(sid), "offset": r["offset"], "homed": time.strftime("%Y-%m-%d %H:%M:%S")})
+                for k in ("range_min", "range_max", "ranged"):
+                    j.pop(k, None)
+        save_calib(c)
+    return {"results": res}
+
+
+def _cal_loop(bus, ids):
+    while CAL["running"]:
+        with bus.lock:
+            for sid in ids:
+                p = bus.pos(sid)
+                if p is None:
+                    continue
+                j = CAL["joints"].get(sid)
+                if j is None:
+                    CAL["joints"][sid] = {"pos": p, "min": p, "max": p}
+                else:
+                    j["pos"] = p
+                    j["min"] = min(j["min"], p)
+                    j["max"] = max(j["max"], p)
+        time.sleep(0.02)
+
+
+def cal_start(port, board):
+    with CAL_THREAD_LOCK:
+        if CAL.get("running"):
+            raise ValueError(f"already recording board {CAL['board']}")
+        bus = bus_for(port)
+        with bus.lock:
+            ids = [sid for sid, _ in BOARDS[board] if bus.ping(sid, tries=2)]
+            for sid in ids:
+                bus.write(sid, 40, [0])  # torque off so the joints move by hand
+        if not ids:
+            raise ValueError(f"no {board} servos on this bus")
+        CAL.clear()
+        CAL.update({"running": True, "port": port, "board": board, "ids": ids, "joints": {}, "started": time.time()})
+        threading.Thread(target=_cal_loop, args=(bus, ids), daemon=True).start()
+    return {"msg": f"recording {board}: {ids}. Move each joint to both mechanical ends, then Stop & save."}
+
+
+def cal_stop(save, write_limits, min_span=50):
+    with CAL_THREAD_LOCK:
+        if not CAL.get("running"):
+            raise ValueError("not recording")
+        CAL["running"] = False
+        time.sleep(0.1)
+        if not save:
+            return {"msg": "recording cancelled, nothing saved"}
+        bus, board, joints = bus_for(CAL["port"]), CAL["board"], dict(CAL["joints"])
+    res = {}
+    with bus.lock:
+        for sid, j in joints.items():
+            span = j["max"] - j["min"]
+            if span < min_span:
+                res[sid] = {"error": f"only moved {span} steps: skipped"}
+                continue
+            r = {"min": j["min"], "max": j["max"], "span_deg": round(span * 360 / 4096, 1)}
+            if j["min"] < 0 or j["max"] > 4095:
+                r["warning"] = "range crosses the encoder seam: limits clamped to 0..4095, re-home this joint"
+            if write_limits:
+                try:
+                    r["limits"] = _write_limits(bus, sid, j["min"], j["max"])
+                except (RuntimeError, ValueError) as e:
+                    r["error"] = str(e)
+            res[sid] = r
+    with CAL_LOCK:
+        c = load_calib()
+        for sid, r in res.items():
+            if "min" in r:
+                jj = c["joints"].setdefault(str(sid), {})
+                jj.update({"board": board, "joint": joint_name(sid), "range_min": r["min"], "range_max": r["max"],
+                           "limits_written": "limits" in r, "ranged": time.strftime("%Y-%m-%d %H:%M:%S")})
+        save_calib(c)
+    return {"results": res}
+
+
+def cal_reset_limits(port, board):
+    bus = bus_for(port)
+    res = {}
+    with bus.lock:
+        for sid, _ in BOARDS[board]:
+            if bus.ping(sid, tries=2):
+                try:
+                    res[sid] = _write_limits(bus, sid, 0, 4095)
+                except (RuntimeError, ValueError) as e:
+                    res[sid] = str(e)
+    return {"results": res}
+
+
+def cal_status():
+    out = {k: CAL.get(k) for k in ("running", "board", "port", "ids")}
+    out["joints"] = {str(k): v for k, v in CAL.get("joints", {}).items()}
+    out["elapsed"] = round(time.time() - CAL["started"], 1) if CAL.get("started") else None
+    return out
+
+
+# ---------- sensors ----------
+
+
+def stats(vals):
+    if not vals:
+        return None
+    m = sum(vals) / len(vals)
+    sd = math.sqrt(sum((v - m) ** 2 for v in vals) / len(vals))
+    return {"mean": round(m, 1), "std": round(sd, 1), "min": min(vals), "max": max(vals), "n": len(vals)}
+
+
+class ToF:
+    """VL53L0X on /dev/i2c-1 at 0x29. Re-inits on its own after unplug/replug."""
+
+    NO_TARGET = 8190
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.samples = collections.deque(maxlen=600)  # (t, mm or None)
+        self.state = "starting"
+        self.error = None
+        self.capture = None
+
+    def run(self):
+        try:
+            import adafruit_vl53l0x
+            import board
+            import busio
+        except Exception as e:  # noqa: BLE001
+            self.state, self.error = "no driver", f"{type(e).__name__}: {e}"
+            return
+        dev = None
+        while True:
+            try:
+                if dev is None:
+                    dev = adafruit_vl53l0x.VL53L0X(busio.I2C(board.SCL, board.SDA))
+                    self.state, self.error = "ok", None
+                mm = dev.range
+                t = time.time()
+                v = None if mm >= self.NO_TARGET else mm
+                with self.lock:
+                    self.samples.append((t, v))
+                    cap = self.capture
+                    if cap:
+                        cap["rows"].append((t, mm))
+                        if t >= cap["until"]:
+                            self._finish_capture()
+            except Exception as e:  # noqa: BLE001  unplugged, bus error
+                dev = None
+                self.state, self.error = "not connected", f"{type(e).__name__}: {e}"
+                time.sleep(2)
+
+    def summary(self, window=5.0):
+        now = time.time()
+        with self.lock:
+            recent = [(t, v) for t, v in self.samples if now - t <= window]
+            last = self.samples[-1] if self.samples else None
+            cap = self.capture
+        if self.state != "ok" or not recent:
+            return {"state": self.state, "error": self.error, "condition": self.state}
+        valid = [v for _, v in recent if v is not None]
+        st = stats(valid)
+        rate = len(recent) / window
+        valid_pct = round(100 * len(valid) / len(recent))
+        if valid_pct < 20:
+            cond = "no target (nothing within ~2 m, or lens covered)"
+        elif st and st["std"] > max(8, 0.04 * st["mean"]):
+            cond = "noisy or moving target"
+        elif valid_pct < 90:
+            cond = "unstable: target near the edge of range"
+        else:
+            cond = "ok"
+        return {
+            "state": "ok", "condition": cond, "last_mm": last[1] if last else None, "rate_hz": round(rate, 1),
+            "valid_pct": valid_pct, "stats": st, "window_s": window,
+            "trace": [v for _, v in list(self.samples)[-200:]],
+            "capturing": None if not cap else round(cap["until"] - now, 1),
+        }
+
+    def start_capture(self, seconds):
+        seconds = max(1, min(120, float(seconds)))
+        with self.lock:
+            if self.capture:
+                raise ValueError("capture already running")
+            self.capture = {"until": time.time() + seconds, "rows": [], "seconds": seconds}
+        return {"msg": f"capturing ToF for {seconds:g} s"}
+
+    def _finish_capture(self):  # holds self.lock
+        cap, self.capture = self.capture, None
+        CAPTURES.mkdir(exist_ok=True)
+        name = time.strftime("tof_%Y%m%d_%H%M%S.csv")
+        t0 = cap["rows"][0][0] if cap["rows"] else 0
+        lines = ["t_s,range_mm,valid"] + [f"{t - t0:.3f},{mm},{int(mm < self.NO_TARGET)}" for t, mm in cap["rows"]]
+        (CAPTURES / name).write_text("\n".join(lines) + "\n")
+        valid = [mm for _, mm in cap["rows"] if mm < self.NO_TARGET]
+        LAST_CAPTURES.appendleft({"file": name, "kind": "tof", "samples": len(cap["rows"]), "stats": stats(valid),
+                                  "valid_pct": round(100 * len(valid) / max(1, len(cap["rows"])))})
+
+
+class Camera:
+    """First USB camera (/dev/v4l/by-id/*index0). Runs only while the dashboard is open."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.jpeg = None
+        self.info = {}
+        self.state = "idle"
+        self.error = None
+        self.wanted_until = 0
+        self.peak_sharp = 0
+
+    def want(self):
+        self.wanted_until = time.time() + 20
+
+    def run(self):
+        try:
+            import cv2
+            import numpy as np  # noqa: F401
+        except Exception as e:  # noqa: BLE001
+            self.state, self.error = "no driver", f"{type(e).__name__}: {e}"
+            return
+        while True:
+            if time.time() > self.wanted_until:
+                self.state = "idle (opens when the dashboard is viewed)"
+                time.sleep(0.5)
+                continue
+            devs = sorted(glob.glob("/dev/v4l/by-id/*index0"))
+            if not devs:
+                self.state, self.error = "not connected", "no /dev/v4l/by-id/*index0"
+                time.sleep(2)
+                continue
+            cap = cv2.VideoCapture(os.path.realpath(devs[0]), cv2.CAP_V4L2)
+            cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+            cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+            if not cap.isOpened():
+                self.state, self.error = "cannot open", devs[0]
+                time.sleep(2)
+                continue
+            self.state, self.error = "ok", None
+            self.info["device"] = devs[0].split("/")[-1]
+            frames, t_fps, t_stat, t_jpg = 0, time.time(), 0, 0
+            while time.time() <= self.wanted_until:
+                ok, frame = cap.read()
+                if not ok:
+                    self.state, self.error = "read failed", "camera stopped sending frames"
+                    break
+                frames += 1
+                now = time.time()
+                if now - t_fps >= 1:
+                    self.info["fps"] = round(frames / (now - t_fps), 1)
+                    frames, t_fps = 0, now
+                if now - t_jpg >= 0.15:
+                    t_jpg = now
+                    ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 75])
+                    if ok:
+                        with self.lock:
+                            self.jpeg = buf.tobytes()
+                            self.frame = frame
+                if now - t_stat >= 0.5:
+                    t_stat = now
+                    self._analyse(cv2, frame)
+            cap.release()
+            if self.state == "ok":
+                self.state = "idle (opens when the dashboard is viewed)"
+
+    def _analyse(self, cv2, frame):
+        h, w = frame.shape[:2]
+        gray = cv2.cvtColor(cv2.resize(frame, (320, 240)), cv2.COLOR_BGR2GRAY)
+        bright = float(gray.mean())
+        sharp = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+        clip = float((gray >= 250).mean() * 100)
+        dark = float((gray <= 8).mean() * 100)
+        self.peak_sharp = max(self.peak_sharp * 0.999, sharp)
+        if bright < 35:
+            cond = "too dark"
+        elif clip > 25:
+            cond = "overexposed"
+        elif sharp < 40:
+            cond = "blurry: turn the lens to focus"
+        elif sharp < 120:
+            cond = "soft focus"
+        else:
+            cond = "ok"
+        self.info.update({"width": w, "height": h, "brightness": round(bright), "sharpness": round(sharp),
+                          "peak_sharpness": round(self.peak_sharp), "clipped_pct": round(clip, 1),
+                          "dark_pct": round(dark, 1), "condition": cond})
+
+    def summary(self):
+        return {"state": self.state, "error": self.error, **self.info}
+
+    def snapshot(self):
+        with self.lock:
+            frame = getattr(self, "frame", None)
+            jpeg = self.jpeg
+        if jpeg is None:
+            raise RuntimeError("no camera frame yet")
+        CAPTURES.mkdir(exist_ok=True)
+        name = time.strftime("cam_%Y%m%d_%H%M%S.jpg")
+        (CAPTURES / name).write_bytes(jpeg)
+        LAST_CAPTURES.appendleft({"file": name, "kind": "camera", **{k: self.info.get(k) for k in ("brightness", "sharpness", "condition")}})
+        return {"msg": f"saved {name}", "file": name, "shape": None if frame is None else list(frame.shape)}
+
+
+I2C_SLAVE = 0x0703
+
+
+def i2c_present(addr, bus=1):
+    """Like i2cdetect: a 1-byte read that the device ACKs."""
+    try:
+        fd = os.open(f"/dev/i2c-{bus}", os.O_RDWR)
+    except OSError:
+        return None
+    try:
+        fcntl.ioctl(fd, I2C_SLAVE, addr)
+        os.read(fd, 1)
+        return True
+    except OSError:
+        return False
+    finally:
+        os.close(fd)
+
+
+IMU = {"present": None, "checked": 0}
+LAST_CAPTURES = collections.deque(maxlen=20)
+TOF = ToF()
+CAM = Camera()
+
+
+def sensors_summary():
+    if time.time() - IMU["checked"] > 3:
+        IMU.update(present=i2c_present(0x28), checked=time.time())
+    return {
+        "tof": TOF.summary(),
+        "camera": CAM.summary(),
+        "imu": {"state": {True: "ok", False: "not connected", None: "no I2C bus"}[IMU["present"]], "addr": "0x28"},
+        "i2c_bus": os.path.exists("/dev/i2c-1"),
+    }
+
+
 # ---------- HTTP ----------
 
 
@@ -342,8 +796,26 @@ class H(BaseHTTPRequestHandler):
         try:
             if self.path in ("/", "/index.html"):
                 return self.send(200, (HERE / "index.html").read_bytes(), "text/html; charset=utf-8")
-            if self.path == "/api/info":
+            path = self.path.split("?")[0]
+            if path == "/api/info":
                 return self.send(200, {"checks": checks(), "boards": BOARDS, "calib": load_calib()})
+            if path == "/api/status":
+                CAM.want()
+                return self.send(200, do_status())
+            if path == "/api/sensors":
+                CAM.want()
+                return self.send(200, {**sensors_summary(), "captures": list(LAST_CAPTURES)})
+            if path == "/api/cam.jpg":
+                CAM.want()
+                with CAM.lock:
+                    jpeg = CAM.jpeg
+                return self.send(200, jpeg, "image/jpeg") if jpeg else self.send(503, {"error": "no frame yet"})
+            if path == "/api/cal/status":
+                return self.send(200, cal_status())
+            if path.startswith("/captures/"):
+                f = CAPTURES / os.path.basename(path)
+                if f.is_file():
+                    return self.send(200, f.read_bytes(), "image/jpeg" if f.suffix == ".jpg" else "text/csv")
             return self.send(404, {"error": "not found"})
         except Exception as e:  # noqa: BLE001
             self.send(500, {"error": str(e)})
@@ -354,6 +826,18 @@ class H(BaseHTTPRequestHandler):
             path = self.path
             if path == "/api/label":
                 return self.send(200, do_label(req["port"], req["board"]))
+            if path == "/api/cal/stop":
+                return self.send(200, cal_stop(bool(req.get("save", True)), bool(req.get("write_limits", True))))
+            if path == "/api/tof/capture":
+                return self.send(200, TOF.start_capture(req.get("seconds", 10)))
+            if path == "/api/cam/snapshot":
+                return self.send(200, CAM.snapshot())
+            if path == "/api/cal/home":
+                return self.send(200, cal_home(req["port"], req["board"]))
+            if path == "/api/cal/start":
+                return self.send(200, cal_start(req["port"], req["board"]))
+            if path == "/api/cal/reset_limits":
+                return self.send(200, cal_reset_limits(req["port"], req["board"]))
             if path == "/api/record":
                 return self.send(200, do_record(req["board"], int(req["id"]), req["field"], req["value"]))
             bus = bus_for(req["port"])
@@ -386,7 +870,9 @@ def main():
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8080)
     a = ap.parse_args()
-    print(f"servo dashboard on http://{a.host}:{a.port}", flush=True)
+    threading.Thread(target=TOF.run, daemon=True).start()
+    threading.Thread(target=CAM.run, daemon=True).start()
+    print(f"bench dashboard on http://{a.host}:{a.port}", flush=True)
     ThreadingHTTPServer((a.host, a.port), H).serve_forever()
 
 
