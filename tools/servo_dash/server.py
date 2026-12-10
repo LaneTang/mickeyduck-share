@@ -26,6 +26,8 @@ from pathlib import Path
 import numpy as np
 import serial
 
+import policy_test
+
 HERE = Path(__file__).resolve().parent
 CALIB = HERE / "calibration.json"
 CAPTURES = HERE / "captures"
@@ -413,6 +415,8 @@ def board_ports():
 
 
 def do_status():
+    if POLICY.mode != "idle":
+        return {"boards": [], "policy_running": POLICY.mode, "sensors": sensors_summary(), "time": time.strftime("%H:%M:%S")}
     boards = []
     for port, b in board_ports().items():
         expected = [i for i, _ in BOARDS.get(b, [])]
@@ -1147,6 +1151,154 @@ LAST_CAPTURES = collections.deque(maxlen=20)
 TOF = ToF()
 CAM = Camera()
 CAMCAL = CamCal()
+
+
+# ---------- policy test hardware layer (policy_test.py) ----------
+
+SYNC_READ, SYNC_WRITE = 0x82, 0x83
+MODEL_DIRS = [Path.home() / "mickeyduck" / "models", HERE / "models"]
+PICS = HERE / "policy_pics"
+
+
+def sync_packet(instr, params):
+    body = bytes([0xFE, len(params) + 2, instr]) + bytes(params)
+    return b"\xff\xff" + body + bytes([checksum(body)])
+
+
+def parse_replies(buf):
+    """{id: data} from back-to-back status packets."""
+    out, i = {}, 0
+    while i + 4 <= len(buf):
+        if buf[i] != 0xFF or buf[i + 1] != 0xFF:
+            i += 1
+            continue
+        n = buf[i + 3]
+        end = i + 4 + n
+        if end > len(buf):
+            break
+        if checksum(buf[i + 2 : end - 1]) == buf[end - 1]:
+            out[buf[i + 2]] = buf[i + 5 : end - 1]
+            i = end
+        else:
+            i += 2
+    return out
+
+
+class PolicyHW:
+    """Servo + IMU access for PolicyRunner. Positions per board in parallel; SYNC READ when the
+    servos support it (tested on first use per bus; the protocol says only some servo series do), else one read per servo.
+    Goals by SYNC WRITE (one packet per board, no reply)."""
+
+    def __init__(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        self.pool = ThreadPoolExecutor(max_workers=3)
+        self.sync_ok = {}  # port -> bool
+
+    def _buses(self, ids):
+        groups = {}
+        for port, b in board_ports().items():
+            for sid, _ in BOARDS.get(b, []):
+                if sid in ids:
+                    groups.setdefault(port, []).append(sid)
+        return groups
+
+    def _read_bus(self, port, ids):
+        bus = bus_for(port)
+        out = {}
+        with bus.lock:
+            if self.sync_ok.get(port, True):
+                try:
+                    bus.s.reset_input_buffer()
+                    bus.s.write(sync_packet(SYNC_READ, [56, 2, *ids]))
+                    bus.s.flush()
+                    rep = parse_replies(bus.s.read(8 * len(ids)))
+                    out = {sid: s16(d[0], d[1]) for sid, d in rep.items() if sid in ids and len(d) == 2}
+                except Exception:  # noqa: BLE001
+                    out = {}
+                if port not in self.sync_ok:
+                    self.sync_ok[port] = len(out) == len(ids)
+            for sid in ids:
+                if sid not in out:
+                    out[sid] = bus.pos(sid)
+        return out
+
+    def read_positions(self, ids):
+        futs = [self.pool.submit(self._read_bus, port, sids) for port, sids in self._buses(set(ids)).items()]
+        out = {}
+        for f in futs:
+            out.update(f.result())
+        return {sid: out.get(sid) for sid in ids}
+
+    def write_goals(self, goals):
+        for port, sids in self._buses(set(goals)).items():
+            bus = bus_for(port)
+            params = [42, 2]
+            for sid in sids:
+                v = int(goals[sid])
+                params += [sid, v & 0xFF, (v >> 8) & 0xFF]
+            with bus.lock:
+                bus.s.write(sync_packet(SYNC_WRITE, params))
+                bus.s.flush()
+
+    def torque(self, ids, on):
+        for port, sids in self._buses(set(ids)).items():
+            bus = bus_for(port)
+            with bus.lock:
+                for sid in sids:
+                    bus.write(sid, 40, [1 if on else 0])
+
+    def limits(self, sid):
+        j = load_calib().get("joints", {}).get(str(sid), {})
+        return (j.get("range_min", 0), j.get("range_max", 4095))
+
+    def all_ids(self):
+        return [sid for b in board_ports().values() for sid, _ in BOARDS.get(b, [])]
+
+    def imu(self):
+        with IMU.lock:
+            r = IMU.samples[-1] if IMU.samples else None
+        if r is None or IMU.state != "ok":
+            return 0.0, None, None
+        return r[0], r[1:4], r[4:7]
+
+
+def policy_id_of(name):
+    for joints in BOARDS.values():
+        for sid, n in joints:
+            if n == name:
+                return sid
+    return None
+
+
+def policy_models():
+    out = []
+    for d in MODEL_DIRS:
+        if d.is_dir():
+            out += [str(p) for p in sorted(d.glob("*.onnx"))]
+    return out
+
+
+def policy_joints_live():
+    """Live angles for the joint-map table (only while the policy is idle)."""
+    if POLICY.mode != "idle" or not POLICY.model:
+        return {}
+    table = POLICY._id_table
+    raw = POLICY_HW.read_positions([sid for _, sid in table])
+    mp = POLICY.mapping()
+    out = {}
+    for name, sid in table:
+        r = raw.get(sid)
+        e = {"id": sid, "raw": r}
+        if r is not None and name in mp:
+            _, sign, zero = mp[name]
+            e["q_deg"] = round(math.degrees(sign * (r - zero) / policy_test.COUNTS_PER_RAD), 1)
+        out[name] = e
+    return out
+
+
+POLICY_HW = PolicyHW()
+POLICY = policy_test.PolicyRunner(POLICY_HW, load_calib, save_calib, CAL_LOCK)
 IMU = IMU08x()
 
 
@@ -1200,6 +1352,14 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, jpeg, "image/jpeg") if jpeg else self.send(503, {"error": "not collecting"})
             if path == "/api/cal/status":
                 return self.send(200, cal_status())
+            if path == "/api/policy/status":
+                return self.send(200, {**POLICY.summary(), "models": policy_models(), "sync_read": POLICY_HW.sync_ok})
+            if path == "/api/policy/joints":
+                return self.send(200, policy_joints_live())
+            if path.startswith("/policy_pics/"):
+                f = PICS / os.path.basename(path)
+                if f.is_file():
+                    return self.send(200, f.read_bytes(), "image/jpeg")
             if path.startswith("/captures/"):
                 f = CAPTURES / os.path.basename(path)
                 if f.is_file():
@@ -1226,6 +1386,29 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, TOF.start_capture(req.get("seconds", 10)))
             if path == "/api/imu/capture":
                 return self.send(200, IMU.start_capture(req.get("seconds", 10)))
+            if path.startswith("/api/policy/"):
+                act = path.rsplit("/", 1)[1]
+                if act == "load":
+                    if req["path"] not in policy_models():
+                        raise ValueError("unknown model file")
+                    return self.send(200, POLICY.load(req["path"], policy_id_of))
+                if act == "capture_home":
+                    return self.send(200, POLICY.capture_home())
+                if act == "sign":
+                    return self.send(200, POLICY.set_sign(req["name"], int(req["sign"])))
+                if act == "nudge":
+                    return self.send(200, POLICY.nudge(req["name"]))
+                if act == "imu_capture":
+                    return self.send(200, POLICY.capture_imu(req["which"]))
+                if act == "start":
+                    return self.send(200, POLICY.start(req["mode"]))
+                if act == "cmd":
+                    return self.send(200, POLICY.set_cmd(req.get("vx", 0), req.get("vy", 0), req.get("wz", 0)))
+                if act == "stop":
+                    return self.send(200, POLICY.stop())
+                if act == "estop":
+                    return self.send(200, POLICY.estop())
+                return self.send(404, {"error": "not found"})
             if path == "/api/camcal/start":
                 return self.send(200, CAMCAL.start(req.get("cols", 9), req.get("rows", 6)))
             if path == "/api/camcal/stop":

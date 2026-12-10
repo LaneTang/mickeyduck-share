@@ -1,2 +1,5 @@
 .run.lock
 .run.pid
+models/
+*.onnx
+__pycache__/

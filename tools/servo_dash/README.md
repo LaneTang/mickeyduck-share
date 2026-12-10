@@ -18,6 +18,14 @@ Open **http://100.71.225.97:8080** (Tailscale only: it binds to the Tailscale IP
   2. **Start recording:** move each joint by hand to both mechanical ends; min/max are tracked live.
   3. **Stop & save:** min/max go to `calibration.json`, and to the servo angle limits (regs 9/11) if ticked. Joints moved less than 50 steps are skipped.
   - "Reset limits" puts 0…4095 back.
+- **Policy test** (`policy_test.py`): run a Pollen ONNX policy (official `velstand.onnx`: 61 in / 14 out, or our fine-tune) on the duck. Layout and joint order come from the ONNX metadata.
+  - Put `.onnx` files in `~/mickeyduck/models/` (never commit them: license). Needs `onnx` + `onnxruntime` in `~/tof_venv`.
+  - 1. **Joint map:** pose the duck like the HOME picture, Capture HOME, then Nudge each joint (+12° in the policy's + direction) and press OK or Flip. Pictures: `policy_pics/` (from `render_policy_pics.py`, MuJoCo, red = the part that moves).
+  - 2. **IMU mount:** capture upright, then nose down 20–40°. Saves `imu_mount.R` (sensor → trunk).
+  - 3. **Shadow:** 50 Hz on real inputs, nothing moves. Check gravity ≈ [0, 0, −1] upright and small actions.
+  - 4. **Live (in the air first):** torque on, 1 s blend, clamp to calibrated ranges, ≤ 6.9°/tick, command expires 0.5 s after the page goes away, tilt > 45° → torque off, silent servo or stale IMU → stop. Sliders: vx ±0.15, vy ±0.10, wz ±0.6.
+  - **E-STOP** (header, every section): torque off on all servos. Servo-status polling pauses while the policy runs.
+  - Saved in `calibration.json`: `policy_map` (per joint id, sign, home_raw) and `imu_mount`.
 - **Setup** (collapsed): label a USB board L/R/U, full scan, set ID, set zero for one servo, watch for new ID-1 servos.
 
 ## Run

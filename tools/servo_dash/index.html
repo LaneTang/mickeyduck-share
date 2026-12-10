@@ -48,13 +48,21 @@
   .range .mid { position:absolute; left:50%; top:0; width:1px; height:14px; background:#999; }
   #log { font:12px ui-monospace, Menlo, monospace; max-height:200px; overflow:auto; white-space:pre-wrap; }
   details summary { cursor:pointer; font-weight:600; }
+  #estop { background:var(--bad); color:#fff; border-color:var(--bad); font-weight:700; margin-left:auto; padding:7px 14px; }
+  .pics { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-start; }
+  .pics img { max-width:100%; border-radius:6px; border:1px solid var(--line); }
+  #ppic { max-width:560px; }
+  .mode { font-weight:700; padding:2px 8px; border-radius:5px; background:#eee; }
+  .mode.live { background:var(--bad); color:#fff; } .mode.shadow { background:#dfe8fb; color:var(--acc); }
+  input[type=range] { width:220px; vertical-align:middle; }
 </style>
 </head>
 <body>
 <header>
   <h1>MickeyDuck bench dashboard</h1>
-  <nav><a href="#overview">Overview</a><a href="#stand">Stand pose</a><a href="#servos">Servo check</a><a href="#sensors">Sensors</a><a href="#calib">Calibration</a><a href="#setup">Setup</a></nav>
+  <nav><a href="#overview">Overview</a><a href="#stand">Stand pose</a><a href="#servos">Servo check</a><a href="#sensors">Sensors</a><a href="#calib">Calibration</a><a href="#policy">Policy test</a><a href="#setup">Setup</a></nav>
   <span id="clock" class="note"></span>
+  <button id="estop" title="Torque off on every servo, at once">E-STOP</button>
 </header>
 <main>
 
@@ -133,6 +141,33 @@
   <h3>Saved calibration</h3>
   <table><thead><tr><th>ID</th><th>Joint</th><th class="num">Offset</th><th class="num">Min</th><th class="num">Max</th><th>Limits in servo</th><th>Homed</th><th>Ranged</th></tr></thead><tbody id="savedbody"></tbody></table>
   <div class="bar" style="margin-top:8px"><button id="resetlim" class="danger">Reset limits to 0…4095 (this board)</button></div>
+</section>
+
+<section class="card" id="policy">
+  <h2>Policy test (official velstand.onnx or our fine-tune) <span id="pmode" class="mode">idle</span> <span id="pfault" class="bad note"></span></h2>
+  <div class="bar"><label>Policy <select id="pmodel"></select></label><button id="pload">Load</button><span id="pinfo" class="note"></span></div>
+  <ol class="steps">
+    <li><b>Joint map.</b> Torque off. Pose the duck like the HOME picture (hips and ankles bent ~26°, neck and head tilted up 20°), then
+      <button id="phome">Capture HOME</button>. Then for each joint press <b>Nudge</b>: it moves +12° in the direction the policy calls positive and back.
+      Same way as the red part in that joint's picture → <b>OK</b>; the other way → <b>Flip</b>.
+      <div class="pics" style="margin-top:6px">
+        <table style="width:auto"><thead><tr><th>Joint (click: picture)</th><th>ID</th><th class="num">Raw</th><th class="num">Angle now °</th><th class="num">HOME °</th><th>Sign</th><th></th></tr></thead><tbody id="pmap"></tbody></table>
+        <div><img id="ppic" src="/policy_pics/home.jpg" alt="HOME pose from the sim"><div class="note"><a href="#" onclick="$('#ppic').src='/policy_pics/home.jpg';return false">show HOME pose</a></div></div></div></li>
+    <li><b>IMU mount.</b> The IMU must be fixed to the trunk. Stand the duck upright and still → <button id="pimu1">Capture upright</button>;
+      tilt it nose down 20–40° and hold still → <button id="pimu2">Capture nose down</button>. <span id="pimu" class="note"></span></li>
+    <li><b>Shadow run</b> (nothing moves): <button id="pshadow">Start shadow</button> The policy runs at 50 Hz on the real joints and IMU and shows what it would command.
+      Upright and still at HOME, gravity should read ≈ [0, 0, −1] and the actions stay small.</li>
+    <li><b>Live, duck in the air first.</b> <button id="plive" class="primary">Start live</button> <button id="pstop">Stop (hold pose)</button>
+      Torque on, 1 s blend from the current pose, targets clamped to the calibrated ranges and rate-limited; tilt &gt; 45° → torque off.
+      <div class="bar" style="margin-top:6px">
+        <label>forward <input type="range" id="pvx" min="-0.15" max="0.15" step="0.01" value="0"> <span id="pvxv">0</span> m/s</label>
+        <label>sideways <input type="range" id="pvy" min="-0.1" max="0.1" step="0.01" value="0"> <span id="pvyv">0</span> m/s</label>
+        <label>turn <input type="range" id="pwz" min="-0.6" max="0.6" step="0.05" value="0"> <span id="pwzv">0</span> rad/s</label>
+        <button id="pzero">Zero command</button></div>
+      <div class="note">Commands expire after 0.5 s without this page (closed tab, lost link): the policy then gets zero command and stands.</div></li>
+  </ol>
+  <table><tbody id="pstat"></tbody></table>
+  <table style="margin-top:6px"><thead><tr><th>Joint</th><th class="num">Now °</th><th class="num">HOME °</th><th class="num">Policy target °</th><th class="num">Action</th></tr></thead><tbody id="prun"></tbody></table>
 </section>
 
 <section class="card" id="setup">
@@ -466,9 +501,69 @@ async function watch1() {
   setTimeout(watch1, 2000);
 }
 
+// ---------- policy test ----------
+let pol = null, pLive = {};
+const setHTML = (sel, html) => { const el = $(sel); if (el._h !== html) { el.innerHTML = html; el._h = html; } };  // no rebuild = no lost clicks
+const P = (path, body) => api("/api/policy/" + path, body);
+async function pAct(path, body, confirmMsg) {
+  if (confirmMsg && !confirm(confirmMsg)) return;
+  try { const r = await P(path, body); log(r.msg || JSON.stringify(r), "ok"); await pollPolicy(true); } catch (e) { log(e.message, "bad"); }
+}
+$("#estop").onclick = async () => { try { log((await P("estop", {})).msg, "bad"); } catch (e) { log("E-STOP failed: " + e.message, "bad"); } };
+$("#pload").onclick = () => pAct("load", { path: $("#pmodel").value });
+$("#phome").onclick = () => pAct("capture_home", {}, "Torque should be off and the duck posed like the HOME picture. Capture now?");
+$("#pimu1").onclick = () => pAct("imu_capture", { which: "upright" });
+$("#pimu2").onclick = () => pAct("imu_capture", { which: "nose_down" });
+$("#pshadow").onclick = () => pAct("start", { mode: "shadow" });
+$("#plive").onclick = () => pAct("start", { mode: "live" }, "LIVE: torque goes on and the policy moves 14 joints. Duck in the air or held, hand near E-STOP. Start?");
+$("#pstop").onclick = () => pAct("stop", {});
+$("#pzero").onclick = () => { for (const k of ["pvx", "pvy", "pwz"]) $("#" + k).value = 0; sendCmd(); };
+for (const k of ["pvx", "pvy", "pwz"]) $("#" + k).oninput = () => { $("#" + k + "v").textContent = $("#" + k).value; sendCmd(); };
+function sendCmd() { if (pol && pol.mode !== "idle") P("cmd", { vx: +$("#pvx").value, vy: +$("#pvy").value, wz: +$("#pwz").value }).catch(() => {}); }
+setInterval(sendCmd, 200);  // heartbeat: the runner zeroes the command after 0.5 s without one
+document.addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-pn]"); if (!b) return;
+  const name = b.dataset.pn, act = b.dataset.pa;
+  if (act === "nudge") return pAct("nudge", { name });
+  if (act === "pic") { $("#ppic").src = `/policy_pics/${name}.jpg`; return; }
+  const cur = pol.map[name]?.sign ?? 1;
+  return pAct("sign", { name, sign: act === "flip" ? -cur : cur });
+});
+async function pollPolicy(once) {
+  try {
+    pol = await P("status");
+    const sel = $("#pmodel");
+    if (!busy() && sel.options.length !== pol.models.length) sel.innerHTML = pol.models.map(m => `<option value="${esc(m)}">${esc(m.split("/").pop())}</option>`).join("") || `<option value="">no .onnx in ~/mickeyduck/models</option>`;
+    const m = pol.model;
+    $("#pinfo").textContent = m ? `${m.path.split("/").pop()}: ${m.obs_len} inputs → ${m.act_len} joints, action scale ${m.action_scale}` : "not loaded";
+    $("#pmode").textContent = pol.mode; $("#pmode").className = "mode " + pol.mode;
+    $("#pfault").textContent = pol.fault || "";
+    $("#pimu").innerHTML = pol.imu_mount ? `<span class="ok">saved ${esc(pol.imu_mount.time)} (poses ${pol.imu_mount.tilt_deg}° apart)</span>` : (pol.imu_capture.length ? `captured: ${pol.imu_capture.join(", ")}` : "not captured");
+    if (m && pol.mode === "idle") pLive = await P("joints").catch(() => ({}));
+    if (m) setHTML("#pmap", m.joints.map((n, i) => {
+      const e = pol.map[n] || {}, l = pLive[n] || {};
+      const sg = e.sign ?? 1, ok = e.sign_checked;
+      return `<tr><td><a href="#" data-pn="${n}" data-pa="pic" onclick="return false">${n}</a></td><td>${l.id ?? ""}</td><td class="num">${l.raw ?? "–"}</td>
+        <td class="num">${l.q_deg ?? (e.home_raw == null ? "no HOME" : "–")}</td><td class="num">${m.home_deg[i]}</td>
+        <td class="${ok ? "ok" : "warn"}">${sg > 0 ? "+1" : "−1"} ${ok ? "✓" : "unchecked"}</td>
+        <td><button data-pn="${n}" data-pa="nudge">Nudge</button> <button data-pn="${n}" data-pa="ok">OK</button> <button data-pn="${n}" data-pa="flip">Flip</button></td></tr>`;
+    }).join(""));
+    const st = pol.status || {};
+    if (pol.mode !== "idle" && st.ticks) {
+      setHTML("#pstat", row("loop", `${st.rate_hz} Hz, ${st.ticks} ticks, ${st.overruns} late`) +
+        row("ms median / max (read · infer · write · tick)", ["read", "infer", "write", "tick"].map(k => st.ms[k].join("/")).join(" · ")) +
+        row("gravity (trunk)", st.gravity.join("  ") + `  tilt ${st.tilt_deg}°`) + row("gyro (trunk, rad/s)", st.gyro.join("  ")) +
+        row("command", `${st.cmd.vx} m/s, ${st.cmd.vy} m/s, ${st.cmd.wz} rad/s${st.cmd_expired ? " (expired → zero)" : ""}`) +
+        row("largest action / target − now", `${st.max_action} / ${st.max_target_minus_q_deg}°`));
+      setHTML("#prun", st.joints.map(j => `<tr><td>${j.name}</td><td class="num">${j.q_deg}</td><td class="num">${j.home_deg}</td><td class="num">${j.target_deg}</td><td class="num">${j.action}</td></tr>`).join(""));
+    } else if (pol.mode === "idle") { setHTML("#pstat", ""); }
+  } catch (e) { $("#pinfo").textContent = e.message; }
+  if (!once) setTimeout(pollPolicy, pol && pol.mode !== "idle" ? 250 : 700);
+}
+
 (async () => {
   try { await reloadInfo(); fillPorts(); } catch (e) { log(e.message, "bad"); }
-  pollStatus(); pollSensors(); refreshCam(); pollCal(); watch1();
+  pollStatus(); pollSensors(); refreshCam(); pollCal(); watch1(); pollPolicy();
 })();
 </script>
 </body>
