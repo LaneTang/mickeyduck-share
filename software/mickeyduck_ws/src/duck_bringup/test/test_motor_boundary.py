@@ -55,6 +55,14 @@ def test_200ms_expiry_starts_rate_limited_stand_and_rejects_replay(controller):
     assert np.max(np.abs(c.commanded-before)) <= 0.100001
 
 
+def test_fresh_packet_after_expiry_cannot_resume_motion(controller):
+    c = controller
+    c.last_target = time.monotonic() - 0.201
+    targets(c, np.full(15, 1.0))
+    assert c.fault == "COMMAND_EXPIRED"
+    np.testing.assert_allclose(c.commanded, np.clip(HOME, -0.1, 0.1))
+
+
 def test_limits_at_final_write(controller):
     c = controller
     for _ in range(25):

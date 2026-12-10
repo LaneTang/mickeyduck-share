@@ -104,6 +104,10 @@ class LocalController(Node):
         with self.lock:
             if not self.armed or self.fault:
                 return
+            now = time.monotonic()
+            if now - self.last_target >= 0.20 or now - self.last_feedback > 0.10:
+                self.watchdog()
+                return
             stamp = msg.header.stamp
             stamp_ns = stamp.sec * 10**9 + stamp.nanosec
             age = self.get_clock().now().nanoseconds - stamp_ns
@@ -113,7 +117,7 @@ class LocalController(Node):
                 self.get_logger().warning("invalid joint target frame", throttle_duration_sec=1.)
                 return
             self.last_stamp_ns = stamp_ns
-            self.last_target = time.monotonic()
+            self.last_target = now
             self._write(np.asarray(msg.position), self.last_target)
             if standing:
                 self.stand_target = self.commanded.copy()
