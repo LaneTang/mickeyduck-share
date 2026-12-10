@@ -987,10 +987,31 @@ class CamCal:
         }
         res["quality"] = ("good" if rms < 0.5 else "usable" if rms < 1.0 else "poor: refocus or redo with more varied views")
         c = load_calib()
+        prev = c.get("camera")
+        if prev and prev.get("K") and list(prev.get("image_size", [])) == list(size):
+            # How well the calibration we had (e.g. the Mickey17 file) explains these same views,
+            # each board pose fitted with the old K / distortion held fixed. Under ~1 px: the old one was fine.
+            Kp, dp = np.array(prev["K"], float), np.array(prev["dist_k1_k2_p1_p2_k3"], float)
+            errs = []
+            for o, v in zip(objs, views):
+                ok, r, t = cv2.solvePnP(o, v, Kp, dp)
+                proj, _ = cv2.projectPoints(o, r, t, Kp, dp)
+                errs.append(np.sum((proj - v) ** 2, axis=2).ravel())
+            # Reprojection hides a focal-length error (the fitted board just sits nearer or farther; tested:
+            # 4 % fx error -> 0.28 to 0.41 px), but that error goes 1:1 into ArUco distance. So compare K too.
+            res["previous"] = {"source": prev.get("source", prev.get("time")),
+                               "rms_px_on_these_views": round(float(np.sqrt(np.mean(np.concatenate(errs)))), 3),
+                               "fx_fy_cx_cy": [prev["K"][0][0], prev["K"][1][1], prev["K"][0][2], prev["K"][1][2]],
+                               "focal_diff_pct": round(100 * (Kp[0, 0] / K[0, 0] - 1), 1),
+                               "center_shift_px": round(float(np.hypot(Kp[0, 2] - K[0, 2], Kp[1, 2] - K[1, 2])), 1)}
+            c["camera_previous"] = prev
         c["camera"] = res
         save_calib(c)
         self.result, self.active = res, False
-        return {"msg": f"calibrated from {len(views)} views: RMS {res['rms_px']} px ({res['quality']}); saved", **res}
+        old = res.get("previous")
+        cmp = (f"; old calibration: focal length {old['focal_diff_pct']:+} % (= distance error), centre {old['center_shift_px']} px off,"
+               f" {old['rms_px_on_these_views']} px on these views") if old else ""
+        return {"msg": f"calibrated from {len(views)} views: RMS {res['rms_px']} px ({res['quality']}){cmp}; saved", **res}
 
     def status(self):
         return {"active": self.active, "views": len(self.views), "max_views": self.MAX_VIEWS, "seen": self.seen,

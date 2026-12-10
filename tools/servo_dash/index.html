@@ -313,7 +313,9 @@ async function pollSensors() {
       $("#ccres").innerHTML = row("views / coverage", `${cc.views} / ${cc.coverage_pct} %`) + (r ? row("saved", esc(r.time)) +
         row("reprojection RMS", `<span class="${r.rms_px < 0.5 ? "ok" : r.rms_px < 1 ? "warn" : "bad"}">${r.rms_px} px (${esc(r.quality)})</span>`) +
         row("fx fy / cx cy (px)", `${r.K[0][0]} ${r.K[1][1]} / ${r.K[0][2]} ${r.K[1][2]}`) + row("field of view", `${r.fov_deg[0]}° × ${r.fov_deg[1]}°`) +
-        row("distortion k1 k2 p1 p2 k3", r.dist_k1_k2_p1_p2_k3.join("  ")) : row("saved", "not calibrated yet"));
+        row("distortion k1 k2 p1 p2 k3", r.dist_k1_k2_p1_p2_k3.join("  ")) + (r.source ? row("source", esc(r.source)) : "") +
+        (r.previous ? row("old calibration vs this one", `<span class="${Math.abs(r.previous.focal_diff_pct) < 2 && r.previous.center_shift_px < 10 ? "ok" : "warn"}">focal ${r.previous.focal_diff_pct > 0 ? "+" : ""}${r.previous.focal_diff_pct} %, centre ${r.previous.center_shift_px} px off, ${r.previous.rms_px_on_these_views} px fit</span>`) : "")
+        : row("saved", "not calibrated yet"));
     }
     const m = s.imu;
     if (m.state === "ok") {
