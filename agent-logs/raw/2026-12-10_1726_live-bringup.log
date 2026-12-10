@@ -1,0 +1,22 @@
+Live bench dashboard, 2026-12-10 17:26:07 EST
+Board  ID  Counts  Saved stand  Torque  Volts  DegC  Status
+    L  20    2056         2065       1    7.0    35       0
+    L  21    2076         2083       1    7.1    36       0
+    L  22    1957         1960       1    7.0    31       0
+    L  23    1713         1722       1    7.0    37       0
+    L  24    1988         1982       1    6.9    36       0
+    R  10    2098         2099       1    7.0    29       0
+    R  11    1977         1975       1    7.0    30       0
+    R  12    2137         2135       1    7.0    30       0
+    R  13    2178         2173       1    7.0    31       0
+    R  14    2176         2180       1    7.0    31       0
+    U  30    1939         1941       1    7.0    30       0
+    U  31    1730         1732       1    7.1    29       0
+    U  32    2032         2030       1    7.0    29       0
+    U  33    2014         2007       1    7.0    32       0
+    U  34    2050         2051       1    7.0    30       0
+Maximum absolute deviation from saved stand: 9 encoder counts
+Dashboard joints missing travel: right_hip_yaw, right_hip_roll, right_hip_pitch, right_ankle, left_hip_yaw, left_hip_pitch
+imu {'state': 'ok', 'roll_deg': 1.4, 'pitch_deg': 1.1, 'rate_hz': 59.7}
+camera {'state': 'ok', 'width': 640, 'height': 480, 'fps': 30.1}
+tof {'state': 'ok', 'condition': 'no target (nothing within ~2 m, or lens covered)', 'rate_hz': 27.4, 'valid_pct': 0}

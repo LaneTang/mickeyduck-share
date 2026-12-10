@@ -28,7 +28,7 @@ Written Dec 6, 2026. For the Claude Code session on the CUDA laptop.
 - [x] Runtime interfaces, bench configuration and policy parity tested on the Pi ([Dec 10 log](agent-logs/2026-12-10_tlane-mac.md), commit `e516e49`).
 - [x] Console heartbeat and policy executor tested across SSH with simulated feedback on the Pi ([Dec 10 log](agent-logs/2026-12-10_tlane-mac.md), commit `d96abe2`).
 - [x] All eight primitives, cancel, e-stop, task input and keyboard verified with the composed fake-device graph in the Pi’s `duck` container. See the [launch instructions](software/mickeyduck_ws/README.md) and [Pi verification log](agent-logs/2026-12-10_tlane-mac.md).
-- [ ] Physical acceptance from the [runtime handoff](handoffs/2026-12-10_codex_v1_runtime.md). Servo rails are off. Confirm model-frame calibration, six missing travel limits, the IMU mount, firmware gain and the demo ONNX. Then test torque and poses supported in the air with the owner before a supervised ground stand and short walk.
+- [ ] Physical acceptance from the [runtime handoff](handoffs/2026-12-10_codex_v1_runtime.md). At the 17:26 EST live check, all 15 servos reported torque enabled through the bench dashboard ([readings](agent-logs/raw/2026-12-10_1726_live-bringup.log)). The ROS graph was in fake mode. Confirm model-frame calibration, six missing travel limits, the IMU mount, firmware gain and the demo ONNX. Then test torque and poses supported in the air with the owner before a supervised ground stand and short walk.
 
 ## Decisions made
 
