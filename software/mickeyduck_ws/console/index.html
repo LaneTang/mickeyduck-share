@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MickeyDuck console</title>
+<style>
+:root{font:16px system-ui;color:#e7ebe9;background:#19201e;color-scheme:dark}
+body{margin:auto;max-width:54rem;padding:1rem}header,section{padding:1rem;border-bottom:1px solid #495751}
+header,.row{display:flex;align-items:center;flex-wrap:wrap;gap:1rem}header{position:sticky;top:0;background:#19201e;z-index:1}h1{font-size:1.4rem;margin:0 auto 0 0}
+h2{font-size:1.05rem}button,input{font:inherit;padding:.5rem;border:1px solid #789084;border-radius:.3rem}
+button{cursor:pointer}button:disabled{opacity:.45}#estop{background:#ad301e;color:white;font-weight:bold}input[type=number]{width:5rem}
+output{display:block}img{max-width:100%}li{margin:.3rem}
+</style></head><body>
+<header><h1>MickeyDuck console</h1><output id="link">Connecting</output><button id="estop" disabled>E-stop</button></header>
+<section><h2>Robot state</h2><output id="state">Waiting for telemetry</output></section>
+<section><h2>Motion</h2><div class="row">
+<label>Speed (m/s) <input id="speed" type="number" value="0.1" min="-0.2" max="0.2" step="0.01"></label>
+<label>Duration (s) <input id="duration" type="number" value="1" min="0.01" step="0.01"></label>
+<button id="walk" disabled>Walk</button></div>
+<p class="row"><label>Angle (rad) <input id="angle" type="number" value="0.25" step="0.01"></label><button id="turn" disabled>Turn</button>
+<button id="stand" disabled>Stand</button><button id="stop" disabled>Stop</button></p></section>
+<section><h2>Task</h2><form id="task"><input id="text" aria-label="Task text" required><button id="send" disabled>Send task</button></form></section>
+<section><h2>Camera and range</h2><output id="range">Waiting for ToF</output><img id="camera" alt="Robot camera" hidden></section>
+<section><h2>Activity</h2><ol id="history" aria-live="polite"></ol></section>
+<script src="dist/console.js" defer></script></body></html>

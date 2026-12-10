@@ -1,0 +1,7 @@
+<launch>
+  <arg name="port" default="9090"/>
+  <node pkg="rosbridge_server" exec="rosbridge_websocket" name="console_bridge" output="screen">
+    <param name="address" value="127.0.0.1"/>
+    <param name="port" value="$(var port)"/>
+  </node>
+</launch>

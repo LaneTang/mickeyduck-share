@@ -1,0 +1,8 @@
+{
+  "name": "mickeyduck-console",
+  "private": true,
+  "type": "module",
+  "scripts": {"build": "esbuild app.js --bundle --outfile=dist/console.js --platform=browser --format=iife"},
+  "dependencies": {"roslib": "2.1.0"},
+  "devDependencies": {"esbuild": "0.25.12"}
+}

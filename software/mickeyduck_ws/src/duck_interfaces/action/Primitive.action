@@ -1,6 +1,9 @@
 # name selects a v1 primitive. args_json is a JSON object, including {}.
 string name
 string args_json
+# Connection-scoped console ID and latest Pi challenge (freshness proof).
+string console_session
+string challenge
 ---
 # success, timeout, cancelled, fell, rejected
 string status
