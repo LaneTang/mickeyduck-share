@@ -4,12 +4,14 @@ from contextlib import ExitStack
 import fcntl
 import os
 from pathlib import Path
+import signal
 import threading
 import time
 
 import rclpy
 import yaml
 from ament_index_python.packages import get_package_share_directory
+from rclpy.signals import SignalHandlerOptions
 from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
 
 from duck_control.buses import Calibration, NAMES
@@ -73,7 +75,14 @@ class FastPath:
 
 
 def main():
-    rclpy.init()
+    stopping = threading.Event()
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+    # Keep the ROS context alive until the motor thread has released torque.
+    def request_stop(signum, frame):
+        stopping.set()
+
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, request_stop)
     try:
         with ExitStack() as stack:
             config = Path(get_package_share_directory("duck_bringup")) / "config"
@@ -112,27 +121,35 @@ def main():
 
             def spin_safety():
                 try:
-                    safety.spin()
+                    while not stopping.is_set() and rclpy.ok():
+                        safety.spin_once(timeout_sec=0.020)
                 except ExternalShutdownException:
                     pass
                 except Exception as exc:
                     safety_errors.append(exc)
                 finally:
+                    try:
+                        control.shutdown_motors()
+                    except Exception as exc:
+                        safety_errors.append(exc)
+                    stopping.set()
                     if rclpy.ok():
                         main_loop.wake()
+
             thread = threading.Thread(target=spin_safety, name="motor-safety", daemon=True)
             thread.start()
             try:
-                while rclpy.ok() and thread.is_alive():
+                while not stopping.is_set() and rclpy.ok():
                     main_loop.spin_once(timeout_sec=0.05)
-                if safety_errors:
-                    raise RuntimeError("motor safety executor stopped") from safety_errors[0]
             finally:
-                safety.shutdown()
+                stopping.set()
                 thread.join()
+                safety.shutdown()
                 main_loop.shutdown()
                 if rclpy.ok():
                     fast.report()
+            if safety_errors:
+                raise RuntimeError("motor safety executor stopped") from safety_errors[0]
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:

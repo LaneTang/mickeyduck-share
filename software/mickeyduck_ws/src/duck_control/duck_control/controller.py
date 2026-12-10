@@ -201,10 +201,17 @@ class LocalController(Node):
                 reply.success, reply.message = False, str(exc)
         return reply
 
+    def shutdown_motors(self):
+        with self.lock:
+            if self.armed or self.fault == "TORQUE_OFF_UNCONFIRMED":
+                self._off("SHUTDOWN")
+                self.get_logger().info("shutdown: torque off confirmed")
+            else:
+                self.fault = "SHUTDOWN"
+
     def close(self):
         with self.lock:
             try:
-                if self.armed or self.fault == "TORQUE_OFF_UNCONFIRMED":
-                    self._off("")
+                self.shutdown_motors()
             finally:
                 self.boards.close()
