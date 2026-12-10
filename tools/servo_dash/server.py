@@ -224,15 +224,43 @@ def do_setid(bus, old, new):
     return {"msg": f"ID {old} -> {new}"}
 
 
+WIDENED = []  # log of limits widened so a hold does not jump
+
+
+def _fit_limits(bus, sid, p, margin=5):
+    """The servo clamps goals to its angle limits: a hold outside them would jump. Widen to include p."""
+    lim = bus.read(sid, 9, 4)
+    if lim is None:
+        return None
+    lo, hi = lim[0] | lim[1] << 8, lim[2] | lim[3] << 8
+    if lo <= p <= hi or not 0 <= p <= 4095:
+        return None
+    nlo, nhi = min(lo, max(0, p - margin)), max(hi, min(4095, p + margin))
+    _write_limits(bus, sid, nlo, nhi)
+    WIDENED.append({"id": sid, "pos": p, "old": [lo, hi], "new": [nlo, nhi], "time": time.strftime("%H:%M:%S")})
+    with CAL_LOCK:
+        c = load_calib()
+        j = c["joints"].setdefault(str(sid), {})
+        j.update({"range_min": nlo, "range_max": nhi, "widened": time.strftime("%Y-%m-%d %H:%M:%S")})
+        save_calib(c)
+    return (lo, hi, nlo, nhi)
+
+
 def do_torque(bus, sid, on):
+    note = ""
     if on:
         p = bus.pos(sid)
         if p is None:
             raise RuntimeError("no reply")
+        if not 0 <= p <= 4095:
+            raise RuntimeError(f"position {p} is outside 0..4095 (encoder seam): not holding. Power-cycle, then re-home this joint.")
+        w = _fit_limits(bus, sid, p)
+        if w:
+            note = f" (limits widened {w[0]}..{w[1]} -> {w[2]}..{w[3]} so it does not jump)"
         bus.write(sid, 42, [p & 0xFF, (p >> 8) & 0xFF])  # hold where it is
     if not bus.write(sid, 40, [1 if on else 0]):
         raise RuntimeError("no reply")
-    return {"msg": f"ID {sid} torque {'on' if on else 'off'}"}
+    return {"msg": f"ID {sid} torque {'on' if on else 'off'}{note}"}
 
 
 def do_wiggle(bus, sid, amp):
@@ -538,6 +566,108 @@ def cal_status():
     return out
 
 
+# ---------- whole-robot hold and named poses (stand pose = start of every experiment) ----------
+
+
+def _all_buses():
+    """[(board, bus, [present ids])] for every plugged-in labelled board."""
+    out = []
+    for port, b in board_ports().items():
+        if b not in BOARDS:
+            continue
+        bus = bus_for(port)
+        with bus.lock:
+            ids = [sid for sid, _ in BOARDS[b] if bus.ping(sid, tries=2)]
+        out.append((b, bus, ids))
+    return out
+
+
+def do_hold_all(on):
+    if CAL.get("running"):
+        raise ValueError("range recording is running: stop it first")
+    done, failed, notes = [], [], []
+    for _, bus, ids in _all_buses():
+        with bus.lock:
+            for sid in ids:
+                try:
+                    r = do_torque(bus, sid, on)
+                    done.append(sid)
+                    if "widened" in r["msg"]:
+                        notes.append(r["msg"])
+                except (RuntimeError, ValueError) as e:
+                    failed.append(f"{sid}: {e}")
+    msg = f"torque {'on (holding)' if on else 'off'}: {len(done)} servos"
+    if failed:
+        msg += f"; NOT holding {failed}"
+    if notes:
+        msg += "; " + "; ".join(notes)
+    return {"msg": msg, "ids": done, "failed": failed, "widened": notes}
+
+
+def do_pose_save(name):
+    pose, missing = {}, []
+    for b, bus, ids in _all_buses():
+        with bus.lock:
+            for sid, _ in BOARDS[b]:
+                p = bus.pos(sid) if sid in ids else None
+                if p is None:
+                    missing.append(sid)
+                else:
+                    pose[str(sid)] = p
+    if not pose:
+        raise ValueError("no servos answer")
+    with CAL_LOCK:
+        c = load_calib()
+        c.setdefault("poses", {})[name] = {"positions": pose, "saved": time.strftime("%Y-%m-%d %H:%M:%S"), "missing": missing}
+        save_calib(c)
+    return {"msg": f"saved pose '{name}': {len(pose)} servos" + (f", missing {missing}" if missing else ""), "positions": pose, "missing": missing}
+
+
+def do_pose_go(name, seconds):
+    if CAL.get("running"):
+        raise ValueError("range recording is running: stop it first")
+    target = load_calib().get("poses", {}).get(name, {}).get("positions")
+    if not target:
+        raise ValueError(f"no saved pose '{name}'")
+    seconds = max(1.0, min(10.0, float(seconds)))
+    plan = []  # (bus, sid, start, goal)
+    for _, bus, ids in _all_buses():
+        with bus.lock:
+            for sid in ids:
+                if str(sid) not in target:
+                    continue
+                p = bus.pos(sid)
+                if p is None:
+                    continue
+                g = int(target[str(sid)])
+                if not (0 <= p <= 4095 and 0 <= g <= 4095):
+                    continue
+                _fit_limits(bus, sid, p)
+                _fit_limits(bus, sid, g)
+                bus.write(sid, 42, [p & 0xFF, (p >> 8) & 0xFF])  # hold where it is first: no jump
+                bus.write(sid, 40, [1])
+                plan.append((bus, sid, p, g))
+    if not plan:
+        raise ValueError("none of the saved servos answer")
+    steps = int(seconds * 25)
+    for k in range(1, steps + 1):
+        a = k / steps
+        a = a * a * (3 - 2 * a)  # smooth start and stop
+        for bus, sid, p0, g in plan:
+            v = round(p0 + (g - p0) * a)
+            with bus.lock:
+                bus.write(sid, 42, [v & 0xFF, (v >> 8) & 0xFF])
+        time.sleep(seconds / steps)
+    time.sleep(0.3)
+    err = {}
+    for bus, sid, _, g in plan:
+        with bus.lock:
+            p = bus.pos(sid)
+        err[sid] = None if p is None else p - g
+    worst = max((abs(e) for e in err.values() if e is not None), default=0)
+    return {"msg": f"moved {len(plan)} servos to '{name}' in {seconds:g} s, holding; worst error {worst} steps ({worst * 360 / 4096:.1f} deg)", "error_steps": err}
+
+
 # ---------- sensors ----------
 
 
@@ -827,6 +957,12 @@ class H(BaseHTTPRequestHandler):
             path = self.path
             if path == "/api/label":
                 return self.send(200, do_label(req["port"], req["board"]))
+            if path == "/api/hold_all":
+                return self.send(200, do_hold_all(bool(req["on"])))
+            if path == "/api/pose/save":
+                return self.send(200, do_pose_save(req.get("name", "stand")))
+            if path == "/api/pose/go":
+                return self.send(200, do_pose_go(req.get("name", "stand"), req.get("seconds", 3)))
             if path == "/api/cal/stop":
                 return self.send(200, cal_stop(bool(req.get("save", True)), bool(req.get("write_limits", True))))
             if path == "/api/tof/capture":

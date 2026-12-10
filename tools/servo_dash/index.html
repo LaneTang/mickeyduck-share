@@ -53,7 +53,7 @@
 <body>
 <header>
   <h1>MickeyDuck bench dashboard</h1>
-  <nav><a href="#overview">Overview</a><a href="#servos">Servo check</a><a href="#sensors">Sensors</a><a href="#calib">Calibration</a><a href="#setup">Setup</a></nav>
+  <nav><a href="#overview">Overview</a><a href="#stand">Stand pose</a><a href="#servos">Servo check</a><a href="#sensors">Sensors</a><a href="#calib">Calibration</a><a href="#setup">Setup</a></nav>
   <span id="clock" class="note"></span>
 </header>
 <main>
@@ -62,6 +62,17 @@
   <h2>Overall status</h2>
   <div class="grid" id="tiles"></div>
   <p class="note" style="margin:8px 0 0">Boards: servos answering / expected, lowest voltage, hottest servo, error flags. Updates every second.</p>
+</section>
+
+<section class="card" id="stand">
+  <h2>Stand pose (start of every experiment)</h2>
+  <ol class="steps">
+    <li>Pose the duck by hand, then <button id="holdall" class="primary">Hold all</button> (all servos lock where they are). Adjust and press again if needed.</li>
+    <li><button id="savepose">Save current pose as stand</button> stores all 15 positions.</li>
+    <li>Later: <button id="gopose">Go to stand</button> over <input type="number" id="gosec" value="3" min="1" max="10"> s (moves slowly, then holds).</li>
+  </ol>
+  <div class="bar"><button id="releaseall" class="danger">Release all (torque off)</button><span class="note">Holding with all 15 servos needs more current: set the supply limit to ~2–3 A.</span></div>
+  <table style="margin-top:8px"><thead><tr><th>Saved</th><th>Positions (ID: steps)</th></tr></thead><tbody id="posebody"></tbody></table>
 </section>
 
 <section class="card" id="servos">
@@ -311,7 +322,7 @@ function renderSaved() {
     return `<tr><td>${id}</td><td>${esc(name)}</td><td class="num">${j.offset ?? ""}</td><td class="num">${j.range_min ?? ""}</td><td class="num">${j.range_max ?? ""}</td><td>${j.limits_written ? "yes" : j.range_min != null ? "no" : ""}</td><td class="note">${esc(j.homed || "")}</td><td class="note">${esc(j.ranged || "")}</td></tr>`;
   }).join("");
 }
-async function reloadInfo() { info = await api("/api/info"); renderSaved(); }
+async function reloadInfo() { info = await api("/api/info"); renderSaved(); renderPose(); }
 
 function calResults(r) {
   for (const [id, x] of Object.entries(r.results)) {
@@ -333,6 +344,22 @@ $("#resetlim").onclick = async () => {
   try { const r = await api("/api/cal/reset_limits", { port: portOf(b), board: b }); log(`limits reset: ${JSON.stringify(r.results)}`, "ok"); } catch (e) { log(e.message, "bad"); }
 };
 $("#cboard").onchange = renderSaved;
+
+// ---------- stand pose ----------
+function renderPose() {
+  const p = info?.calib?.poses?.stand;
+  $("#posebody").innerHTML = p ? `<tr><td class="note">${esc(p.saved)}${p.missing?.length ? `<br><span class="warn">missing ${p.missing.join(", ")}</span>` : ""}</td><td class="note" style="white-space:normal">${
+    Object.entries(p.positions).map(([id, v]) => `${id}: ${v}`).join(" · ")}</td></tr>` : `<tr><td colspan="2" class="mute">no stand pose saved yet</td></tr>`;
+  $("#gopose").disabled = !p;
+}
+async function act(btn, fn) { btn.disabled = true; try { const r = await fn(); log(r.msg, "ok"); return r; } catch (e) { log(e.message, "bad"); } finally { btn.disabled = false; renderPose(); } }
+$("#holdall").onclick = () => act($("#holdall"), () => api("/api/hold_all", { on: true }));
+$("#releaseall").onclick = () => act($("#releaseall"), () => api("/api/hold_all", { on: false }));
+$("#savepose").onclick = () => act($("#savepose"), async () => { const r = await api("/api/pose/save", { name: "stand" }); await reloadInfo(); return r; });
+$("#gopose").onclick = () => {
+  if (!confirm(`Move all servos to the saved stand pose over ${$("#gosec").value} s? Keep a hand near the duck.`)) return;
+  act($("#gopose"), () => api("/api/pose/go", { name: "stand", seconds: +$("#gosec").value }));
+};
 
 // ---------- setup ----------
 function fillPorts() {
