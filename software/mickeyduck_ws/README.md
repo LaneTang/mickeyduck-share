@@ -20,7 +20,9 @@ messages in memory to the executor. The executor immediately returns its joint
 target to the controller. The same typed topics remain available to ROS clients.
 Duplicate topic deliveries do not produce a second motor write. Camera and ToF
 have their own workers. The controller's watchdog and e-stop continue running
-while the executor performs inference. The timing log counts overwritten frames,
+while the executor performs inference. The controller also watches the active
+console session. If its 150 ms lease expires during a stalled inference, the
+controller slews toward its saved standing target and discards late motion output. The timing log counts overwritten frames,
 skipped releases and frames completed after their deadline.
 
 The controller preloads the measured pose before enabling torque and blends into

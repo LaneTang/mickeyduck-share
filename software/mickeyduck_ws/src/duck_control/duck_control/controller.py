@@ -31,6 +31,8 @@ class LocalController(Node):
         self.tilt_ticks = self.low_ticks = 0
         self.off_retry = 0.
         self.off_reason = ""
+        self.console_session = None
+        self.console_fallback = False
         self.last_step = -math.inf
         self.last_stamp_ns = -1
         self.last_clamp_log = -math.inf
@@ -97,10 +99,18 @@ class LocalController(Node):
             self.last_target = time.monotonic()
             return True
 
+    def watch_console(self, session):
+        with self.lock:
+            self.console_session = session
+            self.console_fallback = False
+
+    def console_expired(self, now):
+        return self.console_session is not None and now >= self.console_session.expires_at
+
     def target(self, msg):
         self.apply_target(msg, standing=False)
 
-    def apply_target(self, msg, standing):
+    def apply_target(self, msg, standing, returning_to_stand=False):
         with self.lock:
             if not self.armed or self.fault:
                 return
@@ -117,8 +127,10 @@ class LocalController(Node):
                 self.get_logger().warning("invalid joint target frame", throttle_duration_sec=1.)
                 return
             self.last_stamp_ns = stamp_ns
+            if self.console_expired(now) and not returning_to_stand:
+                return
             self.last_target = now
-            self._write(np.asarray(msg.position), self.last_target)
+            self._write(self.stand_target if self.console_fallback else np.asarray(msg.position), now)
             if standing:
                 self.stand_target = self.commanded.copy()
 
@@ -151,6 +163,12 @@ class LocalController(Node):
                     self.fault = "COMMAND_EXPIRED"
                 if now - self.last_step >= 0.020:
                     self._write(self.stand_target, now)
+            elif self.console_expired(now) and now - self.last_target >= 0.030:
+                # Allow the normal 20 ms policy ramp. If inference stalls, the
+                # independent safety timer starts slewing at the motor boundary.
+                if not self.console_fallback or now - self.last_step >= 0.020:
+                    self._write(self.stand_target, now)
+                self.console_fallback = True
 
     def _trip(self, reason):
         try:
@@ -160,6 +178,7 @@ class LocalController(Node):
 
     def _off(self, reason):
         self.armed = False
+        self.watch_console(None)
         self.off_reason = reason
         try:
             self.boards.torque(False)

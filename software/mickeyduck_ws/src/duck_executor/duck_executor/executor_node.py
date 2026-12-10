@@ -173,6 +173,8 @@ class PrimitiveExecutor(Node):
             self.direct = self.new_direct(request.name, self.args)
         self.settled_since = None
         self.mode = "RUNNING"
+        if self.controller:
+            self.controller.watch_console(self.heartbeat.sessions[self.heartbeat.owner])
         handle.execute()
 
     def pose(self):
@@ -239,16 +241,21 @@ class PrimitiveExecutor(Node):
                    "delta_yaw": self.turn_travel, "tilt": self.tilt}
         if self.controller and math.isfinite(self.controller.voltage):
             summary["battery_voltage"] = self.controller.voltage
+        if self.controller and not self.hold:
+            self.controller.watch_console(None)
         self.done.set_result(Primitive.Result(status=status, summary_json=json.dumps(summary)))
         self.active = None
         self.heartbeat.release()
 
     def stop(self, now, reason):
-        if self.stop_time is None or (self.direct and self.stop_reason == "joint target settled"
-                                      and reason in ("cancel requested", "console heartbeat expired")):
+        interruption = reason in ("cancel requested", "console heartbeat expired")
+        if self.stop_time is None or (interruption and self.stop_reason == "joint target settled"):
             self.stop_time, self.stop_reason = now, reason
             self.before_stop = self.twist.copy()
             self.mode = "RAMP_DOWN"
+        elif interruption:
+            # Keep an existing deceleration ramp and record the interruption.
+            self.stop_reason = reason
 
     def command(self, now):
         name = self.active.request.name
@@ -324,6 +331,7 @@ class PrimitiveExecutor(Node):
             self.command(now)
         joints = self.samples["joints"][1]
         gyro, gravity = self.samples["imu"][1]
+        decision_stamp = self.get_clock().now().to_msg()
         target = self.policy.targets(gyro, gravity, joints.name, joints.position, joints.velocity,
                                      self.twist, [0.]*4, [0.]*6, 0.)
         if self.direct:
@@ -346,13 +354,16 @@ class PrimitiveExecutor(Node):
                 target = held + mix * (target - held)
                 if mix >= 1.:
                     self.mode, self.hold = "STAND", None
+                    self.controller.watch_console(None)
         blend = min(1., now - self.blend_start)
         target = self.initial + blend * (target - self.initial)
         msg = JointState(name=list(JOINTS), position=target.tolist())
-        msg.header.stamp = self.get_clock().now().to_msg()
+        msg.header.stamp = decision_stamp
         if self.controller:
             standing = self.mode in ("READY", "STAND") and not self.hold and not self.active
-            self.controller.apply_target(msg, standing)
+            returning = (self.mode in ("RAMP_DOWN", "SETTLING")
+                         and (self.hold is not None or self.stop_reason != "joint target settled"))
+            self.controller.apply_target(msg, standing, returning_to_stand=returning)
         self.targets_pub.publish(msg)
         if self.active:
             self.publish_feedback(now)

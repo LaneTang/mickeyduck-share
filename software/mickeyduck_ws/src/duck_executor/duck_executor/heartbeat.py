@@ -16,6 +16,10 @@ class Session:
     first: float
     last: float
 
+    @property
+    def expires_at(self):
+        return self.last + LEASE
+
 
 class ConsoleHeartbeat:
     def __init__(self):

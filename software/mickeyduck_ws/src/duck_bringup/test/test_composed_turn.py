@@ -1,10 +1,11 @@
-"""Run a real action through the composed fake graph; rotate only the IMU fixture."""
+"""Exercise real ROS actions and independent safety callbacks with simulated devices."""
 
 from contextlib import ExitStack
 import json
 import os
 from pathlib import Path
 import time
+import threading
 
 import numpy as np
 import pytest
@@ -25,7 +26,7 @@ from duck_sensors.sensor_node import SensorNode
 
 
 @pytest.mark.skipif("DUCK_TRIAL1_ONNX" not in os.environ, reason="requires local Trial 1 ONNX")
-def test_turn_uses_measured_heading(monkeypatch):
+def test_composed_motion_and_console_loss(monkeypatch):
     monkeypatch.setenv("ROS_AUTOMATIC_DISCOVERY_RANGE", "OFF")
     config = Path(__file__).resolve().parents[1] / "config"
     args = ["--ros-args", "-p", "policy_path:="+os.environ["DUCK_TRIAL1_ONNX"]]
@@ -45,10 +46,17 @@ def test_turn_uses_measured_heading(monkeypatch):
         stack.callback(client.destroy_node)
         loop = SingleThreadedExecutor()
         stack.callback(loop.shutdown)
-        for node in (sensor, control, actor, client):
+        for node in (actor, client):
             loop.add_node(node)
+        safety = SingleThreadedExecutor()
+        safety.add_node(control)
+        safety.add_node(sensor)
         fast = FastPath(control, sensor, actor)
         fast.timer = control.create_timer(PERIOD, fast.frame, clock=actor.steady)
+        motor_thread = threading.Thread(target=safety.spin, name="test-motor-safety")
+        motor_thread.start()
+        stack.callback(motor_thread.join)
+        stack.callback(safety.shutdown)
         action = ActionClient(client, Primitive, "/primitive")
         session = "a"*32
         echo = client.create_publisher(String, "/console/heartbeat", 1)
@@ -69,14 +77,18 @@ def test_turn_uses_measured_heading(monkeypatch):
                 loop.spin_once(timeout_sec=.01)
             assert condition()
 
+        def send_goal(primitive, **args):
+            until(lambda: actor.heartbeat.fresh(session, challenge[0], time.monotonic()))
+            goal = Primitive.Goal(name=primitive, args_json=json.dumps(args),
+                                  console_session=session, challenge=challenge[0])
+            future = action.send_goal_async(goal)
+            until(future.done)
+            handle = future.result()
+            assert handle.accepted
+            return handle.get_result_async()
+
         until(lambda: actor.mode == "READY" and challenge and action.server_is_ready())
-        goal = Primitive.Goal(name="turn", args_json='{"angle":0.35}',
-                              console_session=session, challenge=challenge[0])
-        future = action.send_goal_async(goal)
-        until(future.done)
-        handle = future.result()
-        assert handle.accepted
-        result = handle.get_result_async()
+        result = send_goal("turn", angle=0.35)
         until(lambda: actor.twist[2] > 0.2)
         assert actor.yaw == 0 and not result.done()
         # A fixture representing the body turning at 0.5 rad/s.
@@ -89,13 +101,8 @@ def test_turn_uses_measured_heading(monkeypatch):
         assert outcome.status == "success"
         assert json.loads(outcome.summary_json)["reason"] == "angle reached"
 
-
         # A completed direct command can still be holding a joint away from stand.
-        goal = Primitive.Goal(name="joint", args_json='{"name":"mouth","angle":0.4}',
-                              console_session=session, challenge=challenge[0])
-        move = action.send_goal_async(goal)
-        until(move.done)
-        result = move.result().get_result_async()
+        result = send_goal("joint", name="mouth", angle=0.4)
         until(result.done)
         assert result.result().result.status == "success" and actor.hold
         echo_enabled = False
@@ -103,3 +110,46 @@ def test_turn_uses_measured_heading(monkeypatch):
         assert time.monotonic() - actor.hold_session.last < 0.200
         echo_enabled = True
         until(lambda: actor.mode == "STAND" and actor.hold is None)
+
+        # Stop all policy callbacks and owner echoes in the middle of a walking
+        # inference. Only the acquisition / motor thread can actuate during the wait.
+        result = send_goal("walk", speed=0.1, duration=4)
+        until(lambda: actor.twist[0] > 0.05)
+        echo_enabled = False
+        motor_write = threading.Event()
+        writes = []
+        infer = actor.policy.targets
+        write = control.boards.write
+
+        def record(target):
+            previous = control.commanded.copy()
+            write(target)
+            writes.append((threading.current_thread(), time.monotonic(), previous, target.copy()))
+            if threading.current_thread() is motor_thread:
+                motor_write.set()
+
+        def stall(*args):
+            actor.policy.targets = infer
+            assert motor_write.wait(0.4), "no independent stand write during stalled inference"
+            return np.full(15, 1.0)
+
+        monkeypatch.setattr(control.boards, "write", record)
+        monkeypatch.setattr(actor.policy, "targets", stall)
+        until(motor_write.is_set)
+        thread, applied, previous, reduced = writes[0]
+        elapsed_ms = (applied - control.console_session.last) * 1000
+        print(f"Stalled walking inference: first independent stand write {elapsed_ms:.2f} ms")
+        assert thread is motor_thread and 150 <= elapsed_ms < 200
+        assert np.linalg.norm(reduced-control.stand_target) < np.linalg.norm(previous-control.stand_target)
+        assert all(thread is motor_thread for thread, *_ in writes), "late walking output reached a bus"
+        until(result.done)
+        assert result.result().result.status == "cancelled"
+        assert actor.mode == "STAND" and control.armed and not control.fault
+
+        echo_enabled = True
+        result = send_goal("walk", speed=0.1, duration=0.15)
+        until(lambda: actor.active and actor.stop_reason == "duration reached")
+        echo_enabled = False
+        until(result.done)
+        assert result.result().result.status == "cancelled"
+        assert actor.mode == "STAND" and not control.fault
