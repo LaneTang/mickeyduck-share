@@ -9,5 +9,11 @@
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>launch_xml</exec_depend>
   <exec_depend>rosbridge_server</exec_depend>
+  <buildtool_depend>ament_cmake_python</buildtool_depend>
+  <exec_depend>duck_sensors</exec_depend>
+  <exec_depend>duck_control</exec_depend>
+  <exec_depend>duck_executor</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <test_depend>ament_cmake_pytest</test_depend>
   <export><build_type>ament_cmake</build_type></export>
 </package>

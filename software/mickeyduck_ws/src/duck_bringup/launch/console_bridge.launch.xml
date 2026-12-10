@@ -2,6 +2,9 @@
   <arg name="port" default="9090"/>
   <node pkg="rosbridge_server" exec="rosbridge_websocket" name="console_bridge" output="screen">
     <param name="address" value="127.0.0.1"/>
+    <param name="topics_pub_glob" value="[/console/heartbeat,/task]" type="str"/>
+    <param name="services_glob" value="[/estop]" type="str"/>
+    <param name="actions_glob" value="[/primitive]" type="str"/>
     <param name="port" value="$(var port)"/>
   </node>
 </launch>

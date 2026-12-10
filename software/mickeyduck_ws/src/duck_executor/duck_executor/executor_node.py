@@ -6,7 +6,7 @@ import time
 
 import numpy as np
 import rclpy
-from rclpy.action import ActionServer, CancelResponse, GoalResponse
+from rclpy.action import ActionServer, CancelResponse
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
@@ -17,6 +17,9 @@ from std_msgs.msg import String
 
 from duck_interfaces.action import Primitive
 from duck_interfaces.msg import RobotState
+from .primitives.direct import relax
+from .primitives.policy import stand, turn, walk
+from .primitives.direct.trajectory import DirectMotion, KEYS
 from .heartbeat import CHALLENGE_PERIOD, ConsoleHeartbeat
 from .policy_runtime import JOINTS, PolicyRuntime
 
@@ -27,10 +30,14 @@ SETTLE_SECONDS = 0.20
 
 def arguments(request):
     args = json.loads(request.args_json)
-    keys = {"walk": {"speed", "duration"}, "stand": set(), "turn": {"angle"}}
+    keys = {"walk": {"speed", "duration"}, "stand": set(), "turn": {"angle"}, **KEYS}
     if not isinstance(args, dict) or set(args) != keys.get(request.name):
         raise ValueError("unknown primitive or arguments")
-    if any(type(v) not in (int, float) or not math.isfinite(v) for v in args.values()):
+    if request.name == "joint" and args["name"] not in JOINTS:
+        raise ValueError("joint requires a policy joint name")
+    if request.name == "nod" and (type(args["times"]) is not int or args["times"] < 1):
+        raise ValueError("nod requires a positive integer count")
+    if any(type(v) not in (int, float) or not math.isfinite(v) for k,v in args.items() if k != "name"):
         raise ValueError("arguments must be finite numbers")
     if request.name == "walk" and (abs(args["speed"]) > 0.2 or args["duration"] <= 0):
         raise ValueError("walk requires |speed| <= 0.2 m/s and positive duration")
@@ -38,8 +45,12 @@ def arguments(request):
 
 
 class PrimitiveExecutor(Node):
-    def __init__(self):
+    def __init__(self, controller=None, sensors=None):
         super().__init__("primitive_executor")
+        self.controller, self.sensors = controller, sensors
+        self.direct = None
+        self.hold = None
+        self.sample_stamps = {}
         self.policy = PolicyRuntime(self.declare_parameter("policy_path", "").value)
         self.heartbeat = ConsoleHeartbeat()
         self.samples = {}
@@ -57,11 +68,12 @@ class PrimitiveExecutor(Node):
         self.create_subscription(JointState, "/joint_states", self.joints, qos_profile_sensor_data)
         self.create_subscription(Imu, "/imu", self.imu, qos_profile_sensor_data)
         self.server = ActionServer(self, Primitive, "/primitive", self.execute,
-                                   goal_callback=self.goal, cancel_callback=self.cancel,
+                                   cancel_callback=self.cancel,
                                    handle_accepted_callback=self.accepted,
                                    callback_group=ReentrantCallbackGroup())
         self.create_timer(CHALLENGE_PERIOD, self.challenge, clock=self.steady)
-        self.create_timer(PERIOD, self.tick, clock=self.steady)
+        if controller is None:
+            self.create_timer(PERIOD, self.tick, clock=self.steady)
         self.create_timer(0.1, self.publish_state, clock=self.steady)
 
     def challenge(self):
@@ -72,7 +84,16 @@ class PrimitiveExecutor(Node):
         if sep and self.heartbeat.reply(session, challenge, time.monotonic()):
             self.ack_pub.publish(msg)
 
+    def new_sample(self, name, stamp):
+        ns = stamp.sec * 10**9 + stamp.nanosec
+        if ns <= self.sample_stamps.get(name, -1) or not 0 <= self.get_clock().now().nanoseconds - ns < 60_000_000:
+            return False
+        self.sample_stamps[name] = ns
+        return True
+
     def joints(self, msg):
+        if not self.new_sample("joints", msg.header.stamp):
+            return
         if (len(msg.name) == 15 and set(msg.name) == set(JOINTS) and
                 len(msg.position) == len(msg.velocity) == 15 and
                 np.isfinite(msg.position).all() and np.isfinite(msg.velocity).all()):
@@ -81,6 +102,8 @@ class PrimitiveExecutor(Node):
             self.samples.pop("joints", None)
 
     def imu(self, msg):
+        if not self.new_sample("imu", msg.header.stamp):
+            return
         q = msg.orientation
         gyro = msg.angular_velocity
         quat = np.array([q.x, q.y, q.z, q.w])
@@ -98,30 +121,34 @@ class PrimitiveExecutor(Node):
     def sensors_fresh(self, now):
         return len(self.samples) == 2 and all(now - t < 0.060 for t, _ in self.samples.values())
 
-    def goal(self, request):
+    def rejection_reason(self, request):
         try:
-            arguments(request)
+            args = arguments(request)
+            if request.name in KEYS:
+                if self.controller is None:
+                    raise ValueError("local controller required")
+                if request.name != "relax":
+                    if self.mode not in ("STAND", "READY", "RELAXED"):
+                        raise ValueError("standing state required")
+                    self.new_direct(request.name, args)
         except (ValueError, TypeError, OverflowError) as e:
-            self.get_logger().warning(str(e))
-            return GoalResponse.REJECT
+            return str(e)
         now = time.monotonic()
         if self.active:
-            self.get_logger().warning("Goal rejected: another primitive is active")
-            return GoalResponse.REJECT
-        if not self.sensors_fresh(now):
-            self.get_logger().warning("Goal rejected: fresh joint and IMU readings required")
-            return GoalResponse.REJECT
+            return "another primitive is active"
+        if (request.name != "relax" and (not self.sensors_fresh(now) or
+                (self.controller and (self.controller.fault or self.mode in ("IDLE", "STARTING"))))):
+            return self.controller.fault if self.controller and self.controller.fault else "fresh joint and IMU readings and ready controller required"
         if not self.heartbeat.fresh(request.console_session, request.challenge, now):
-            self.get_logger().warning("Goal rejected: console challenge or session expired")
-            return GoalResponse.REJECT
-        return GoalResponse.ACCEPT
+            return "console session expired; send a new goal after the heartbeat returns"
+        return ""
 
     def accepted(self, handle):
         now = time.monotonic()
         request = handle.request
-        if (self.active or not self.sensors_fresh(now) or
-                not self.heartbeat.bind(request.console_session, request.challenge, now)):
-            handle.execute(self.reject_expired)
+        reason = self.rejection_reason(request)
+        if reason or not self.heartbeat.bind(request.console_session, request.challenge, now):
+            self.reject(handle, reason or "console session expired")
             return
         self.active = handle
         self.done = Future()
@@ -132,19 +159,66 @@ class PrimitiveExecutor(Node):
         self.stop_reason = ""
         self.turn_travel = 0.
         self.last_yaw = self.yaw
-        if not self.driving:
-            self.policy.reset()
-            self.blend_start = now
-            joints = self.samples["joints"][1]
-            pose = dict(zip(joints.name, joints.position))
-            self.initial = np.array([pose[name] for name in JOINTS])
-        self.driving = True
+        self.hold = None
+        self.direct = None
+        if request.name == "relax":
+            handle.execute(self.relax)
+            return
+        if not self.driving and not self.begin_stand(now):
+            self.active = None
+            self.heartbeat.release()
+            self.reject(handle, "cannot arm: verify level, feedback, voltage and travel")
+            return
+        if request.name in KEYS:
+            self.direct = self.new_direct(request.name, self.args)
+        self.settled_since = None
         self.mode = "RUNNING"
         handle.execute()
 
-    def reject_expired(self, handle):
-        handle.abort()
-        return Primitive.Result(status="rejected", summary_json='{"reason":"goal expired or busy"}')
+    def pose(self):
+        joints = self.samples["joints"][1]
+        order = [joints.name.index(name) for name in JOINTS]
+        return np.asarray(joints.position)[order], np.asarray(joints.velocity)[order]
+
+    def new_direct(self, name, args):
+        if "joints" not in self.samples:
+            raise ValueError("missing joint feedback")
+        return DirectMotion(name, args, self.pose()[0], self.controller.cal.lower, self.controller.cal.upper)
+
+    def begin_stand(self, now):
+        if self.controller and (self.tilt > math.radians(10) or not self.controller.arm()):
+            return False
+        self.policy.reset()
+        self.blend_start = now
+        self.initial = self.pose()[0]
+        self.driving = True
+        self.twist.fill(0)
+        self.mode = "STARTING"
+        return True
+
+    def relax(self, handle):
+        try:
+            detail = relax.release(self.controller)
+            self.mode = "RELAXED"
+            status = "success"
+            handle.succeed()
+        except Exception as exc:
+            status, detail = "rejected", str(exc)
+            self.mode = "TORQUE_OFF_UNCONFIRMED"
+            handle.abort()
+        self.driving = False
+        self.active = None
+        self.heartbeat.release()
+        return Primitive.Result(status=status, summary_json=json.dumps({"mode": self.mode, "reason": detail}))
+
+    def reject(self, handle, reason):
+        # ROS goal admission has no diagnostic field. Finish the handle without
+        # touching the active primitive, so the caller receives a structured reason.
+        def result(rejected):
+            rejected.abort()
+            return Primitive.Result(status="rejected", summary_json=json.dumps({"reason": reason}))
+        self.get_logger().warning(f"Goal rejected: {reason}")
+        handle.execute(result)
 
     async def execute(self, handle):
         # Single-threaded executor: control, sensor and action callbacks cannot race.
@@ -161,8 +235,11 @@ class PrimitiveExecutor(Node):
             handle.succeed()
         else:
             handle.abort()
-        self.done.set_result(Primitive.Result(status=status, summary_json=json.dumps(
-            {"reason": reason, "mode": self.mode, "yaw": self.yaw})))
+        summary = {"reason": reason, "mode": self.mode, "yaw": self.yaw,
+                   "delta_yaw": self.turn_travel, "tilt": self.tilt}
+        if self.controller and math.isfinite(self.controller.voltage):
+            summary["battery_voltage"] = self.controller.voltage
+        self.done.set_result(Primitive.Result(status=status, summary_json=json.dumps(summary)))
         self.active = None
         self.heartbeat.release()
 
@@ -178,23 +255,37 @@ class PrimitiveExecutor(Node):
             self.stop(now, "console heartbeat expired")
         elif self.active.is_cancel_requested:
             self.stop(now, "cancel requested")
-        elif name == "walk":
-            if now - self.start >= self.args["duration"]:
-                self.stop(now, "duration reached")
-            elif self.stop_time is None:
-                self.twist[0] = self.args["speed"]
-        elif name == "turn":
-            self.turn_travel += math.remainder(self.yaw - self.last_yaw, 2 * math.pi)
-            self.last_yaw = self.yaw
-            error = self.args["angle"] - self.turn_travel
-            if abs(error) < 0.04:
-                self.stop(now, "angle reached")
-            elif now - self.start >= 2 + 4 * abs(self.args["angle"]):
-                self.stop(now, "turn timeout")
-            elif self.stop_time is None:
-                self.twist[2] = np.clip(2 * error, -0.5, 0.5)
-        elif now - self.start >= 1.0:
-            self.stop(now, "stand")
+        elif self.direct is not None:
+            elapsed = now - self.start
+            if elapsed >= self.direct.duration:
+                if self.direct.settled(*self.pose()):
+                    if self.settled_since is None:
+                        self.settled_since = now
+                    elif now - self.settled_since >= 0.12:
+                        self.stop(now, "joint target settled")
+                else:
+                    self.settled_since = None
+                if elapsed > self.direct.duration + 3.0:
+                    self.stop(now, "joint timeout")
+        elif self.stop_time is None:
+            elapsed = now - self.start
+            reason = ""
+            if name == "walk":
+                speed, reason = walk.step(self.args["speed"], self.args["duration"], elapsed)
+                if not reason:
+                    self.twist[0] = speed
+            elif name == "turn":
+                rate, self.turn_travel, reason = turn.step(self.args["angle"], elapsed, self.yaw,
+                                                           self.last_yaw, self.turn_travel)
+                self.last_yaw = self.yaw
+                if not reason:
+                    self.twist[2] = rate
+            elif elapsed >= 1 and stand.settled(self.tilt, self.samples["imu"][1][0]):
+                reason = "stand"
+            elif elapsed >= 5:
+                reason = "stand timeout"
+            if reason:
+                self.stop(now, reason)
         if self.stop_time is not None:
             # Apply the first reduction on the expiry tick itself.
             fraction = max(0., 1 - (now - self.stop_time + PERIOD) / RAMP_SECONDS)
@@ -203,9 +294,22 @@ class PrimitiveExecutor(Node):
                 self.mode = "SETTLING"
 
     def tick(self):
-        if not self.driving:
-            return
         now = time.monotonic()
+        if self.controller and self.controller.fault:
+            self.mode = self.controller.fault
+            self.driving = False
+            self.twist.fill(0)
+            if self.active and self.active.request.name != "relax":
+                self.finish("fell" if self.mode == "FELL" else "rejected", self.mode)
+            return
+        if not self.driving:
+            if (self.controller and self.mode == "IDLE" and self.sensors_fresh(now)
+                    and np.max(np.abs(self.pose()[1])) < 0.15):
+                self.begin_stand(now)
+            return
+        if (self.mode == "STARTING" and self.sensors_fresh(now) and now - self.blend_start >= 1
+                and stand.settled(self.tilt, self.samples["imu"][1][0])):
+            self.mode = "READY"
         if not self.sensors_fresh(now):
             self.mode = "SENSOR_FAULT"
             self.driving = False
@@ -213,16 +317,31 @@ class PrimitiveExecutor(Node):
             if self.active:
                 self.finish("rejected", "stale sensor input")
             return
+        if self.active and self.active.request.name == "relax":
+            return
         if self.active:
             self.command(now)
         joints = self.samples["joints"][1]
         gyro, gravity = self.samples["imu"][1]
         target = self.policy.targets(gyro, gravity, joints.name, joints.position, joints.velocity,
                                      self.twist, [0.]*4, [0.]*6, 0.)
+        if self.direct:
+            direct_target = self.direct.target(target, now - self.start)
+            if self.stop_time is not None and self.stop_reason != "joint target settled":
+                # Freeze the direct trajectory at interruption and blend back to standing.
+                direct_target = self.direct.target(target, self.stop_time - self.start)
+                mix = min(1., (now - self.stop_time + PERIOD) / RAMP_SECONDS)
+                direct_target += mix * (target - direct_target)
+            target = direct_target
+        elif self.hold:
+            target = self.hold.target(target, self.hold.duration)
         blend = min(1., now - self.blend_start)
         target = self.initial + blend * (target - self.initial)
         msg = JointState(name=list(JOINTS), position=target.tolist())
         msg.header.stamp = self.get_clock().now().to_msg()
+        if self.controller:
+            standing = self.mode in ("READY", "STAND") and not self.hold and not self.active
+            self.controller.apply_target(msg, standing)
         self.targets_pub.publish(msg)
         if self.active:
             self.publish_feedback(now)
@@ -234,14 +353,18 @@ class PrimitiveExecutor(Node):
         if self.active and self.stop_time is not None and now - self.stop_time >= RAMP_SECONDS + SETTLE_SECONDS:
             self.mode = "STAND"
             status = {"console heartbeat expired": "cancelled", "cancel requested": "cancelled",
-                      "turn timeout": "timeout"}.get(self.stop_reason, "success")
+                      "turn timeout": "timeout", "joint timeout": "timeout", "stand timeout": "timeout"}.get(self.stop_reason, "success")
+            self.hold = self.direct if status == "success" else None
+            self.direct = None
             self.finish(status, self.stop_reason)
 
     def publish_feedback(self, now):
         if now - self.last_feedback < 0.10:
             return
         name = self.active.request.name
-        if name == "walk":
+        if self.direct:
+            progress = (now-self.start)/self.direct.duration
+        elif name == "walk":
             progress = (now - self.start) / self.args["duration"]
         elif name == "turn":
             angle = self.args["angle"]
@@ -255,6 +378,10 @@ class PrimitiveExecutor(Node):
         msg = RobotState(mode=self.mode, active_primitive=self.active.request.name if self.active else "",
                          yaw=self.yaw, tilt=self.tilt, battery_voltage=math.nan,
                          fallen=bool(self.tilt > math.pi / 4))
+        if self.controller:
+            msg.battery_voltage = self.controller.voltage
+            msg.fallen = self.controller.fault == "FELL"
+            msg.sensor_names, msg.sensor_health, msg.sensor_rate_hz = self.sensors.health()
         msg.header.stamp = self.get_clock().now().to_msg()
         self.state_pub.publish(msg)
 
