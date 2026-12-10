@@ -1,6 +1,7 @@
 """Exercise the controller with duck_core's three fake bus objects, including the final writes."""
 
 from pathlib import Path
+from types import SimpleNamespace
 import math
 import time
 
@@ -41,12 +42,15 @@ def targets(c, q):
     return msg
 
 
-def test_200ms_expiry_starts_rate_limited_stand_and_rejects_replay(controller):
+def test_200ms_expiry_starts_rate_limited_stand_and_rejects_replay(controller, monkeypatch):
     c = controller
+    now = c.last_feedback
+    monkeypatch.setattr("duck_control.controller.time", SimpleNamespace(monotonic=lambda: now))
     msg = targets(c, np.full(15, 8.))
     before = c.commanded.copy()
     assert np.all(before <= 0.1 + 1e-10)
-    c.last_target = time.monotonic()-0.201
+    now += 0.201
+    c.last_feedback = now
     c.last_step -= 0.021
     c.target(msg)  # Duplicate ROS delivery must not refresh the watchdog.
     c.watchdog()
