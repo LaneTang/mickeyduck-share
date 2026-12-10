@@ -18,7 +18,7 @@ Replaces the Dec 6 onboard layout below:
 - **One more board:** bottom back of the head. Spot not fixed.
 - Camera and ToF (VL53L0X, not L8CX) stay on the face.
 
-Sim model with this layout (`build_mjcf.py --payload=offboard`): **0.84 kg** (onboard 1.29 kg,
+Sim model with this layout (`build_mjcf.py`, default `offboard` since Dec 10): **0.84 kg** (onboard 1.29 kg,
 Pollen 0.82 kg). COM 1.9 mm behind the feet (onboard 7.7 mm). Stands at STAND. The trained
 policy used the onboard model, so it needs a check or fine-tune on this one. See `model/README.md`.
 

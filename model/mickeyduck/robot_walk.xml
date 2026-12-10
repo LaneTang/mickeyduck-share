@@ -60,7 +60,7 @@
   <worldbody>
     <body name="trunk_base" pos="0 0 0.0997" childclass="microduck">
       <freejoint name="trunk_base_freejoint"/>
-      <inertial pos="-0.0196632304 -6.1377943e-05 0.0197945176" mass="0.562215885" fullinertia="0.000659821495 0.000607692367 0.00107396092 3.7570755e-08 -2.61031249e-05 6.44516003e-07"/>
+      <inertial pos="-0.0161481769 -0.000186688944 0.0288552542" mass="0.172215885" fullinertia="8.4528949e-05 9.67503905e-05 9.70891241e-05 -7.56160583e-08 -7.27386625e-06 4.09135398e-07"/>
       <geom class="visual" mesh="part_001"/>
       <geom class="visual" mesh="part_002"/>
       <geom class="visual" mesh="part_003"/>
@@ -71,14 +71,8 @@
       <geom class="visual" mesh="part_008"/>
       <geom class="visual" mesh="part_009"/>
       <geom class="visual" mesh="part_010"/>
-      <!-- LiPo A, right side -->
-      <geom type="box" class="visual" size="0.0525 0.009 0.017" pos="-0.01 -0.041 0.016" rgba="0.85 0.35 0.2 1"/>
-      <!-- LiPo B, left side -->
-      <geom type="box" class="visual" size="0.0525 0.009 0.017" pos="-0.01 0.041 0.016" rgba="0.85 0.35 0.2 1"/>
-      <!-- LiPo C, back -->
-      <geom type="box" class="visual" size="0.009 0.0525 0.017" pos="-0.059 0 0.016" rgba="0.85 0.35 0.2 1"/>
-      <!-- 3 Waveshare servo boards (spot TBD: in trunk) -->
-      <geom type="box" class="visual" size="0.0225 0.015 0.01" pos="-0.00249617183 3.9270973e-12 0.0275973491" rgba="0.85 0.35 0.2 1"/>
+      <!-- 2 Waveshare boards on power support -->
+      <geom type="box" class="visual" size="0.021 0.0165 0.008" pos="-0.0276780188 -5.06698101e-06 0.0312506828" rgba="0.85 0.35 0.2 1"/>
       <!-- TODO: real BNO055 spot and direction. Placeholder = old IMU PCB centre. -->
       <site name="imu" group="3" pos="-0.0204163876 -0.000875134425 -0.00101420723"/>
       <body name="yaw2roll" pos="0.002 0.0174999998 0.0147">
@@ -141,7 +135,7 @@
             <geom class="visual" mesh="part_044"/>
             <body name="bottom_head_shell" pos="-0.0177118513 0.000224078391 0.0142355224">
               <joint name="head_roll" axis="-0.999910296 -0.00113043598 0.0133462192" range="-0.436332 0.436332" class="chosen_actuator"/>
-              <inertial pos="0.0240004686 0.00102942967 0.0080709048" mass="0.327965207" fullinertia="0.00022591533 0.000395118763 0.00050541405 -6.95839393e-06 -1.4045995e-05 6.18880223e-07"/>
+              <inertial pos="0.0233191292 0.00120093546 0.00713308548" mass="0.267965207" fullinertia="0.000207315267 0.000361587242 0.000458238092 -7.12955193e-06 -1.71725775e-05 3.8329236e-07"/>
               <geom class="visual" mesh="part_037"/>
               <geom class="visual" mesh="part_038"/>
               <geom class="visual" mesh="part_039"/>
@@ -151,8 +145,8 @@
               <geom class="visual" mesh="part_050"/>
               <geom class="visual" mesh="part_052"/>
               <geom class="visual" mesh="part_053"/>
-              <!-- Raspberry Pi 5 + active cooler (head) -->
-              <geom type="box" class="visual" size="0.0425 0.028 0.011" pos="0.0228767227 0.000263469895 0.0110092873" rgba="0.85 0.35 0.2 1"/>
+              <!-- 3rd Waveshare board, bottom back of head (spot TBD) -->
+              <geom type="box" class="visual" size="0.021 0.0165 0.008" pos="-0.00212327729 0.000263469895 -0.00399071268" rgba="0.85 0.35 0.2 1"/>
               <!-- TODO: camera/ToF placement from the new face plate. -->
               <site name="head_camera" group="3" pos="0.0713869364 -0.000532352274 0.0142930551"/>
               <site name="tof" group="3" pos="0.0713869364 -0.000532352274 0.0142930551"/>

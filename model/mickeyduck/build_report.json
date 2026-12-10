@@ -79,7 +79,7 @@
   "link_mass_g": {
     "base_link": {
       "cad": 139.1,
-      "now": 562.2
+      "now": 172.2
     },
     "L_yaw_link": {
       "cad": 24.4,
@@ -115,7 +115,7 @@
     },
     "head_roll_link": {
       "cad": 242.7,
-      "now": 328.0
+      "now": 268.0
     },
     "jaw_link": {
       "cad": 46.8,
@@ -153,7 +153,7 @@
     -0.025100000202655792
   ],
   "mass_changes": {
-    "payload": "onboard",
+    "payload": "offboard",
     "removed": [
       {
         "part": 0,
@@ -193,79 +193,49 @@
     ],
     "added": [
       {
-        "what": "LiPo A, right side",
+        "what": "2 Waveshare boards on power support",
         "link": "base_link",
-        "g": 120.0,
+        "g": 20.0,
         "pos_mm": [
-          -10.0,
-          -41.0,
-          16.0
+          -27.7,
+          -0.0,
+          31.3
         ]
       },
       {
-        "what": "LiPo B, left side",
-        "link": "base_link",
-        "g": 120.0,
-        "pos_mm": [
-          -10.0,
-          41.0,
-          16.0
-        ]
-      },
-      {
-        "what": "LiPo C, back",
-        "link": "base_link",
-        "g": 120.0,
-        "pos_mm": [
-          -59.0,
-          0.0,
-          16.0
-        ]
-      },
-      {
-        "what": "3 Waveshare servo boards (spot TBD: in trunk)",
-        "link": "base_link",
-        "g": 30.0,
-        "pos_mm": [
-          -2.5,
-          0.0,
-          27.6
-        ]
-      },
-      {
-        "what": "BNO055 breakout (body)",
+        "what": "BNO055 on power support wall",
         "link": "base_link",
         "g": 3.0,
         "pos_mm": [
-          -20.4,
-          -0.9,
-          -1.0
+          -27.7,
+          -0.0,
+          34.3
         ]
       },
       {
-        "what": "cables in body (USB x3, battery leads, servo bus)",
+        "what": "cables in body (servo bus, USB/I2C tether)",
         "link": "base_link",
-        "g": 50.0,
+        "g": 30.0,
         "pos_mm": [
-          -2.5,
-          0.0,
-          17.6
+          -27.7,
+          -0.0,
+          19.3
         ]
       },
       {
-        "what": "Raspberry Pi 5 + active cooler (head)",
+        "what": "3rd Waveshare board, bottom back of head (spot TBD)",
         "link": "head_roll_link",
-        "g": 65.0,
+        "g": 10.0,
         "pos_mm": [
-          22.9,
+          -2.1,
           0.3,
-          11.0
+          -4.0
         ]
       },
       {
         "what": "cables in head/neck",
         "link": "head_roll_link",
-        "g": 10.0,
+        "g": 5.0,
         "pos_mm": [
           22.9,
           0.3,
@@ -297,6 +267,6 @@
   },
   "total_mass_g": {
     "cad": 773.0,
-    "now": 1292.4
+    "now": 842.4
   }
 }

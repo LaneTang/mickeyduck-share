@@ -2,7 +2,7 @@
 
 Usage:
     .venv/bin/python build_mjcf.py <path/to/mickeyduck_description> [<path/to/upstream robot_walk.xml>]
-        [--payload=onboard|offboard|tethered]   (default onboard)
+        [--payload=offboard|onboard|tethered]   (default offboard)
 
 Writes model/mickeyduck/{robot_walk.xml, scene_walk.xml, assets/}.
 
@@ -106,7 +106,7 @@ PAYLOADS = {
         ("ToF module", "head_roll_link", ("part", 45, (0, 0, -0.010)), 0.003, None),
     ],
 }
-PAYLOAD = "onboard"
+PAYLOAD = "offboard"
 
 
 def box_I(m, size):

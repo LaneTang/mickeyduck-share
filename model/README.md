@@ -35,23 +35,23 @@ The URDF source folder is only on the Mac (`MickeyDuck/output/urdf-export/`).
 ## Dec 10: Pi and batteries off the duck
 
 Owner update (HARDWARE.md, Dec 10): Pi 5 and LiPos come off the duck. Boards + IMU go on
-the power support; one board at the bottom back of the head. New variant `--payload=offboard`.
-**Not the default yet**: `mickeyduck/` is still the onboard build that Trial 1 trained on.
+the power support; one board at the bottom back of the head. `--payload=offboard`.
+**Default since Dec 10**: `mickeyduck/` is now the offboard build (0.84 kg).
+Trial 1 trained on the onboard build (`c164197`); rebuild it with `--payload=onboard`.
 
-| | Offboard (Dec 10) | Onboard (committed) | Pollen |
+| | Offboard (default) | Onboard (Trial 1) | Pollen |
 | --- | --- | --- | --- |
 | Mass | 0.84 kg | 1.29 kg | 0.82 kg |
 | COM vs feet center (x) | 1.9 mm behind | 7.7 mm behind | 0 mm |
 | Stands 3 s at STAND (stiff) | yes, 2.3° tilt | yes, 2.0° | yes, 0.2° |
 | Max joint torque to stand | 0.15 N·m (knee) | 0.17 N·m | 0.07 N·m |
 
-Built and checked on the Mac (scratch copy), Dec 10. Payload spots are estimates.
-Next: switch the default to offboard, then check the Trial 1 policy on it / fine-tune.
+Built and checked on the Mac, Dec 10. Payload spots are estimates.
+Next: check the Trial 1 policy on it, fine-tune if needed (HANDOFF.md).
 
 ## Check results (Dec 6)
 
-Default payload = **onboard** (owner's design, HARDWARE.md Dec 6 update).
-Build the old bench setup with `--payload=tethered`.
+Dec 6 numbers, when the default was **onboard**. Default is now offboard (above).
 
 | | Onboard (default) | Tethered | Pollen |
 | --- | --- | --- | --- |
