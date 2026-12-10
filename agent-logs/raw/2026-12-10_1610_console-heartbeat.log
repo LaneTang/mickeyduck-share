@@ -1,0 +1,21 @@
+[INFO] [1796936935.221045284] [primitive_executor]: Heartbeat expired: first ramp target published 160.86 ms after last echoed challenge issuance; twist=[0.09000000000000001, 0.0, 0.0]
+[INFO] [1796936937.589656062] [primitive_executor]: Heartbeat expired: first ramp target published 160.51 ms after last echoed challenge issuance; twist=[0.09000000000000001, 0.0, 0.0]
+[WARN] [1796936939.841792473] [primitive_executor]: Goal rejected: console challenge or session expired
+[INFO] [1796936982.989641718] [primitive_executor]: Heartbeat expired: first ramp target published 160.51 ms after last echoed challenge issuance; twist=[0.09000000000000001, 0.0, 0.0]
+[INFO] [1796936986.210057031] [primitive_executor]: Heartbeat expired: first ramp target published 160.63 ms after last echoed challenge issuance; twist=[0.09000000000000001, 0.0, 0.0]
+[INFO] [1796936989.410048274] [primitive_executor]: Heartbeat expired: first ramp target published 160.64 ms after last echoed challenge issuance; twist=[0.09000000000000001, 0.0, 0.0]
+[INFO] [1796936992.630136772] [primitive_executor]: Heartbeat expired: first ramp target published 160.68 ms after last echoed challenge issuance; twist=[0.09000000000000001, 0.0, 0.0]
+[INFO] [1796936995.830054663] [primitive_executor]: Heartbeat expired: first ramp target published 160.64 ms after last echoed challenge issuance; twist=[0.09000000000000001, 0.0, 0.0]
+[INFO] [1796936998.990333692] [primitive_executor]: Heartbeat expired: first ramp target published 160.90 ms after last echoed challenge issuance; twist=[0.09000000000000001, 0.0, 0.0]
+[INFO] [1796937002.670180289] [primitive_executor]: Heartbeat expired: first ramp target published 160.77 ms after last echoed challenge issuance; twist=[0.09000000000000001, 0.0, 0.0]
+
+Final five tunnel-cut trials in order, browser state immediately before each cut:
+trial 1 RUNNING · walk
+trial 2 RUNNING · walk
+trial 3 RUNNING · walk
+trial 4 RUNNING · walk
+trial 5 RUNNING · walk
+Corresponding Pi upper bounds (ms): 160.51, 160.63, 160.64, 160.68, 160.64.
+Two browsers, owner echo packets suppressed while observer stays online: 160.90 ms.
+After restoring replies, both tabs reported STAND; the old goal did not resume.
+The last 160.77 ms line is a protective stop on a connected socket during a separate test.

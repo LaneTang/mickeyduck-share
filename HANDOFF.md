@@ -26,6 +26,7 @@ Written Dec 6, 2026. For the Claude Code session on the CUDA laptop.
 
 - Design SSOT: [software-design/ARCHITECTURE.md](software-design/ARCHITECTURE.md) (owner's design).
 - [x] Runtime interfaces, bench configuration and policy parity tested on the Pi ([Dec 10 log](agent-logs/2026-12-10_tlane-mac.md), commit `e516e49`).
+- [x] Console heartbeat and policy executor tested across SSH with simulated feedback on the Pi ([Dec 10 log](agent-logs/2026-12-10_tlane-mac.md), commit `d96abe2`).
 - [ ] v1 runtime (ROS 2 nodes + console) handed to Codex: [handoffs/2026-12-10_codex_v1_runtime.md](handoffs/2026-12-10_codex_v1_runtime.md).
 
 ## Decisions made
