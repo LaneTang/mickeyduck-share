@@ -159,7 +159,7 @@ Lives next to the motors, so it works even if the planner or network fails.
 
 ## 7. Node design (ROS 2, owner's design)
 
-The Pi already runs ROS 2 Jazzy in the `duck` container. Five nodes, all on the Pi:
+The Pi runs ROS 2 Jazzy. The four v1 robot nodes share the `duck` container. The planner is planned. Agent Channel runs in its own container on the same Pi.
 
 | Node | Does | Inputs | Outputs |
 |---|---|---|---|
@@ -168,6 +168,11 @@ The Pi already runs ROS 2 Jazzy in the `duck` container. Five nodes, all on the 
 | `local_controller` | passes targets to servo firmware, safety, owns the 3 servo ports | `/joint_targets`; `/estop` | servo writes; raw joint readings to the sensor node |
 | `sensor_node` | always running; keeps the latest sensor state; **the only program that opens the IMU, ToF and camera** | IMU (BNO08X), joint readings, camera, ToF | `/imu`, `/joint_states` (50 Hz+); `/camera/image/compressed`, `/camera/camera_info`, `/tof/range`; sensor health |
 | `console_bridge` | WebSocket bridge for the dashboard console (rosbridge) | all topics below | `/task`, `/estop`, `/primitive` goals (v1) |
+| `agent_channel` | Shared action history for development agents | completed actions from Codex, Claude and teammates | ordered live events and cursor-based history |
+
+### Agent Channel
+
+After completing an action, each agent records its name, the action and the observed result. The Pi assigns a UTC timestamp and a sequence number, commits the entry to SQLite, then publishes it. A teammate can follow new entries or catch up after a disconnect using the last sequence it read. This development service runs independently of the robot launch and has no motor or sensor interfaces. The [Agent Channel guide](../software/mickeyduck_ws/src/duck_agent_channel/README.md) documents the SSH client and native ROS interfaces.
 
 ### Topics, actions and services
 

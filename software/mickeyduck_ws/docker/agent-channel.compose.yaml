@@ -1,0 +1,20 @@
+name: mickeyduck-agent-channel
+services:
+  agent-channel:
+    image: mickeyduck:v1-runtime
+    container_name: mickeyduck-agent-channel
+    restart: unless-stopped
+    init: true
+    network_mode: host
+    user: "1000:1000"
+    working_dir: /ws/.agent-channel
+    environment:
+      HOME: /ws/.agent-channel/.home
+      ROS_DOMAIN_ID: "42"
+      ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
+    volumes:
+      - ${HOME}/mickeyduck/.agent-channel:/ws/.agent-channel
+    command:
+      - bash
+      - -c
+      - source install/setup.bash && exec ros2 run duck_agent_channel agent_channel --ros-args -p database:=/ws/.agent-channel/history.sqlite3

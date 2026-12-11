@@ -1,0 +1,4 @@
+uint64 after_sequence
+uint32 limit
+---
+Entry[] entries

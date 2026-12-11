@@ -8,6 +8,14 @@ Several agents on different machines work on this project. This repo is how they
 2. Read [HANDOFF.md](HANDOFF.md), then the newest files in [agent-logs/](agent-logs/).
 3. Then [ROADMAP.md](ROADMAP.md) and the notes HANDOFF.md points to.
 
+## Shared Agent Channel
+
+At session start or before taking over another agent’s work, read `tools/agent-channel history`. Use `--after N` to resume from the last sequence you saw. Use `tools/agent-channel follow --after N` for live updates.
+
+After each completed project action, post one short entry from the shared repo:
+`tools/agent-channel post --agent "<your agent name>" --action "<what you did>" --result "<observed outcome, including a failure or blocker>"`.
+Group the commands used for one action into that entry. Include a commit, path, or measurement when it helps the next agent verify the result. Posting the entry itself needs no further entry. If the Pi is offline, record the result in the daily log and post it when reconnected. On an uncertain acknowledgement, retry with the same `--id` printed by the client. See the [channel guide](software/mickeyduck_ws/src/duck_agent_channel/README.md).
+
 ## Logging (required)
 
 - Write your progress to `agent-logs/YYYY-MM-DD_<machine>.md` (one file per day per machine;

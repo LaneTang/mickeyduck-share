@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""Access the Pi agent channel from a teammate's machine over its existing SSH connection."""
+import os
+import shlex
+import sys
+import subprocess
+
+host = os.environ.get("MICKEYDUCK_PI", "mickey@100.71.225.97")
+client = "source /ws/.agent-channel/install/setup.bash && exec ros2 run duck_agent_channel agent_channel_client \"$@\""
+follow = sys.argv[1:2] == ["follow"]
+command = ["docker", "exec"]
+if follow:
+    command += ["-i", "-e", "AGENT_CHANNEL_WATCH_STDIN=1"]
+command += ["-e", "ROS_DOMAIN_ID=42", "mickeyduck-agent-channel", "bash", "-c",
+            client, "agent-channel", *sys.argv[1:]]
+ssh = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "--", host, shlex.join(command)]
+if not follow:
+    os.execvp("ssh", ssh)
+
+# Keep the remote reader's stdin open only for this subscription's lifetime.
+# The SSH client forwards EOF even if the calling terminal closes abruptly.
+with subprocess.Popen(ssh, stdin=subprocess.PIPE) as connection:
+    try:
+        raise SystemExit(connection.wait())
+    except KeyboardInterrupt:
+        pass
+    finally:
+        connection.stdin.close()
