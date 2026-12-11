@@ -1,4 +1,4 @@
-# Real-hardware demo card (executor/dashboard_backend.py + run_hw_card.py --tag-id 1).
+# Real-hardware demo card. ROS primitives: executor/run_ros_card.py; dashboard: run_hw_card.py --tag-id 1.
 # The planner (Claude) drives every step with primitives only: SEARCH -> APPROACH -> ALIGN -> done.
 card: hw_aruco_demo
 version: 1
@@ -9,7 +9,8 @@ task: >-
   (speed <= 0.10 m/s, duration <= 3 s) while obs.tag.plane_dist_m > standoff + 0.05.
   ALIGN: at the standoff, turn by obs.tag.normal_yaw_rad if its size > 0.26 rad.
   Then stop and reply done=true. Tag fields are camera-frame estimates (head assumed at HOME).
-  obs also has tilt_deg, max_action, gyro, runtime_mode, fault.
+  obs also has tilt_deg, fell, runtime_mode, still_s, last (primitive result incl. delta_yaw_rad).
+  Primitives: turn{angle rad, closed-loop on IMU yaw}, walk{speed, duration}, stand{}, stop{}, look{yaw,pitch}.
 params: {target_id: 1, standoff_m: 0.25}
 memory: {}
 budget:
