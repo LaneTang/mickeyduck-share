@@ -44,12 +44,11 @@ class CamTag:
         img = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
         if img is None:
             return {"seen": False, "fresh": False, "error": "bad frame"}
-        if self.rot:
-            img = cv2.rotate(img, {90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180,
-                                   270: cv2.ROTATE_90_COUNTERCLOCKWISE}[self.rot])
         self.n += 1
-        if self.save_dir:
-            cv2.imwrite(str(self.save_dir / f"frame_{self.n:03d}.jpg"), img)
+        if self.save_dir:  # saved upright for viewing; detection uses the raw image (intrinsics match it)
+            view = img if not self.rot else cv2.rotate(img, {90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180,
+                                                            270: cv2.ROTATE_90_COUNTERCLOCKWISE}[self.rot])
+            cv2.imwrite(str(self.save_dir / f"frame_{self.n:03d}.jpg"), view)
         corners, ids, _ = self.det.detectMarkers(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY))
         if ids is None or self.tag_id not in ids.ravel():
             return {"seen": False, "fresh": True, "frame": self.n, "ids": [] if ids is None else ids.ravel().tolist()}
@@ -60,8 +59,10 @@ class CamTag:
         p = tvec.ravel()
         p = p * max(0.0, 1 - self.bias / float(np.linalg.norm(p)))
         n = cv2.Rodrigues(rvec)[0][:, 2]                      # out of the tag face, toward the camera
-        P = np.array([p[2], -p[0]])                            # planar: x fwd, y left
-        N = np.array([n[2], -n[0]])
+        # planar: x fwd = cv z; y left depends on camera roll (rot = image rotation that makes it upright)
+        left = {0: lambda v: -v[0], 270: lambda v: -v[1], 90: lambda v: v[1], 180: lambda v: v[0]}[self.rot]
+        P = np.array([p[2], left(p)])
+        N = np.array([n[2], left(n)])
         N = N / (np.linalg.norm(N) or 1)
         goal = P + N * self.standoff                           # stand standoff in front of the tag face
         tangent = np.array([-N[1], N[0]])
