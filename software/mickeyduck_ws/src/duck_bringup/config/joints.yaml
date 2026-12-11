@@ -12,8 +12,8 @@ joints:
   left_hip_yaw: {board: L, servo_id: 20, zero_counts: 2048, sign: -1, register31_offset: 1695}
   left_hip_roll: {board: L, servo_id: 21, zero_counts: 2048, sign: -1, register31_offset: -2011}
   left_hip_pitch: {board: L, servo_id: 22, zero_counts: 2048, sign: -1, register31_offset: -1055}
-  left_knee: {board: L, servo_id: 23, zero_counts: 2048, sign: 1, register31_offset: -1912}
-  left_ankle: {board: L, servo_id: 24, zero_counts: 2048, sign: 1, register31_offset: 1028}
+  left_knee: {board: L, servo_id: 23, zero_counts: 2048, sign: -1, register31_offset: -1912}
+  left_ankle: {board: L, servo_id: 24, zero_counts: 2048, sign: -1, register31_offset: 1028}
   neck_pitch: {board: U, servo_id: 30, zero_counts: 2048, sign: -1, register31_offset: -1084}
   head_pitch: {board: U, servo_id: 31, zero_counts: 2048, sign: -1, register31_offset: 702}
   head_yaw: {board: U, servo_id: 32, zero_counts: 2048, sign: -1, register31_offset: -1734}
@@ -22,5 +22,5 @@ joints:
   right_hip_yaw: {board: R, servo_id: 10, zero_counts: 2048, sign: -1, register31_offset: 1248}
   right_hip_roll: {board: R, servo_id: 11, zero_counts: 2048, sign: -1, register31_offset: 360}
   right_hip_pitch: {board: R, servo_id: 12, zero_counts: 2048, sign: -1, register31_offset: 1379}
-  right_knee: {board: R, servo_id: 13, zero_counts: 2048, sign: 1, register31_offset: 1839}
-  right_ankle: {board: R, servo_id: 14, zero_counts: 2048, sign: 1, register31_offset: -390}
+  right_knee: {board: R, servo_id: 13, zero_counts: 2048, sign: -1, register31_offset: 1839}
+  right_ankle: {board: R, servo_id: 14, zero_counts: 2048, sign: -1, register31_offset: -390}
