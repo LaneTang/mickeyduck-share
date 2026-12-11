@@ -4,8 +4,8 @@ ports:
   R: /dev/serial/by-id/usb-1a86_USB_Single_Serial_5B79016651-if00
   U: /dev/serial/by-id/usb-1a86_USB_Single_Serial_5B8E115647-if00
 
-# After the 18:50 board homing, the dashboard used 2048 for model zero
-# and recorded each mapped HOME as 2048 + sign * HOME * 4096 / (2*pi).
+# Leg zeros use the 18:50 board homing. Head/neck zeros use the owner-posed
+# 19:20 HOME capture: zero = round(home_raw - sign * HOME * 4096 / (2*pi)).
 # Mouth is absent from its 14-axis policy map. Its model calibration is open.
 # register31_offset is already applied in servo firmware.
 joints:
@@ -14,10 +14,10 @@ joints:
   left_hip_pitch: {board: L, servo_id: 22, zero_counts: 2048, sign: -1, register31_offset: -1055}
   left_knee: {board: L, servo_id: 23, zero_counts: 2048, sign: -1, register31_offset: -1912}
   left_ankle: {board: L, servo_id: 24, zero_counts: 2048, sign: -1, register31_offset: 1028}
-  neck_pitch: {board: U, servo_id: 30, zero_counts: 2048, sign: -1, register31_offset: -1084}
-  head_pitch: {board: U, servo_id: 31, zero_counts: 2048, sign: -1, register31_offset: 702}
-  head_yaw: {board: U, servo_id: 32, zero_counts: 2048, sign: -1, register31_offset: -1734}
-  head_roll: {board: U, servo_id: 33, zero_counts: 2048, sign: -1, register31_offset: -1820}
+  neck_pitch: {board: U, servo_id: 30, zero_counts: 2220, sign: -1, register31_offset: -1084}
+  head_pitch: {board: U, servo_id: 31, zero_counts: 2424, sign: -1, register31_offset: 702}
+  head_yaw: {board: U, servo_id: 32, zero_counts: 2023, sign: -1, register31_offset: -1734}
+  head_roll: {board: U, servo_id: 33, zero_counts: 2050, sign: -1, register31_offset: -1820}
   mouth: {board: U, servo_id: 34, zero_counts: null, sign: null, register31_offset: 2008}
   right_hip_yaw: {board: R, servo_id: 10, zero_counts: 2048, sign: -1, register31_offset: 1248}
   right_hip_roll: {board: R, servo_id: 11, zero_counts: 2048, sign: -1, register31_offset: 360}
