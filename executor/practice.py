@@ -24,7 +24,7 @@ def main():
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--extra-tether", action="store_true",
                         help="add wrapper cable force; leave off for environments with a tether")
-    parser.add_argument("--task", default="Mjlab-Velocity-Flat-MickeyDuck-HD1910")
+    parser.add_argument("--task", default="Mjlab-Velocity-Flat-MickeyDuck-HD1910-tether-bench")
     args = parser.parse_args()
     if args.command != "serve":
         body = {"command": args.command, "value": json.loads(args.value) if args.value else None}
