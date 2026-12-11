@@ -1,0 +1,61 @@
+Training checkout 29fe1f1a. Offboard robot_walk.xml SHA256 1d4fab30732242e3b99ffe64fb7e886ad849b791acf670ccf03681292c043616.
+First phase begins at HOME. dx/dy are world-frame displacement over the named phase. A shortened phase ends at the first 50 Hz sample above 45 degrees.
+ONNX SHA256 9c7ce38a59ecc4174bf75955c3b30bfd2c0e7236bf83ce57bf6f655491d57512
+Unverified mapping: excluding mouth from travel checks
+
+Filtered phases for the architecture example and the 0.20 m/s filter comparison (selected raw lines)
+seed=0 walk_speed=0.10 filter=deployed walk ticks=100/100 ticks_outside=0 max_tilt_deg=2.19 rate_limited_ticks=1 dx_m=0.002 dy_m=-0.001 nearest=left_hip_yaw margin_deg=1.49
+seed=0 walk_speed=0.15 filter=deployed stand ticks=150/150 ticks_outside=0 max_tilt_deg=4.30 rate_limited_ticks=0 dx_m=0.002 dy_m=-0.000 nearest=left_hip_yaw margin_deg=4.13
+seed=0 walk_speed=0.15 filter=deployed walk ticks=100/100 ticks_outside=0 max_tilt_deg=3.42 rate_limited_ticks=1 dx_m=0.009 dy_m=-0.001 nearest=left_hip_yaw margin_deg=1.15
+seed=0 walk_speed=0.15 filter=deployed settle ticks=60/60 ticks_outside=6 max_tilt_deg=9.55 rate_limited_ticks=28 dx_m=0.169 dy_m=-0.014 nearest=right_hip_pitch margin_deg=-9.96
+seed=0 walk_speed=0.20 filter=unfiltered walk ticks=100/100 ticks_outside=20 max_tilt_deg=5.42 rate_limited_ticks=0 dx_m=0.348 dy_m=0.120 nearest=left_hip_yaw margin_deg=-5.28
+seed=0 walk_speed=0.20 filter=deployed walk ticks=50/100 ticks_outside=16 max_tilt_deg=45.38 rate_limited_ticks=26 dx_m=0.127 dy_m=0.001 nearest=right_hip_pitch margin_deg=-162.36
+seed=0 walk_speed=0.20 filter=travel_only walk ticks=100/100 ticks_outside=23 max_tilt_deg=5.42 rate_limited_ticks=0 dx_m=0.343 dy_m=0.121 nearest=left_hip_yaw margin_deg=-5.27
+seed=0 walk_speed=0.20 filter=rate_only walk ticks=50/100 ticks_outside=16 max_tilt_deg=45.35 rate_limited_ticks=26 dx_m=0.127 dy_m=0.001 nearest=right_hip_pitch margin_deg=-162.33
+seed=1 walk_speed=0.10 filter=deployed walk ticks=100/100 ticks_outside=0 max_tilt_deg=2.20 rate_limited_ticks=1 dx_m=0.002 dy_m=-0.001 nearest=left_hip_yaw margin_deg=1.52
+seed=1 walk_speed=0.15 filter=deployed stand ticks=150/150 ticks_outside=0 max_tilt_deg=4.33 rate_limited_ticks=0 dx_m=0.002 dy_m=-0.000 nearest=left_hip_yaw margin_deg=4.14
+seed=1 walk_speed=0.15 filter=deployed walk ticks=100/100 ticks_outside=0 max_tilt_deg=3.32 rate_limited_ticks=1 dx_m=0.008 dy_m=-0.001 nearest=left_hip_yaw margin_deg=1.15
+seed=1 walk_speed=0.15 filter=deployed settle ticks=60/60 ticks_outside=3 max_tilt_deg=6.94 rate_limited_ticks=13 dx_m=0.040 dy_m=-0.012 nearest=right_ankle margin_deg=-5.40
+seed=1 walk_speed=0.20 filter=unfiltered walk ticks=100/100 ticks_outside=13 max_tilt_deg=5.41 rate_limited_ticks=0 dx_m=0.379 dy_m=0.051 nearest=left_hip_yaw margin_deg=-5.43
+seed=1 walk_speed=0.20 filter=deployed walk ticks=48/100 ticks_outside=16 max_tilt_deg=47.72 rate_limited_ticks=27 dx_m=0.119 dy_m=0.004 nearest=right_hip_pitch margin_deg=-143.36
+seed=1 walk_speed=0.20 filter=travel_only walk ticks=100/100 ticks_outside=12 max_tilt_deg=5.67 rate_limited_ticks=0 dx_m=0.387 dy_m=0.018 nearest=left_hip_yaw margin_deg=-5.38
+seed=1 walk_speed=0.20 filter=rate_only walk ticks=48/100 ticks_outside=16 max_tilt_deg=47.50 rate_limited_ticks=27 dx_m=0.118 dy_m=0.005 nearest=right_hip_pitch margin_deg=-143.54
+seed=2 walk_speed=0.10 filter=deployed walk ticks=100/100 ticks_outside=0 max_tilt_deg=2.20 rate_limited_ticks=1 dx_m=0.002 dy_m=-0.001 nearest=left_hip_yaw margin_deg=1.53
+seed=2 walk_speed=0.15 filter=deployed stand ticks=150/150 ticks_outside=0 max_tilt_deg=4.34 rate_limited_ticks=0 dx_m=0.002 dy_m=-0.000 nearest=left_hip_yaw margin_deg=4.14
+seed=2 walk_speed=0.15 filter=deployed walk ticks=100/100 ticks_outside=0 max_tilt_deg=3.28 rate_limited_ticks=1 dx_m=0.008 dy_m=-0.002 nearest=left_hip_yaw margin_deg=1.07
+seed=2 walk_speed=0.15 filter=deployed settle ticks=60/60 ticks_outside=0 max_tilt_deg=3.40 rate_limited_ticks=0 dx_m=-0.003 dy_m=-0.000 nearest=left_hip_yaw margin_deg=1.63
+seed=2 walk_speed=0.20 filter=unfiltered walk ticks=100/100 ticks_outside=13 max_tilt_deg=5.52 rate_limited_ticks=0 dx_m=0.390 dy_m=0.022 nearest=left_hip_yaw margin_deg=-4.94
+seed=2 walk_speed=0.20 filter=deployed walk ticks=51/100 ticks_outside=17 max_tilt_deg=47.08 rate_limited_ticks=32 dx_m=0.159 dy_m=-0.021 nearest=right_hip_pitch margin_deg=-220.57
+seed=2 walk_speed=0.20 filter=travel_only walk ticks=100/100 ticks_outside=14 max_tilt_deg=5.52 rate_limited_ticks=0 dx_m=0.378 dy_m=0.019 nearest=left_hip_yaw margin_deg=-5.04
+seed=2 walk_speed=0.20 filter=rate_only walk ticks=52/100 ticks_outside=18 max_tilt_deg=54.15 rate_limited_ticks=33 dx_m=0.172 dy_m=-0.020 nearest=right_hip_pitch margin_deg=-256.03
+seed=3 walk_speed=0.10 filter=deployed walk ticks=100/100 ticks_outside=0 max_tilt_deg=2.19 rate_limited_ticks=1 dx_m=0.002 dy_m=-0.001 nearest=left_hip_yaw margin_deg=1.52
+seed=3 walk_speed=0.15 filter=deployed stand ticks=150/150 ticks_outside=0 max_tilt_deg=4.34 rate_limited_ticks=0 dx_m=0.002 dy_m=-0.000 nearest=left_hip_yaw margin_deg=4.12
+seed=3 walk_speed=0.15 filter=deployed walk ticks=100/100 ticks_outside=0 max_tilt_deg=3.38 rate_limited_ticks=1 dx_m=0.008 dy_m=-0.001 nearest=left_hip_yaw margin_deg=1.15
+seed=3 walk_speed=0.15 filter=deployed settle ticks=60/60 ticks_outside=6 max_tilt_deg=9.49 rate_limited_ticks=25 dx_m=0.146 dy_m=-0.010 nearest=left_hip_pitch margin_deg=-9.89
+seed=3 walk_speed=0.20 filter=unfiltered walk ticks=100/100 ticks_outside=18 max_tilt_deg=5.72 rate_limited_ticks=0 dx_m=0.342 dy_m=0.065 nearest=left_hip_yaw margin_deg=-4.90
+seed=3 walk_speed=0.20 filter=deployed walk ticks=52/100 ticks_outside=20 max_tilt_deg=46.67 rate_limited_ticks=33 dx_m=0.177 dy_m=-0.033 nearest=right_hip_pitch margin_deg=-175.53
+seed=3 walk_speed=0.20 filter=travel_only walk ticks=100/100 ticks_outside=22 max_tilt_deg=5.69 rate_limited_ticks=0 dx_m=0.341 dy_m=0.062 nearest=left_hip_yaw margin_deg=-4.89
+seed=3 walk_speed=0.20 filter=rate_only walk ticks=53/100 ticks_outside=20 max_tilt_deg=50.60 rate_limited_ticks=34 dx_m=0.193 dy_m=-0.035 nearest=right_hip_pitch margin_deg=-262.36
+seed=4 walk_speed=0.10 filter=deployed walk ticks=100/100 ticks_outside=0 max_tilt_deg=2.21 rate_limited_ticks=1 dx_m=0.002 dy_m=-0.001 nearest=left_hip_yaw margin_deg=1.54
+seed=4 walk_speed=0.15 filter=deployed stand ticks=150/150 ticks_outside=0 max_tilt_deg=4.34 rate_limited_ticks=0 dx_m=0.002 dy_m=-0.000 nearest=left_hip_yaw margin_deg=4.16
+seed=4 walk_speed=0.15 filter=deployed walk ticks=100/100 ticks_outside=0 max_tilt_deg=3.44 rate_limited_ticks=1 dx_m=0.009 dy_m=-0.001 nearest=left_hip_yaw margin_deg=1.18
+seed=4 walk_speed=0.15 filter=deployed settle ticks=60/60 ticks_outside=9 max_tilt_deg=12.34 rate_limited_ticks=30 dx_m=0.170 dy_m=-0.011 nearest=left_hip_yaw margin_deg=-17.97
+seed=4 walk_speed=0.20 filter=unfiltered walk ticks=100/100 ticks_outside=20 max_tilt_deg=6.23 rate_limited_ticks=0 dx_m=0.343 dy_m=0.032 nearest=left_hip_yaw margin_deg=-5.48
+seed=4 walk_speed=0.20 filter=deployed walk ticks=72/100 ticks_outside=36 max_tilt_deg=52.75 rate_limited_ticks=48 dx_m=0.399 dy_m=0.034 nearest=left_hip_pitch margin_deg=-191.93
+seed=4 walk_speed=0.20 filter=travel_only walk ticks=100/100 ticks_outside=16 max_tilt_deg=6.34 rate_limited_ticks=0 dx_m=0.345 dy_m=0.036 nearest=left_hip_yaw margin_deg=-5.78
+seed=4 walk_speed=0.20 filter=rate_only walk ticks=74/100 ticks_outside=38 max_tilt_deg=48.50 rate_limited_ticks=50 dx_m=0.410 dy_m=0.009 nearest=head_yaw margin_deg=-240.97
+
+Intermediate speeds with deployed filter (summary of raw runs)
+speed phase runs completed min_dx_m max_dx_m
+0.16 stand 8 8 0.002 0.002
+0.16 walk 8 8 0.01 0.281
+0.16 settle 8 8 0.032 0.178
+0.17 stand 8 8 0.002 0.002
+0.17 walk 8 8 0.236 0.323
+0.17 settle 8 7 0.02 0.204
+0.18 stand 8 8 0.002 0.002
+0.18 walk 8 8 0.313 0.383
+0.18 settle 8 7 -0.007 0.358
+0.19 stand 8 8 0.002 0.002
+0.19 walk 8 2 0.127 0.552
+0.19 settle 2 2 0.055 0.059

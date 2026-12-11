@@ -1,0 +1,12 @@
+mapped /dev/serial/by-id/usb-1a86_USB_Single_Serial_5B79015390-if00
+mapped /dev/serial/by-id/usb-1a86_USB_Single_Serial_5B79016651-if00
+mapped /dev/serial/by-id/usb-1a86_USB_Single_Serial_5B8E115647-if00
+mapped /dev/v4l/by-id/usb-Sonix_Technology_Co.__Ltd._USB2.0_CAM1_USB2.0_CAM1-video-index0
+mapped /dev/i2c-1
+mapped /dev/i2c-3
+mapped /dev/gpiochip0
+dashboard owns the shared lock
+Summary: 6 packages finished [25.0s]
+/runtime/install/duck_bringup
+Summary: 6 packages finished [13.0s]
+Summary: 24 tests, 0 errors, 0 failures, 0 skipped
