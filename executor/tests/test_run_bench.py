@@ -84,7 +84,35 @@ class BenchmarkTests(unittest.TestCase):
             result = run_batch(card(), [10000], ["llm-only"], Path(directory)/"batch", "p1", factory,
                                lambda request, timeout: {"done": True, "tokens": 2})
             self.assertEqual(result["groups"][0]["success_pct"], 0)
-            self.assertEqual(result["groups"][0]["card_complete"], 1)
+            self.assertEqual(result["groups"][0]["card_complete"], 0)
+            self.assertEqual(result["groups"][0]["planner_complete"], 1)
+
+    def test_fallback_completion_is_not_card_completion(self):
+        @contextmanager
+        def factory(seed):
+            yield FakeBackend()
+        template = card()
+        template["escalate_when"] = ["True"]
+        with tempfile.TemporaryDirectory() as directory:
+            result = run_batch(template, [10000], ["card+llm"], Path(directory)/"batch", "p1", factory,
+                               lambda request, timeout: {"done": True, "tokens": 2})
+            self.assertEqual(result["groups"][0]["card_complete"], 0)
+            self.assertEqual(result["groups"][0]["planner_complete"], 1)
+
+    def test_planner_task_uses_bound_card_parameters(self):
+        @contextmanager
+        def factory(seed):
+            yield FakeBackend()
+        requests = []
+        def planner(request, timeout):
+            requests.append(request)
+            return {"done": True}
+        template = card()
+        template["params"] = dict(standoff_m=.4, arrive_tol_m=.02, face_tol_rad=0.5235987755982988)
+        with tempfile.TemporaryDirectory() as directory:
+            run_batch(template, [10000], ["llm-only"], Path(directory)/"batch", "p1", factory, planner)
+        self.assertIn("0.38–0.42 m", requests[0]["task"])
+        self.assertIn("<=30 degrees", requests[0]["task"])
 
 
 if __name__ == "__main__":

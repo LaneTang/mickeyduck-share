@@ -48,6 +48,7 @@ def report(paths):
         rows.append(dict(mode=key[0], condition=key[1], policy_id=key[2], episodes=len(episodes),
                          success_pct=100*sum(e["outcome"] == "success" for e in episodes)/len(episodes),
                          card_complete=sum(e["outcome"] == "card_complete" for e in episodes),
+                         planner_complete=sum(e["outcome"] == "planner_complete" for e in episodes),
                          mean_time_s=statistics.mean(e["time_s"] for e in episodes),
                          llm_calls=sum(e["llm_calls"] for e in episodes),
                          tokens=sum(e["tokens"] for e in episodes),

@@ -101,8 +101,13 @@ class CardRunner:
                     request = dict(card=self.card, state=self.state, observation=obs,
                                    memory=self.memory, recent=self.recent[-3:])
                     if self.condition == "llm-only":
+                        params = self.card.get("params", {})
+                        standoff = float(params.get("standoff_m", .2))
+                        tolerance = float(params.get("arrive_tol_m", .05))
+                        heading = math.degrees(float(params.get("face_tol_rad", math.radians(15))))
                         request = dict(task="Approach the target ArUco tag; stop with mouth-to-plane distance "
-                                       "0.15–0.25 m, trunk lateral error <=0.05 m, heading error <=15 degrees, "
+                                       f"{standoff-tolerance:.4g}–{standoff+tolerance:.4g} m, "
+                                       f"trunk lateral error <=0.05 m, heading error <={heading:.4g} degrees, "
                                        "and speed <0.03 m/s for 2 seconds. No contact, fall or desk exit. "
                                        "Use one primitive per reply, or done=true to request independent scoring.",
                                        params=self.card.get("params", {}), observation=obs,
@@ -123,7 +128,7 @@ class CardRunner:
                                 raise ValueError("invalid completion reply")
                             self.log.planner(request, reply, tokens)
                             self.log.write("planner_completion", independently_scored=False)
-                            outcome = "card_complete"
+                            outcome = "planner_complete"
                             break
                         if "resume" in reply:
                             if self.condition == "llm-only" or reply["resume"] not in self.card["states"]:
