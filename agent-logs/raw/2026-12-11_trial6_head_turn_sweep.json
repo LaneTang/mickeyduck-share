@@ -1,0 +1,106 @@
+{
+  "policy": "/home/tlane/Projects/MickeyDuck/v2/microduck_rl/logs/rsl_rl/mickeyduck_bench_hd1910_velocity/2026-12-11_19-27-54_trial6_bench_from_t5/model_1499.pt",
+  "checkpoint_sha256": "a2cec92c578b1905f2689055b8e680e00c057595d3aa3e8df52a4ef78057e6e5",
+  "results": [
+    {
+      "head_yaw": 0.0,
+      "angle": 0.5,
+      "look": {
+        "status": "success",
+        "delta_yaw_rad": -0.20168955377056852,
+        "distance_estimate_m": 0.0,
+        "tilt_deg": 5.6308285696812845,
+        "fell": false,
+        "voltage": null,
+        "reason": ""
+      },
+      "result": {
+        "status": "timeout",
+        "delta_yaw_rad": -0.8602328343728654,
+        "distance_estimate_m": 0.0,
+        "tilt_deg": 6.801613940191738,
+        "fell": false,
+        "voltage": null,
+        "reason": ""
+      },
+      "truth_delta_yaw": -0.8608732849006313,
+      "duration_s": 4.0200000000000005,
+      "mean_command_wz": 0.5
+    },
+    {
+      "head_yaw": 0.0,
+      "angle": -0.5,
+      "look": {
+        "status": "success",
+        "delta_yaw_rad": -0.03660610432882727,
+        "distance_estimate_m": 0.0,
+        "tilt_deg": 4.749240906223933,
+        "fell": false,
+        "voltage": null,
+        "reason": ""
+      },
+      "result": {
+        "status": "success",
+        "delta_yaw_rad": -0.482734916072979,
+        "distance_estimate_m": 0.0,
+        "tilt_deg": 6.945997049179006,
+        "fell": false,
+        "voltage": null,
+        "reason": ""
+      },
+      "truth_delta_yaw": -0.48291980574232474,
+      "duration_s": 1.16,
+      "mean_command_wz": -0.4562068324454259
+    },
+    {
+      "head_yaw": -0.6,
+      "angle": 0.5,
+      "look": {
+        "status": "success",
+        "delta_yaw_rad": -0.2065706212056333,
+        "distance_estimate_m": 0.0,
+        "tilt_deg": 4.752652900146418,
+        "fell": false,
+        "voltage": null,
+        "reason": ""
+      },
+      "result": {
+        "status": "timeout",
+        "delta_yaw_rad": -0.5299436578804415,
+        "distance_estimate_m": 0.0,
+        "tilt_deg": 5.017168718747688,
+        "fell": false,
+        "voltage": null,
+        "reason": ""
+      },
+      "truth_delta_yaw": -0.5305845733209584,
+      "duration_s": 4.0200000000000005,
+      "mean_command_wz": 0.5
+    },
+    {
+      "head_yaw": -0.6,
+      "angle": -0.5,
+      "look": {
+        "status": "success",
+        "delta_yaw_rad": -0.2140722973085687,
+        "distance_estimate_m": 0.0,
+        "tilt_deg": 4.975710362664697,
+        "fell": false,
+        "voltage": null,
+        "reason": ""
+      },
+      "result": {
+        "status": "success",
+        "delta_yaw_rad": -0.46531929523493076,
+        "distance_estimate_m": 0.0,
+        "tilt_deg": 5.269295680557175,
+        "fell": false,
+        "voltage": null,
+        "reason": ""
+      },
+      "truth_delta_yaw": -0.46582290183995845,
+      "duration_s": 3.16,
+      "mean_command_wz": -0.4495992039711331
+    }
+  ]
+}
