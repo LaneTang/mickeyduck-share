@@ -6,8 +6,9 @@ ports:
 
 # Owner-posed HOME captures: head/neck at 19:20, legs at 19:25–19:26 EST.
 # zero = round(home_raw - sign * HOME * 4096 / (2*pi)).
-# Mouth measured 2026-12-11 (Kevin at the duck, torque off): closed home raw 1679,
-# held half open by hand 1837, so opening raises raw: zero 1679, sign +1.
+# Mouth re-measured 2026-12-11 07:31 (torque off, 60 s capture of /servo_raw): closed 2050 steady,
+# opened fully by hand 1618-1654, so opening lowers raw: zero 2050, sign -1.
+# (An earlier 07:0x reading of 1679 taken as closed was actually the mouth open.)
 # register31_offset is already applied in servo firmware.
 joints:
   left_hip_yaw: {board: L, servo_id: 20, zero_counts: 2158, sign: -1, register31_offset: 1695}
@@ -19,7 +20,7 @@ joints:
   head_pitch: {board: U, servo_id: 31, zero_counts: 2424, sign: -1, register31_offset: 702}
   head_yaw: {board: U, servo_id: 32, zero_counts: 2023, sign: -1, register31_offset: -1734}
   head_roll: {board: U, servo_id: 33, zero_counts: 2050, sign: -1, register31_offset: -1820}
-  mouth: {board: U, servo_id: 34, zero_counts: 1679, sign: 1, register31_offset: 2008}
+  mouth: {board: U, servo_id: 34, zero_counts: 2050, sign: -1, register31_offset: 2008}
   right_hip_yaw: {board: R, servo_id: 10, zero_counts: 1837, sign: -1, register31_offset: 1248}
   right_hip_roll: {board: R, servo_id: 11, zero_counts: 2102, sign: -1, register31_offset: 360}
   right_hip_pitch: {board: R, servo_id: 12, zero_counts: 1843, sign: -1, register31_offset: 1379}

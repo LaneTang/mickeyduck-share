@@ -103,7 +103,7 @@ Every number below comes from our logs. **[FILL]** = needs today's real-robot re
 
 **Slide:** ONE chart. Achieved / commanded, ours vs Pollen: turn 0.5 rad/s: 78% vs 36% · walk+turn: 84% vs 59% · backward: 65% vs 26% · sideways: 30% vs 0%.
 
-> We also measured how much of the command it actually follows. Turning in place doubled. Backward walking more than doubled. Sideways is still weak, so the planner turns first and then walks forward.
+> We also measured how much of the command it actually follows. Turning in place at 0.5 rad/s doubled. Backward walking more than doubled. Sideways is still weak, so the planner turns first and then walks forward.
 
 ## 11. Result: walk-to-tag in sim (C, 0:40)
 
