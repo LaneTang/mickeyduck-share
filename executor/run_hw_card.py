@@ -46,7 +46,7 @@ def main():
     if st["mode"] != "idle":
         sys.exit(f"policy not idle ({st['mode']}); refusing")
     say("model", st["model"]["path"])
-    say(hw._call("/api/pose/go", {"name": "policy_home", "seconds": 3}))
+    say(hw._call("/api/pose/go", {"name": "policy_home", "seconds": 3}, timeout=10))
     time.sleep(3.5)
     say(hw._call("/api/policy/settings", {**SETTINGS, **a.settings})["msg"])
     say(hw._call("/api/policy/start", {"mode": "shadow"})["msg"])
