@@ -1180,7 +1180,7 @@ CAMCAL = CamCal()
 # ---------- policy test hardware layer (policy_test.py) ----------
 
 SYNC_READ, SYNC_WRITE = 0x82, 0x83
-MODEL_DIRS = [Path.home() / "mickeyduck" / "models", HERE / "models"]
+MODEL_DIRS = [Path.home() / "mickeyduck" / "models", Path.home() / "mickeyduck" / "models" / "candidates", HERE / "models"]
 PICS = HERE / "policy_pics"
 
 
