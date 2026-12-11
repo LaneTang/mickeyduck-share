@@ -1,0 +1,31 @@
+# Real-hardware demo card (executor/dashboard_backend.py + run_hw_card.py --tag-id 1).
+# The planner (Claude) drives every step with primitives only: SEARCH -> APPROACH -> ALIGN -> done.
+card: hw_aruco_demo
+version: 1
+task: >-
+  Find ArUco tag id 1 and stop facing it about params.standoff_m in front.
+  SEARCH: if obs.tag.seen is false, turn in place by about +0.5 rad and look again.
+  APPROACH: once seen, turn toward obs.tag.bearing_rad if |bearing| > 0.25 rad, else walk forward
+  (speed <= 0.10 m/s, duration <= 3 s) while obs.tag.plane_dist_m > standoff + 0.05.
+  ALIGN: at the standoff, turn by obs.tag.normal_yaw_rad if its size > 0.26 rad.
+  Then stop and reply done=true. Tag fields are camera-frame estimates (head assumed at HOME).
+  obs also has tilt_deg, max_action, gyro, runtime_mode, fault.
+params: {target_id: 1, standoff_m: 0.35}
+memory: {}
+budget:
+  max_recoveries: 0
+  max_steps: 30
+  max_time_s: 1200
+start: PLAN
+states:
+  PLAN:
+    action: {name: stop}
+    expect: "False"
+    next: DONE
+    on_fail: PLAN
+escalate_when:
+  - "True"
+human_when:
+  - "obs.fell"
+  - "obs.last.status in ('fault', 'estop')"
+  - "llm_failures >= 2"
