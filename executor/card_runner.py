@@ -35,9 +35,12 @@ class CliPlanner:
 
 
 class CardRunner:
-    def __init__(self, card, backend, log, planner=None, memory=None, condition="card+llm"):
+    def __init__(self, card, backend, log, planner=None, memory=None, condition="card+llm",
+                 planner_timeout_s=30.0):
         self.card, self.backend, self.log, self.planner = card, backend, log, planner
         self.condition = condition
+        # Wall-clock limit per planner reply. Sim task time does not advance while waiting.
+        self.planner_timeout_s = float(planner_timeout_s)
         self.memory = dict(card.get("memory", {}), **(memory or {}))
         self.state = card["start"]
         self.visits, self.failures = Counter(), Counter()
@@ -119,7 +122,7 @@ class CardRunner:
                                        reply_format={"primitive": {"name": "stand", "args": {}}, "tokens": 0},
                                        completion_reply={"done": True, "tokens": 0})
                     try:
-                        reply = self.planner(request, min(30, self.deadline-self.backend.now()))
+                        reply = self.planner(request, min(self.planner_timeout_s, self.deadline-self.backend.now()))
                         tokens = reply.get("tokens", 0)
                         if type(tokens) is not int or tokens < 0:
                             raise ValueError("invalid token count")

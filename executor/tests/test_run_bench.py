@@ -115,5 +115,21 @@ class BenchmarkTests(unittest.TestCase):
         self.assertIn("<=30 degrees", requests[0]["task"])
 
 
+    def test_planner_timeout_is_configurable(self):
+        timeouts = []
+        @contextmanager
+        def factory(seed):
+            yield FakeBackend()
+        def planner(request, timeout):
+            timeouts.append(timeout)
+            return {"done": True, "tokens": 1}
+        with tempfile.TemporaryDirectory() as directory:
+            run_batch(card(), [10000], ["llm-only"], Path(directory)/"a", "p1", factory, planner)
+            run_batch(card(), [10000], ["llm-only"], Path(directory)/"b", "p1", factory, planner,
+                      planner_timeout_s=300)
+        # Default 30 s; raised limit is still capped by the remaining task budget (60 s here).
+        self.assertEqual(timeouts, [30.0, 60])
+
+
 if __name__ == "__main__":
     unittest.main()

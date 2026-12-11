@@ -48,6 +48,6 @@ python3 executor/run_bench.py /path/to/model.pt --out episodes/test_run --n 50 -
 python3 executor/bench_report.py episodes/test_run --format markdown
 ~~~
 
-For a short infrastructure check, use a separate output directory and an explicitly named smoke card, or `--conditions card-only --n 1 --max-steps 1`. Such reduced-budget runs are not the full benchmark. Automated planner conditions require a functioning planner adapter or an agent answering the mailbox; the driver does not invent planner decisions when no adapter is provided.
+For a short infrastructure check, use a separate output directory and an explicitly named smoke card, or `--conditions card-only --n 1 --max-steps 1`. Such reduced-budget runs are not the full benchmark. Automated planner conditions require a functioning planner adapter or an agent answering the mailbox; the driver does not invent planner decisions when no adapter is provided. Each reply has 30 wall seconds by default; an agent answering the mailbox needs `--planner-timeout 300` and the same value in `planner_reply.py --timeout`. Simulated task time does not advance while the planner thinks.
 
 Sim and real turns integrate signed wrapped IMU yaw, command clip(2 × remaining error, ±0.5 rad/s), stop within 0.04 rad, and time out after 2 + 4 × abs(angle) seconds. The real runtime additionally ramps down and settles; the simulation adapter stops its command immediately. k_turn is realized/commanded yaw of a closed-loop primitive, not an open-loop motor gain.
