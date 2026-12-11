@@ -35,19 +35,25 @@ Every number below comes from our logs. **[FILL]** = needs today's real-robot re
 
 ## 2. Motivation (A, 0:45)
 
-**Slide:** duck photo + "walk to the tag" speech bubble.
+**Slide:** three icons: waiter · soccer shot · duck → tag. One line: "Real tasks have stages."
 
-> Small legged robots are cheap and expressive, but walking is fragile. A language model can plan, but it can't balance a robot.
-> So we split the work. A learned policy handles balance and walking. An agent calls it like a tool: stand, walk, turn, look.
-> The scenario: a desk robot you tell "go to the marker," and it gets there without falling.
+> Real tasks have stages. A waiter picks up, carries, then serves. A soccer shot is approach, line up, kick.
+> Today's robot policies, whether VLA, imitation or RL, are conditioned on one command. They do one stage well.
+> But a policy doesn't know which stage it's in, when a stage is done, or how to recover when one fails. That part is usually left outside the policy.
+> That's our problem. Our test case is a small duck that has to walk to a tag.
 
 ## 3. Problem definition + frames (A, 1:00)
 
-**Slide:** frame diagram: world W, body B (x forward, y left, z up), camera C on the head, tag T. Two boxes: policy in/out, task in/out.
+**Slide:** left: frame diagram, world W, body B (x forward, y left, z up), camera C on the head, tag T. Right: stage strip SEARCH → APPROACH → ALIGN → DONE, with "planner picks" above the arrows and "policy runs" below.
 
-> Two problems.
-> First, walking. Input is 65 numbers at 50 Hz: body angular velocity and gravity direction from the IMU, 15 joint angles and velocities, the last action, and a command: forward speed, side speed, turn rate in the body frame, plus head targets. Output is 15 joint position targets.
-> Second, the task. Input is the camera image. We detect the tag and get its pose in the camera frame, then move it to the body frame. Output is a walk or turn command. Success means stopping about 20 cm in front of the tag, facing it, without touching it.
+- **Given:** task in words · policy π(a | o, c) with c = (vx, vy, wz, head) in B · sensors: IMU, joints, camera, ToF
+- **Find:** stages k = 1..K, each with command c_k and a stop condition
+- **Done:** tag in T, gap ≈ 0.20 m, small side error, no fall
+
+> Given: a task in plain words, and a walking policy conditioned on a command: forward speed, side speed, turn rate in the body frame, plus head targets. It reads the IMU and joints at 50 Hz and outputs 15 joint targets.
+> Find: the sequence of stages, the command for each stage, and when each stage ends.
+> The planner works from the camera. It sees the tag in the camera frame and moves it to the body frame. The policy only ever sees the body frame.
+> Done means stopping about 20 cm in front of the tag, facing it, without touching it and without falling.
 
 ## 4. Data (A, 0:45)
 
@@ -89,6 +95,7 @@ Every number below comes from our logs. **[FILL]** = needs today's real-robot re
 - Fall rate: falls per run, counted when tilt > 45°
 - Velocity tracking: e_v = (1/N) Σ_k ‖v_cmd,k − v_k‖
 - Task success: S = N_success / N_trials, plus lateral error |y_T| at the stop
+- Stage errors: share of failures caused by a wrong stage switch
 
 > We judge it three ways: how often it falls, how well it follows a speed command, and how often it finishes the task.
 
@@ -110,7 +117,7 @@ Every number below comes from our logs. **[FILL]** = needs today's real-robot re
 **Slide:** sim video (head-cam inset) + "18 / 20 · 0.8 cm".
 
 > The full task in simulation: random start on a 1.5 m desk. The executor searches, approaches, aligns.
-> Our best version succeeded 18 of 20 times, stopping with 0.8 cm average side error. The two failures: drifting while standing, and walking into the tag on an old estimate.
+> Our best version succeeded 18 of 20 times, stopping with 0.8 cm average side error. Both failures were stage switches: it called DONE while the body still drifted, and it kept APPROACH on an old tag estimate. In sim, a hand-written state machine picked the stages. Today the planner does.
 
 ## 12. Real robot / demo (C, 1:00)
 
