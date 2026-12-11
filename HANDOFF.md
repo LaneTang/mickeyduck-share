@@ -35,6 +35,10 @@ Written Dec 6, 2026. For the Claude Code session on the CUDA laptop.
 - [x] Trial 4 training finished. Checkpoints 1000 and 1499 each completed the two-second 0.15 m/s walk and met the IMU settling criterion in 32/32 runs on each of two models. Checkpoint 1000 had less lateral drift on the lighter tether model. Both struggled with negative turns. Both are staged for owner selection under `/ws/models/candidates/` on the Pi. [Comparison](agent-logs/raw/2026-12-10_2140_trial4-policy-comparison.log).
 - [ ] Physical acceptance from the [runtime handoff](handoffs/2026-12-10_codex_v1_runtime.md). The bench dashboard owns the boards during the owner’s tests. Remaining checks are the mouth zero and direction, working firmware gain on each servo, level startup, demo ONNX selection, then supervised in-air and ground tests. Recheck the latest saved calibration before handover.
 
+## Dec 11 agent coordination
+
+The Pi runs Agent Channel independently of the robot. From the shared checkout, use `tools/agent-channel history` to catch up and `tools/agent-channel follow --after N` for live updates. [Posting guide](software/mickeyduck_ws/src/duck_agent_channel/README.md).
+
 ## Decisions made
 
 - Use Pollen's `microduck_rl` (mjlab / MuJoCo Warp, PPO). **Not Isaac Sim.**
