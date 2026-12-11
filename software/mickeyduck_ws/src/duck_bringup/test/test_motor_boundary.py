@@ -3,11 +3,13 @@
 from pathlib import Path
 from types import SimpleNamespace
 import math
+import shutil
 import time
 
 import numpy as np
 import pytest
 import rclpy
+import yaml
 from sensor_msgs.msg import JointState
 from std_srvs.srv import Trigger
 
@@ -130,9 +132,13 @@ def test_turn_closes_on_relative_yaw_across_seam():
     assert turn.step(-0.5, 5., 0., 0., 0.)[2] == "turn timeout"
 
 
-def test_missing_hardware_calibration_fails_before_serial_open():
-    with pytest.raises(ValueError, match="measured model zero"):
-        Calibration(CONFIG, False)
+def test_missing_hardware_calibration_fails_before_serial_open(tmp_path):
+    joints = yaml.safe_load((CONFIG / "joints.yaml").read_text())
+    joints["joints"][NAMES[0]]["sign"] = None
+    (tmp_path / "joints.yaml").write_text(yaml.safe_dump(joints))
+    shutil.copyfile(CONFIG / "limits.yaml", tmp_path / "limits.yaml")
+    with pytest.raises(ValueError, match=f"{NAMES[0]}: measured model zero"):
+        Calibration(tmp_path, False)
 
 
 def test_unconfirmed_estop_retries_without_rearming(controller, monkeypatch):
