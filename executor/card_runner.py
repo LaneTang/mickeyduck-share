@@ -76,7 +76,8 @@ class CardRunner:
         outcome = "timeout"
         obs = {}
         try:
-            obs = self.backend.observe()
+            obs = dict(self.backend.observe())
+            obs.setdefault("last", {"status": "idle"})
             while self.steps < self.card["budget"]["max_steps"] and self.backend.now() < self.deadline:
                 if self.state == "DONE":
                     outcome = "card_complete"
@@ -146,8 +147,10 @@ class CardRunner:
                 if self.backend.now() >= self.deadline:
                     break
                 result = self.backend.execute(action, timeout=self.deadline-self.backend.now())
-                obs = self.backend.observe()
-                obs["last"] = result
+                obs = dict(self.backend.observe())
+                observed_status = obs.get("last", {}).get("status")
+                if observed_status not in ("fell", "fault", "estop"):
+                    obs["last"] = result
                 self.steps += 1
                 old_dist, new_dist = distance(before), distance(obs)
                 if old_dist is not None and new_dist is not None and old_dist-new_dist > .005:
@@ -159,7 +162,8 @@ class CardRunner:
                               observation=obs, before=before, tokens=0)
                 self.log.write("turn", **record)
                 self.recent.append(record)
-                if obs.get("fell") or result["status"] in ("fell", "fault", "estop"):
+                if (obs.get("fell") or result["status"] in ("fell", "fault", "estop")
+                        or observed_status in ("fell", "fault", "estop")):
                     self.log.falls += int(bool(obs.get("fell") or result["status"] == "fell"))
                     outcome = self.human("safety fault after primitive")
                     break
@@ -175,6 +179,8 @@ class CardRunner:
                 if passed:
                     self.failures[self.state] = 0
                     self.state = self.transition(definition["next"], context)
+                    self.last_progress = self.backend.now()
+                    self.steps_without_progress = 0
                 else:
                     self.failures[self.state] += 1
                     self.recoveries += 1

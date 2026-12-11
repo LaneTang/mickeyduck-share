@@ -70,6 +70,35 @@ class Tests(unittest.TestCase):
         self.assertEqual(outcome, "human_required")
         self.assertEqual(len(fake.actions), 2)
 
+    def test_successful_search_turns_reset_progress(self):
+        c = card()
+        c["budget"]["max_steps"] = 20
+        c["escalate_when"] = ["steps_without_progress >= 5"]
+        c["states"]["SEARCH"].update(expect="True", next="DONE if obs.tag.seen else SEARCH")
+        fake = Fake([observation(False)]*11 + [observation()])
+        runner = CardRunner(c, fake, self.log, condition="card-only")
+        self.assertEqual(runner.run(), "card_complete")
+        self.assertEqual(len(fake.actions), 11)
+        self.assertEqual(runner.steps_without_progress, 0)
+        self.assertEqual(runner.last_progress, 11)
+
+    def test_initial_observation_without_last(self):
+        c = card()
+        c["human_when"] = ["obs.last.status == 'fault'"]
+        initial = observation()
+        del initial["last"]
+        fake = Fake([initial, observation()])
+        self.assertEqual(CardRunner(c, fake, self.log).run(), "card_complete")
+        self.assertNotIn("last", initial)
+
+    def test_observed_fault_survives_successful_action_result(self):
+        faulty = observation()
+        faulty["last"] = {"status": "fault", "reason": "LOW_VOLTAGE"}
+        fake = Fake([observation(), faulty])
+        self.assertEqual(CardRunner(card(), fake, self.log).run(), "human_required")
+        rows = [json.loads(x) for x in self.path.read_text().splitlines()]
+        self.assertEqual(rows[1]["observation"]["last"]["reason"], "LOW_VOLTAGE")
+
     def test_failed_llm_twice_requires_human(self):
         def planner(request, timeout):
             raise ValueError("bad reply")
