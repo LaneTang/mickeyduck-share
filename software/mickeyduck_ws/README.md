@@ -56,6 +56,17 @@ raw value for the training policy in `policy.yaml`.
 The hardware path refuses incomplete calibration. A level gravity measurement
 alone cannot identify the yaw-axis alignment.
 
+For a read-only gain check before all joint calibration is available, use the Pi
+host during the board handover. Once the dashboard releases its lock, the command
+reads mode (33), saved P (21) and working P (50) for all 15 IDs. Missing readings
+appear as `null` and produce a nonzero exit. Check the working values against the
+selected policy and installed firmware before recording the verified gain.
+
+```sh
+cd ~/mickeyduck_ws
+PYTHONPATH=~/mickeyduck ~/tof_venv/bin/python tools/read_servo_gains.py
+```
+
 The Pi's existing compose file lives in `~/mickeyduck`. Its hardware overlay is
 `~/mickeyduck_ws/docker/hardware.compose.yaml`. Review the resolved mapping with
 
