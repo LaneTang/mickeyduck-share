@@ -14,7 +14,8 @@ from episode_log import EpisodeLog
 CONDITIONS = ("card-only", "card+llm", "llm-only")
 
 
-def run_batch(card, seeds, conditions, output, policy_id, backend_factory, planner=None):
+def run_batch(card, seeds, conditions, output, policy_id, backend_factory, planner=None,
+              planner_timeout_s=30.0):
     from task_layout import sample_layout
     seeds, conditions = list(seeds), list(conditions)
     if not seeds or len(set(seeds)) != len(seeds):
@@ -44,7 +45,8 @@ def run_batch(card, seeds, conditions, output, policy_id, backend_factory, plann
                     # Loading a checkpoint and resetting physics is setup, not task time.
                     log = new_log()
                     log.write("layout", **layout)
-                    CardRunner(copy.deepcopy(card), backend, log, planner=planner, condition=condition).run()
+                    CardRunner(copy.deepcopy(card), backend, log, planner=planner, condition=condition,
+                               planner_timeout_s=planner_timeout_s).run()
             except Exception as exc:
                 if log is None:
                     log = new_log()
@@ -74,7 +76,11 @@ def main():
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--task", default="Mjlab-Velocity-Flat-MickeyDuck-HD1910-tether-bench")
     parser.add_argument("--max-steps", type=int, help="override only for a labelled smoke run")
+    parser.add_argument("--planner-timeout", type=float, default=30.0,
+                        help="wall seconds per planner reply (mailbox agents need more; sim time is paused)")
     args = parser.parse_args()
+    if args.planner_timeout <= 0:
+        parser.error("planner-timeout must be positive")
     if args.n < 1 or args.seed_start < 10000:
         parser.error("positive N and held-out seed-start >=10000 required")
     if any(c != "card-only" for c in args.conditions) and not args.planner:
@@ -98,7 +104,7 @@ def main():
 
     result = run_batch(card, range(args.seed_start, args.seed_start+args.n), args.conditions,
                        args.out, str(args.checkpoint.resolve()), make_backend,
-                       CliPlanner(args.planner) if args.planner else None)
+                       CliPlanner(args.planner) if args.planner else None, args.planner_timeout)
     print(json.dumps(result, indent=2))
 
 
