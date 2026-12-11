@@ -1,0 +1,86 @@
+P set {10: 5, 11: 5, 12: 5, 13: 5, 14: 5, 20: 5, 21: 5, 22: 5, 23: 5, 24: 5, 30: 5, 31: 5, 32: 5, 33: 5, 34: 5}
+start {'R_hip_yaw': 1838, 'R_hip_roll': 2053, 'R_hip_pitch': 1541, 'R_knee': 2074, 'R_ankle': 2396, 'L_hip_yaw': 2173, 'L_hip_roll': 2030, 'L_hip_pitch': 2604, 'L_knee': 1970, 'L_ankle': 1684, 'neck_pitch': 1991, 'head_pitch': 2189, 'head_yaw': 2029, 'head_roll': 2093, 'mouth': 2048}
+== P 5 volt 76 /10 V
+   R_hip_yaw    err    1.0 steps (  0.09 deg)  load    0.0% max   0.0     26 mA  P 5
+   R_hip_roll   err   14.0 steps (  1.23 deg)  load    2.8% max   2.8    202 mA  P 5
+   R_hip_pitch  err   -4.0 steps ( -0.35 deg)  load   -1.5% max   1.5     91 mA  P 5
+   R_knee       err    5.0 steps (  0.44 deg)  load    1.7% max   1.7    110 mA  P 5
+   R_ankle      err   -2.0 steps ( -0.18 deg)  load   -1.3% max   1.3     84 mA  P 5
+   L_hip_yaw    err   19.0 steps (  1.67 deg)  load    3.4% max   3.4    266 mA  P 5
+   L_hip_roll   err  -45.0 steps ( -3.96 deg)  load   -6.7% max   6.7    351 mA  P 5
+   L_hip_pitch  err  -12.0 steps ( -1.05 deg)  load   -2.5% max   2.5    208 mA  P 5
+   L_knee       err  -40.0 steps ( -3.52 deg)  load   -6.0% max   6.0    416 mA  P 5
+   L_ankle      err   -4.0 steps ( -0.35 deg)  load   -1.5% max   1.5     98 mA  P 5
+   neck_pitch   err   -1.0 steps ( -0.09 deg)  load    0.0% max   0.0      0 mA  P 5
+   head_pitch   err   -7.0 steps ( -0.62 deg)  load   -1.9% max   1.9    104 mA  P 5
+   head_yaw     err    7.0 steps (  0.62 deg)  load    1.9% max   1.9    124 mA  P 5
+   head_roll    err   43.0 steps (  3.78 deg)  load    6.4% max   6.4    540 mA  P 5
+   mouth        err    0.0 steps (  0.00 deg)  load    0.0% max   0.0      6 mA  P 5
+== P 10 volt 76 /10 V
+   R_hip_yaw    err    1.0 steps (  0.09 deg)  load    0.0% max   0.0     20 mA  P 10
+   R_hip_roll   err   14.0 steps (  1.23 deg)  load    4.4% max   4.4    364 mA  P 10
+   R_hip_pitch  err   -4.0 steps ( -0.35 deg)  load   -1.9% max   1.9    110 mA  P 10
+   R_knee       err    5.0 steps (  0.44 deg)  load    2.2% max   2.2    150 mA  P 10
+   R_ankle      err   -2.0 steps ( -0.18 deg)  load   -1.4% max   1.4     98 mA  P 10
+   L_hip_yaw    err   15.0 steps (  1.32 deg)  load    4.7% max   4.7    377 mA  P 10
+   L_hip_roll   err  -33.0 steps ( -2.90 deg)  load   -9.2% max   9.2    364 mA  P 10
+   L_hip_pitch  err  -12.0 steps ( -1.05 deg)  load   -3.9% max   3.9    364 mA  P 10
+   L_knee       err  -34.0 steps ( -2.99 deg)  load   -9.4% max   9.4    332 mA  P 10
+   L_ankle      err   -3.0 steps ( -0.26 deg)  load   -1.7% max   1.7    110 mA  P 10
+   neck_pitch   err   -1.0 steps ( -0.09 deg)  load    0.0% max   0.0      0 mA  P 10
+   head_pitch   err   -7.0 steps ( -0.62 deg)  load   -2.7% max   2.7    169 mA  P 10
+   head_yaw     err    6.0 steps (  0.53 deg)  load    2.4% max   2.4    162 mA  P 10
+   head_roll    err   24.0 steps (  2.11 deg)  load    6.9% max   6.9    585 mA  P 10
+   mouth        err    0.0 steps (  0.00 deg)  load    0.0% max   0.0      6 mA  P 10
+== P 16 volt 76 /10 V
+   R_hip_yaw    err    1.0 steps (  0.09 deg)  load    0.0% max   0.0     20 mA  P 16
+   R_hip_roll   err   14.0 steps (  1.23 deg)  load    6.4% max   6.4    559 mA  P 16
+   R_hip_pitch  err   -4.0 steps ( -0.35 deg)  load   -2.4% max   2.4    182 mA  P 16
+   R_knee       err    5.0 steps (  0.44 deg)  load    2.8% max   2.8    208 mA  P 16
+   R_ankle      err   -2.0 steps ( -0.18 deg)  load   -1.6% max   1.6    104 mA  P 16
+   L_hip_yaw    err   11.0 steps (  0.97 deg)  load    5.2% max   5.2    429 mA  P 16
+   L_hip_roll   err  -25.0 steps ( -2.20 deg)  load  -10.8% max  10.8    455 mA  P 16
+   L_hip_pitch  err   -9.0 steps ( -0.79 deg)  load   -4.4% max   4.4    370 mA  P 16
+   L_knee       err  -23.0 steps ( -2.02 deg)  load  -10.0% max  10.0    358 mA  P 16
+   L_ankle      err   -1.0 steps ( -0.09 deg)  load    0.0% max   0.0      0 mA  P 16
+   neck_pitch   err   -1.0 steps ( -0.09 deg)  load    0.0% max   0.0      0 mA  P 16
+   head_pitch   err   -6.0 steps ( -0.53 deg)  load   -3.2% max   3.2    266 mA  P 16
+   head_yaw     err    5.0 steps (  0.44 deg)  load    2.8% max   2.8    208 mA  P 16
+   head_roll    err   15.0 steps (  1.32 deg)  load    6.8% max   6.8    578 mA  P 16
+   mouth        err    0.0 steps (  0.00 deg)  load    0.0% max   0.0      6 mA  P 16
+== P 32 volt 76 /10 V
+   R_hip_yaw    err    1.0 steps (  0.09 deg)  load    0.0% max   0.0     26 mA  P 32
+   R_hip_roll   err   13.0 steps (  1.14 deg)  load   10.8% max  10.8    962 mA  P 32
+   R_hip_pitch  err   -3.0 steps ( -0.26 deg)  load   -2.8% max   2.8    247 mA  P 32
+   R_knee       err    5.0 steps (  0.44 deg)  load    4.4% max   4.4    358 mA  P 32
+   R_ankle      err   -2.0 steps ( -0.18 deg)  load   -2.0% max   2.0    136 mA  P 32
+   L_hip_yaw    err    6.0 steps (  0.53 deg)  load    5.2% max   5.2    429 mA  P 32
+   L_hip_roll   err  -12.0 steps ( -1.05 deg)  load  -10.0% max  10.0    351 mA  P 32
+   L_hip_pitch  err   -5.0 steps ( -0.44 deg)  load   -4.4% max   4.4    390 mA  P 32
+   L_knee       err  -11.0 steps ( -0.97 deg)  load   -9.2% max   9.2    332 mA  P 32
+   L_ankle      err    1.0 steps (  0.09 deg)  load    0.0% max   0.0      6 mA  P 32
+   neck_pitch   err   -1.0 steps ( -0.09 deg)  load    0.0% max   0.0      0 mA  P 32
+   head_pitch   err   -3.0 steps ( -0.26 deg)  load   -2.8% max   2.8    182 mA  P 32
+   head_yaw     err    3.0 steps (  0.26 deg)  load    2.8% max   2.8    208 mA  P 32
+   head_roll    err    8.0 steps (  0.70 deg)  load    6.8% max   6.8    572 mA  P 32
+   mouth        err    0.0 steps (  0.00 deg)  load    0.0% max   0.0     13 mA  P 32
+== P 5 volt 76 /10 V
+   R_hip_yaw    err    1.0 steps (  0.09 deg)  load    0.0% max   0.0     20 mA  P 5
+   R_hip_roll   err   14.0 steps (  1.23 deg)  load    2.8% max   2.8    202 mA  P 5
+   R_hip_pitch  err   -3.0 steps ( -0.26 deg)  load   -1.4% max   1.4     78 mA  P 5
+   R_knee       err    5.0 steps (  0.44 deg)  load    1.7% max   1.7    130 mA  P 5
+   R_ankle      err   -2.0 steps ( -0.18 deg)  load   -1.3% max   1.3     91 mA  P 5
+   L_hip_yaw    err    6.0 steps (  0.53 deg)  load    1.8% max   1.8    143 mA  P 5
+   L_hip_roll   err  -15.0 steps ( -1.32 deg)  load   -2.9% max   2.9    247 mA  P 5
+   L_hip_pitch  err   -5.0 steps ( -0.44 deg)  load   -1.7% max   1.7    117 mA  P 5
+   L_knee       err  -18.0 steps ( -1.58 deg)  load   -3.3% max   3.3    306 mA  P 5
+   L_ankle      err   -1.0 steps ( -0.09 deg)  load    0.0% max   0.0      0 mA  P 5
+   neck_pitch   err   -1.0 steps ( -0.09 deg)  load    0.0% max   0.0      0 mA  P 5
+   head_pitch   err   -3.0 steps ( -0.26 deg)  load   -1.4% max   1.4     72 mA  P 5
+   head_yaw     err    3.0 steps (  0.26 deg)  load    1.4% max   1.4     78 mA  P 5
+   head_roll    err    8.0 steps (  0.70 deg)  load    2.0% max   2.0    162 mA  P 5
+   mouth        err    0.0 steps (  0.00 deg)  load    0.0% max   0.0     13 mA  P 5
+DONE: holding HOME at P 5, torque on
+EXIT 0
+{"mode": "idle", "fault": null, "model":
+[exited with code 0]
