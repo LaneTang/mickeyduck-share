@@ -3,17 +3,19 @@ import math
 
 
 class DeskScore:
-    def __init__(self, tag_x=.55):
-        self.tag_x = tag_x
+    def __init__(self, tag_x=.55, tag_y=0., tag_yaw=0.):
+        self.tag_pose = (tag_x, tag_y, tag_yaw)
         self.still_since = None
         self.failure = None
         self.success = False
         self.metrics = {}
 
     def update(self, truth):
-        distance = self.tag_x-float(truth.mouth_tip[0])
-        lateral = abs(float(truth.trunk_pos[1]))
-        heading = abs(math.atan2(math.sin(truth.yaw), math.cos(truth.yaw)))
+        tx, ty, yaw = getattr(truth, "tag_pose", self.tag_pose)
+        c, s = math.cos(yaw), math.sin(yaw)
+        distance = c*(tx-float(truth.mouth_tip[0])) + s*(ty-float(truth.mouth_tip[1]))
+        lateral = abs(-s*(float(truth.trunk_pos[0])-tx) + c*(float(truth.trunk_pos[1])-ty))
+        heading = abs(math.atan2(math.sin(truth.yaw-yaw), math.cos(truth.yaw-yaw)))
         if truth.fell:
             self.failure = "fell"
         elif truth.touched_tag:

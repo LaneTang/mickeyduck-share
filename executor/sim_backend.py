@@ -81,7 +81,7 @@ def tag_spec(png: Path, paper: float) -> mujoco.MjSpec:
     mat.texrepeat = [1, 1]
     mat.texuniform = False
     half = paper / 2
-    body = s.worldbody.add_body(name="tag", pos=[TAG_X, 0.0, half])
+    body = s.worldbody.add_body(name="tag", pos=[TAG_X, 0.0, half], mocap=True)
     # Plane normal (local z) = -x world; local y = +z world (image up); local x = -y world.
     R = np.array([[0, 0, -1], [-1, 0, 0], [0, 1, 0]], dtype=np.float64)
     body.add_geom(name="tag_face", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[half, half, 0.01],
@@ -116,6 +116,7 @@ class Truth:
     speed: float
     fell: bool
     touched_tag: bool
+    tag_pose: tuple = (TAG_X, 0., 0.)
 
 
 class SimBackend:
@@ -213,6 +214,8 @@ class SimBackend:
         self.mouth_site = next(i for i in range(self.mjm.nsite) if self.mjm.site(i).name.endswith("mouth_tip"))
         self.tag_geoms = [i for i in range(self.mjm.ngeom) if self.mjm.geom(i).name.endswith(("tag_board", "tag_foot"))]
         tag_body = next(i for i in range(self.mjm.nbody) if self.mjm.body(i).name.endswith("tag"))
+        self.tag_body = tag_body
+        self.tag_height = paper/2
         self.robot_geoms = [i for i in range(self.mjm.ngeom)
                             if self.mjm.geom_bodyid[i] != 0 and self.mjm.geom_bodyid[i] != tag_body
                             and self.mjm.geom_group[i] == 2]
@@ -242,12 +245,22 @@ class SimBackend:
         self.obs = None
 
     # ---------------- episode ----------------
-    def reset(self, x: float, y: float, yaw: float, settle_s: float = 1.0):
+    def reset(self, x: float, y: float, yaw: float, settle_s: float = 1.0,
+              tag_pose=None, seed=None):
+        if seed is not None:
+            self.rng = np.random.default_rng(seed)
+            torch.manual_seed(seed)
         with torch.inference_mode():
-            self._reset(x, y, yaw, settle_s)
+            self._reset(x, y, yaw, settle_s, tag_pose)
 
-    def _reset(self, x, y, yaw, settle_s):
+    def _reset(self, x, y, yaw, settle_s, tag_pose):
         self.wrapped.reset()
+        tx, ty, heading = (TAG_X, 0., 0.) if tag_pose is None else tag_pose
+        if not all(math.isfinite(v) for v in (tx, ty, heading)):
+            raise ValueError("nonfinite tag pose")
+        pose = torch.tensor([[tx, ty, self.tag_height, math.cos(heading/2), 0., 0., math.sin(heading/2)]],
+                            dtype=torch.float32, device=self.device)
+        self.env.scene["tag"].write_mocap_pose_to_sim(pose)
         z = float(self.robot.data.root_link_pos_w[0, 2])
         q = np.array([math.cos(yaw / 2), 0, 0, math.sin(yaw / 2)])
         state = torch.tensor([[x, y, z, *q, 0, 0, 0, 0, 0, 0]], dtype=torch.float32, device=self.device)
@@ -264,6 +277,9 @@ class SimBackend:
         for _ in range(int(settle_s / DT)):
             self.step()
         self.t = 0.0
+        self._sync_cpu()
+        self._last_image = self._render()
+        self._last_image_t = 0.
 
     # ---------------- control ----------------
     def command(self, vx, vy, wz, head=(0.0, 0.0, 0.0, 0.0)):
@@ -313,6 +329,8 @@ class SimBackend:
         d = self.env.sim.data
         self.mjd.qpos[:] = d.qpos[0].cpu().numpy()
         self.mjd.qvel[:] = d.qvel[0].cpu().numpy()
+        self.mjd.mocap_pos[:] = d.mocap_pos[0].cpu().numpy()
+        self.mjd.mocap_quat[:] = d.mocap_quat[0].cpu().numpy()
         mujoco.mj_forward(self.mjm, self.mjd)
 
     def _render(self) -> np.ndarray:
@@ -347,8 +365,6 @@ class SimBackend:
 
     # ---------------- scoring only ----------------
     def _robot_touches_tag(self) -> bool:
-        if self.mjd.site_xpos[self.mouth_site][0] < TAG_X - 0.25:
-            return False  # far from the tag: skip the (slow) mesh distance checks
         for g in self.tag_geoms:
             for r in self.robot_geoms:
                 if mujoco.mj_geomDistance(self.mjm, self.mjd, r, g, 0.01, None) <= 0.0:
@@ -361,7 +377,10 @@ class SimBackend:
         yaw = math.atan2(2 * (q[0] * q[3] + q[1] * q[2]), 1 - 2 * (q[2] ** 2 + q[3] ** 2))
         v = self.robot.data.root_link_lin_vel_w[0].cpu().numpy()
         return Truth(self.t, pos, yaw, self.mjd.site_xpos[self.mouth_site].copy(),
-                     float(np.linalg.norm(v[:2])), getattr(self, "_fell", False), self._touched)
+                     float(np.linalg.norm(v[:2])),
+                     getattr(self, "_fell", False) or 1-2*(q[1]**2+q[2]**2) < math.cos(math.pi/4), self._touched,
+                     (float(self.mjd.xpos[self.tag_body, 0]), float(self.mjd.xpos[self.tag_body, 1]),
+                      math.atan2(self.mjd.xmat[self.tag_body, 3], self.mjd.xmat[self.tag_body, 0])))
 
     def camera_pose_world(self):
         """Ground-truth camera pose (for checking perception only)."""
@@ -388,6 +407,21 @@ class SimPrimitives:
         self.still_s = 0.
         from task_score import DeskScore
         self.score = DeskScore()
+
+    def reset(self, layout):
+        from task_score import DeskScore
+        from harness_result import Stillness
+        self.sim.reset(*layout["robot_pose"], tag_pose=layout["tag_pose"], seed=layout["seed"])
+        self.last = {"status": "idle"}
+        self.head = [0., 0., 0., 0.]
+        self.score = DeskScore()
+        self.score.update(self.sim.truth())
+        self.stillness = Stillness()
+        self.previous_sample = None
+        self.still_s = 0.
+        self.image = None
+        self.image_t = -math.inf
+        return self.observe()
 
     def now(self):
         return self.sim.t

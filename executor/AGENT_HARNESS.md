@@ -21,7 +21,7 @@ python3 executor/practice.py step '{"name":"turn","args":{"angle":0.3}}'
 python3 executor/practice.py finish
 ~~~
 
-Test split disables reset. Practice reset draws a new seeded robot start. The current scene uses the desk task's fixed tag placement. Wider tag-pose, lighting and distractor randomization remains pending. The sim adapter supports stand, walk, turn, look, home and stop. Other primitives return a rejection.
+Test split disables reset. Practice reset draws a new seeded robot start and tag pose. Practice seeds are 0–999 (default 0); held-out test seeds are 10000 or greater (default 10000). Tag position varies over x=0.35–0.65 m and y=±0.25 m, with yaw=±30°. Scoring uses the actual simulated tag plane and normal. Layouts are logged as evaluation metadata, never included in planner observations. Lighting and distractor randomization remain pending. The sim adapter supports stand, walk, turn, look, home and stop. Other primitives return a rejection.
 
 Sim task scoring observes simulator truth privately and checks distance, lateral and heading errors, two seconds of stillness, falls, contact and desk boundaries. Sensor observations given to the planner contain no truth fields. The still_s observation is an encoder/gyro proxy, with its source explicitly labelled. Real task completion requires independent scoring before being reported as benchmark success.
 
