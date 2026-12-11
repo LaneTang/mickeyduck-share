@@ -129,6 +129,10 @@ class TraceTests(unittest.TestCase):
         runner.mode = "live"
         with self.assertRaises(ValueError):
             runner.trace_snapshot()
+        runner.mode = "idle"
+        runner.thread = type("FinishingThread", (), {"is_alive": lambda self: True})()
+        with self.assertRaises(ValueError):
+            runner.trace_snapshot()
 
 
 if __name__ == "__main__":

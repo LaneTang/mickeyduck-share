@@ -439,7 +439,7 @@ class PolicyRunner:
         self.trace.append("fault", mode=mode, reason=why)
 
     def trace_snapshot(self):
-        if self.mode != "idle":
+        if self.mode != "idle" or (self.thread is not None and self.thread.is_alive()):
             raise ValueError("stop the policy before exporting the trace")
         return self.trace.snapshot()
 

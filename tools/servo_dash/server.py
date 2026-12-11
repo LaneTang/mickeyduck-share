@@ -1379,9 +1379,11 @@ class H(BaseHTTPRequestHandler):
             if path == "/api/policy/status":
                 return self.send(200, {**POLICY.summary(), "models": policy_models(), "sync_read": POLICY_HW.sync_ok})
             if path == "/api/policy/trace":
-                if POLICY.mode != "idle":
-                    return self.send(409, {"error": "stop the policy before exporting the trace"})
-                return self.send(200, POLICY.trace_snapshot())
+                try:
+                    trace = POLICY.trace_snapshot()
+                except ValueError as error:
+                    return self.send(409, {"error": str(error)})
+                return self.send(200, trace)
             if path == "/api/policy/joints":
                 return self.send(200, policy_joints_live())
             if path.startswith("/policy_pics/"):
