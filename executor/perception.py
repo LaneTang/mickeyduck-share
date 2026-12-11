@@ -30,8 +30,10 @@ class TagObs:
 
 
 class TagDetector:
-    def __init__(self, K, D, dictionary: str, marker_size: float, tag_id: int = 1):
-        self.K, self.D, self.size, self.tag_id = K, D, marker_size, tag_id
+    def __init__(self, K, D, dictionary: str, marker_size: float, tag_id: int = 1, distance_bias: float = 0.0):
+        """distance_bias (m): the real camera reads this much too far; it is taken off along the line of sight.
+        0 in the sim. For the duck use real_distance_bias() (config/camera_aruco/aruco_config.yaml)."""
+        self.K, self.D, self.size, self.tag_id, self.bias = K, D, marker_size, tag_id, float(distance_bias)
         params = cv2.aruco.DetectorParameters()
         params.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
         self.det = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(getattr(cv2.aruco, dictionary)), params)
@@ -54,8 +56,18 @@ class TagDetector:
             proj, _ = cv2.projectPoints(self.obj, rvec, tvec, self.K, self.D)
             err = float(np.linalg.norm(proj.reshape(4, 2) - c, axis=1).mean())
             R, _ = cv2.Rodrigues(rvec)
-            return TagObs(t, tvec.ravel(), R[:, 2], c, err)
+            p = tvec.ravel()
+            if self.bias:
+                p = p * max(0.0, 1.0 - self.bias / float(np.linalg.norm(p)))
+            return TagObs(t, p, R[:, 2], c, err)
         return None
+
+
+def real_distance_bias() -> float:
+    """Distance bias of the duck's real camera (m), from config/camera_aruco/aruco_config.yaml."""
+    import yaml
+
+    return float(yaml.safe_load((SHARE / "config/camera_aruco/aruco_config.yaml").read_text()).get("real_distance_bias_m", 0.0))
 
 
 class CameraKinematics:

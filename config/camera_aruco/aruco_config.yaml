@@ -2,3 +2,8 @@
 # marker_size is the side length of the BLACK square, excluding white margin, in metres.
 dictionary: DICT_4X4_50
 marker_size: 0.2065
+
+# Real duck camera only (the sim camera is exact, so the sim does not use this).
+# Measured 2026-12-10: 6 cm phone tag at a ruler 20 cm and 40 cm; the detector read ~0.5 cm too far
+# (owner's call). Subtracted along the line of sight: TagDetector(..., distance_bias=real_distance_bias_m).
+real_distance_bias_m: 0.005
