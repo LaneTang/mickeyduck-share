@@ -38,3 +38,5 @@ Compilation requires three distinct scored practice successes. It preserves task
 Practice uses the selected environment's tether model. The wrapper's additional cable force is disabled unless `--extra-tether` is supplied. Manual practice currently records primitive turns but does not measure the external planner's calls or tokens; do not use those zero counters as a benchmark of planner cost. Candidate compilation requires all three successes to use the same policy.
 
 Reports include completed test episodes, grouped by mode, condition and policy. Practice and incomplete logs are excluded. Card completion and independently scored success have separate counts. A full three-condition 50-seed benchmark and physical task run remain to be performed.
+
+Sim and real turns integrate signed wrapped IMU yaw, command clip(2 × remaining error, ±0.5 rad/s), stop within 0.04 rad, and time out after 2 + 4 × abs(angle) seconds. The real runtime additionally ramps down and settles; the simulation adapter stops its command immediately. k_turn is realized/commanded yaw of a closed-loop primitive, not an open-loop motor gain.

@@ -469,8 +469,7 @@ class SimPrimitives:
             angle = float(args["angle"])
             if not math.isfinite(angle):
                 return {"status": "rejected"}
-            turn = math.copysign(.4, angle)
-            duration = abs(angle)/.4 + 2
+            duration = 2 + 4*abs(angle)
         elif name == "look":
             self.head[1:3] = [float(args["pitch"]), float(args["yaw"])]
             duration = .5
@@ -489,23 +488,31 @@ class SimPrimitives:
         obs = before
         try:
             while self.now()-start < min(duration, timeout):
+                if name == "turn":
+                    from turn_control import step as turn_step
+                    turn, traveled_yaw, reason = turn_step(angle, self.now()-start,
+                                                          obs["yaw_rad"], previous_yaw, traveled_yaw)
+                    previous_yaw = obs["yaw_rad"]
+                    if reason:
+                        status = "success" if reason == "angle reached" else "timeout"
+                        break
                 self.sim.command(speed, 0, turn, self.head)
                 self.sim.step()
                 self.score.update(self.sim.truth())
                 obs = self.observe()
-                traveled_yaw += math.atan2(math.sin(obs["yaw_rad"]-previous_yaw),
-                                          math.cos(obs["yaw_rad"]-previous_yaw))
-                previous_yaw = obs["yaw_rad"]
+                if name != "turn":
+                    traveled_yaw += math.remainder(obs["yaw_rad"]-previous_yaw, math.tau)
+                    previous_yaw = obs["yaw_rad"]
                 if obs["fell"]:
                     status = "fell"
-                    break
-                if name == "turn" and abs(traveled_yaw) >= abs(angle):
                     break
             else:
                 if duration > timeout or name == "turn":
                     status = "timeout"
         finally:
             self.stop()
+        if name == "turn":
+            traveled_yaw += math.remainder(obs["yaw_rad"]-previous_yaw, math.tau)
         self.last = dict(status=status, delta_yaw_rad=traveled_yaw,
                          distance_estimate_m=speed*(self.now()-start),
                          tilt_deg=obs["tilt_deg"], fell=obs["fell"], voltage=None)
