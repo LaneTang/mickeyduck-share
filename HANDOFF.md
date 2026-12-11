@@ -28,7 +28,7 @@ Written Dec 6, 2026. For the Claude Code session on the CUDA laptop.
 - [x] Runtime interfaces, bench configuration and policy parity tested on the Pi ([Dec 10 log](agent-logs/2026-12-10_tlane-mac.md), commit `e516e49`).
 - [x] Console heartbeat and policy executor tested across SSH with simulated feedback on the Pi ([Dec 10 log](agent-logs/2026-12-10_tlane-mac.md), commit `d96abe2`).
 - [x] All eight primitives, cancel, e-stop, task input and keyboard verified with the composed fake-device graph in the Pi’s `duck` container. See the [launch instructions](software/mickeyduck_ws/README.md) and [Pi verification log](agent-logs/2026-12-10_tlane-mac.md).
-- [x] Pi runtime calibration checked against the 19:17 EST dashboard snapshot. All 15 travel ranges, 14 model-frame joint mappings and the measured IMU mount matched. [Verification](agent-logs/raw/2026-12-10_1917_bench-calibration-verify.log).
+- [x] Pi runtime calibration checked against the 19:20:57 EST dashboard snapshot. All 15 travel ranges, 14 model-frame joint mappings and the measured IMU mount matched. [Verification](agent-logs/raw/2026-12-10_1921_head-home.log).
 - [ ] Physical acceptance from the [runtime handoff](handoffs/2026-12-10_codex_v1_runtime.md). The bench dashboard owns the boards during the owner’s tests. Remaining checks are the mouth zero and direction, working firmware gain on each servo, level startup, demo ONNX selection, then supervised in-air and ground tests. Recheck the latest saved calibration before handover.
 
 ## Decisions made

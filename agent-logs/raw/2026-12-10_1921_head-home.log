@@ -1,0 +1,5 @@
+c96075bb1a3bb3cfa894dcf060d2720de83cb03a4ef4aab7aa8b001cbf00c7a5  dashboard snapshot after 19:20:57 head HOME capture
+Measured encoder limits matched: 15 ; HOME encoder round trips: 14
+IMU max difference between installed rotation and bench matrix: 0.00000485
+Current body tilt from dashboard gravity and installed mount: 8.0 degrees (dashboard condition: ok (still))
+Physical calibration gate: mouth: measured model zero, sign and travel are required
