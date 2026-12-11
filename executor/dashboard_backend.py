@@ -35,8 +35,12 @@ class CamTag:
         h = float(marker_size or cfg["marker_size"]) / 2
         self.obj = np.array([[-h, h, 0], [h, h, 0], [h, -h, 0], [-h, -h, 0]], float)
         self.bias = float(cfg.get("real_distance_bias_m", 0))
-        self.det = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(getattr(cv2.aruco, cfg["dictionary"])),
-                                           cv2.aruco.DetectorParameters())
+        dictionary = cv2.aruco.getPredefinedDictionary(getattr(cv2.aruco, cfg["dictionary"]))
+        if hasattr(cv2.aruco, "ArucoDetector"):
+            self.detect = cv2.aruco.ArucoDetector(dictionary, cv2.aruco.DetectorParameters()).detectMarkers
+        else:  # OpenCV < 4.7 (Pi runtime image)
+            params = cv2.aruco.DetectorParameters_create()
+            self.detect = lambda gray: cv2.aruco.detectMarkers(gray, dictionary, parameters=params)
         self.tag_id, self.standoff, self.rot, self.save_dir, self.n = tag_id, standoff, rot, save_dir, 0
 
     def __call__(self, jpeg):
@@ -49,7 +53,7 @@ class CamTag:
             view = img if not self.rot else cv2.rotate(img, {90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180,
                                                             270: cv2.ROTATE_90_COUNTERCLOCKWISE}[self.rot])
             cv2.imwrite(str(self.save_dir / f"frame_{self.n:03d}.jpg"), view)
-        corners, ids, _ = self.det.detectMarkers(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY))
+        corners, ids, _ = self.detect(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY))
         if ids is None or self.tag_id not in ids.ravel():
             return {"seen": False, "fresh": True, "frame": self.n, "ids": [] if ids is None else ids.ravel().tolist()}
         c = corners[list(ids.ravel()).index(self.tag_id)].reshape(4, 2).astype(float)
