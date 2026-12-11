@@ -30,6 +30,7 @@ def main():
     p.add_argument("--settings", type=json.loads, default={})
     p.add_argument("--tag-id", type=int)
     p.add_argument("--cam-rot", type=int, default=0, choices=[0, 90, 180, 270])
+    p.add_argument("--marker-size", type=float, help="tag black-square side (m); default from aruco_config")
     p.add_argument("--frames", type=Path, help="directory for camera frames seen by the planner")
     a = p.parse_args()
     trace = a.trace.open("x")
@@ -38,7 +39,7 @@ def main():
     if a.tag_id is not None:
         if a.frames:
             a.frames.mkdir(parents=True, exist_ok=True)
-        tag = CamTag(a.tag_id, card.get("params", {}).get("standoff_m", 0.2), a.cam_rot, a.frames)
+        tag = CamTag(a.tag_id, card.get("params", {}).get("standoff_m", 0.2), a.cam_rot, a.frames, a.marker_size)
     hw = DashboardBackend(trace=trace, tag=tag)
     say = lambda *m: print(*m, file=sys.stderr, flush=True)  # noqa: E731
     st = hw._call("/api/policy/status")

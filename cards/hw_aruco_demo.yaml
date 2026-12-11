@@ -10,7 +10,7 @@ task: >-
   ALIGN: at the standoff, turn by obs.tag.normal_yaw_rad if its size > 0.26 rad.
   Then stop and reply done=true. Tag fields are camera-frame estimates (head assumed at HOME).
   obs also has tilt_deg, max_action, gyro, runtime_mode, fault.
-params: {target_id: 1, standoff_m: 0.35}
+params: {target_id: 1, standoff_m: 0.25}
 memory: {}
 budget:
   max_recoveries: 0

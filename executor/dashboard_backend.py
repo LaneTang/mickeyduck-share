@@ -21,7 +21,7 @@ MAX_WALK_S = 5.0
 
 
 class CamTag:
-    def __init__(self, tag_id=1, standoff=0.2, rot=0, save_dir=None):
+    def __init__(self, tag_id=1, standoff=0.2, rot=0, save_dir=None, marker_size=None):
         import cv2
         import numpy as np
         import yaml
@@ -32,7 +32,7 @@ class CamTag:
         self.cv2, self.np = cv2, np
         self.K = np.array(cam["camera_matrix"]["data"], float).reshape(3, 3)
         self.D = np.array(cam["distortion_coefficients"]["data"], float)
-        h = cfg["marker_size"] / 2
+        h = float(marker_size or cfg["marker_size"]) / 2
         self.obj = np.array([[-h, h, 0], [h, h, 0], [h, -h, 0], [-h, -h, 0]], float)
         self.bias = float(cfg.get("real_distance_bias_m", 0))
         self.det = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(getattr(cv2.aruco, cfg["dictionary"])),
@@ -60,7 +60,7 @@ class CamTag:
         p = p * max(0.0, 1 - self.bias / float(np.linalg.norm(p)))
         n = cv2.Rodrigues(rvec)[0][:, 2]                      # out of the tag face, toward the camera
         # planar: x fwd = cv z; y left depends on camera roll (rot = image rotation that makes it upright)
-        left = {0: lambda v: -v[0], 270: lambda v: -v[1], 90: lambda v: v[1], 180: lambda v: v[0]}[self.rot]
+        left = {0: lambda v: -v[0], 270: lambda v: v[1], 90: lambda v: -v[1], 180: lambda v: v[0]}[self.rot]
         P = np.array([p[2], left(p)])
         N = np.array([n[2], left(n)])
         N = N / (np.linalg.norm(N) or 1)
