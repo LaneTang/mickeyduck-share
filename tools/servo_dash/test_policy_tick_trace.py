@@ -25,8 +25,9 @@ class Model:
 
 
 class Hardware:
-    def __init__(self, tilted=False):
+    def __init__(self, tilted=False, silent=False, stale=False):
         self.tilted = tilted
+        self.silent, self.stale = silent, stale
         self.reads = 0
         self.goals = []
         self.torques = []
@@ -35,7 +36,7 @@ class Hardware:
         self.reads += 1
         if self.reads == 8:
             self.runner.mode = "idle"
-        return {sid: 2048 for sid in ids}
+        return {sid: None if self.silent and self.reads > 1 else 2048 for sid in ids}
 
     def write_goals(self, goals):
         self.goals.append(dict(goals))
@@ -50,12 +51,12 @@ class Hardware:
         return [23]
 
     def imu(self):
-        return time.time(), [0., 0., .02], ([math.sqrt(.75), 0., .5] if self.tilted else [0., 0., 1.])
+        return time.time()-(1 if self.stale else 0), [0., 0., .02], ([math.sqrt(.75), 0., .5] if self.tilted else [0., 0., 1.])
 
 
 class TraceTests(unittest.TestCase):
-    def run_fake(self, mode="live", tilted=False):
-        hw = Hardware(tilted)
+    def run_fake(self, mode="live", tilted=False, silent=False, stale=False):
+        hw = Hardware(tilted, silent, stale)
         runner = PolicyRunner(hw, lambda: {}, lambda value: None, threading.Lock())
         runner.model = Model()
         runner.mode = mode
@@ -93,6 +94,20 @@ class TraceTests(unittest.TestCase):
         trace, hw = self.run_fake(mode="shadow")
         self.assertEqual(hw.goals, [])
         self.assertTrue(all(not r["goal_written"] for r in trace["records"] if r["type"] == "tick"))
+
+    def test_silent_servo_preserves_all_three_missed_reads(self):
+        trace, hw = self.run_fake(silent=True)
+        reads = [r for r in trace["records"] if r["type"] == "read_error"]
+        self.assertEqual([r["consecutive"] for r in reads], [1, 2, 3])
+        self.assertTrue(all(r["measured_raw"] == [None] for r in reads))
+        self.assertIn("silent for 3 ticks", trace["records"][-2]["reason"])
+        self.assertEqual(len(hw.goals), 1)  # Only the initial hold, no inferred policy goals.
+
+    def test_stale_imu_preserves_sample_and_consume_times(self):
+        trace, hw = self.run_fake(stale=True)
+        event = next(r for r in trace["records"] if r["type"] == "imu_error")
+        self.assertGreater(event["imu_read_wall_s"]-event["imu_sample_wall_s"], .9)
+        self.assertEqual(len(hw.goals), 1)
 
     def test_ring_is_bounded_and_new_run_clears_it(self):
         trace = PolicyTrace(capacity=2)
