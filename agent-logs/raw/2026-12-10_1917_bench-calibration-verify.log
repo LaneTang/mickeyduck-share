@@ -1,0 +1,7 @@
+55ec95915d43a965cb2648bf88f7dbe9d1081dbca32e59aa284368347f1869f2
+Measured encoder limits matched: 15 ; HOME encoder round trips: 14
+IMU max difference between installed rotation and bench matrix: 0.00000485
+Current body tilt from dashboard gravity and installed mount: 11.0 degrees (dashboard condition: ok (still))
+Physical calibration gate: mouth: measured model zero, sign and travel are required
+55ec95915d43a965cb2648bf88f7dbe9d1081dbca32e59aa284368347f1869f2  /home/mickey/servo_dash/calibration.json
+run.sh          /home/mickey/servo_dash/.run.lock
