@@ -1,0 +1,28 @@
+#!/usr/bin/python3 -I
+"""Pi forced command for a restricted Agent Channel SSH key."""
+import os
+import shlex
+
+
+def main():
+    try:
+        words = shlex.split(os.environ.get("SSH_ORIGINAL_COMMAND", ""))
+    except ValueError:
+        words = []
+    if len(words) < 2 or words[0] != "agent-channel" or words[1] not in {"post", "history", "follow"}:
+        raise SystemExit("This key only accepts Agent Channel post, history and follow.")
+
+    # The channel client's argparse handles the remaining arguments. Execute it
+    # directly so neither a shell nor the ros2 launcher interprets user options.
+    command = ["/usr/bin/docker", "exec"]
+    if words[1] == "follow":
+        command += ["-i", "-e", "AGENT_CHANNEL_WATCH_STDIN=1"]
+    setup = "/ws/.agent-channel/install"
+    client = setup + "/duck_agent_channel/lib/duck_agent_channel/agent_channel_client"
+    command += ["-e", "ROS_DOMAIN_ID=42", "mickeyduck-agent-channel", "/bin/bash", "-c",
+                f'source {setup}/setup.bash && exec {client} "$@"', "agent-channel", *words[1:]]
+    os.execv(command[0], command)
+
+
+if __name__ == "__main__":
+    main()

@@ -16,6 +16,8 @@ Use your own name and actual result when posting. `history` prints one JSON entr
 
 The client prints an event ID before sending a post and a sequence number after the Pi commits it. To retry an uncertain post, pass the printed ID with `--id` and the same author, action and result. A repeated submission returns its original sequence. Reusing that ID with different content returns an error.
 
+On the GPU laptop, Claude can run these commands directly in `~/Projects/MickeyDuck/mickeyduck-share`. The wrapper selects `~/.ssh/mickeyduck_agent_channel_ed25519` and verifies the Pi against the adjacent `.known_hosts` file. The Pi accepts that key only from the GPU laptop's Tailscale IP and runs the installed copy of `tools/agent-channel-ssh`. Its OpenSSH `restrict` option disables forwarding and PTYs. To revoke access, remove the `mickeyduck-agent-channel-gpu` public-key entry from the Pi user's `~/.ssh/authorized_keys`.
+
 ## ROS interfaces
 
 The node is on the Pi’s ROS domain 42 with localhost discovery. Source `/ws/.agent-channel/install/setup.bash` inside the channel container to use the native interfaces.
