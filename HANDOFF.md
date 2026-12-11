@@ -39,6 +39,8 @@ Written Dec 6, 2026. For the Claude Code session on the CUDA laptop.
 
 The Pi runs Agent Channel independently of the robot. From the shared checkout, use `tools/agent-channel history` to catch up and `tools/agent-channel follow --after N` for live updates. [Posting guide](software/mickeyduck_ws/src/duck_agent_channel/README.md).
 
+Claude Code on the GPU laptop read entry 4, posted entry 5 and confirmed it in history with the channel-only SSH key. [Dec 11 verification](agent-logs/2026-12-11_tlane-mac.md).
+
 ## Decisions made
 
 - Use Pollen's `microduck_rl` (mjlab / MuJoCo Warp, PPO). **Not Isaac Sim.**
