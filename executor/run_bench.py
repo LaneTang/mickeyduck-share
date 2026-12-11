@@ -72,7 +72,8 @@ def main():
     parser.add_argument("--n", type=int, default=50)
     parser.add_argument("--seed-start", type=int, default=10000)
     parser.add_argument("--conditions", nargs="+", choices=CONDITIONS, default=list(CONDITIONS))
-    parser.add_argument("--planner", nargs="+", help="JSON stdin/stdout planner command; put last")
+    parser.add_argument("--planner", nargs=argparse.REMAINDER,
+                        help="JSON stdin/stdout planner command; must be last, its own flags pass through")
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--task", default="Mjlab-Velocity-Flat-MickeyDuck-HD1910-tether-bench")
     parser.add_argument("--max-steps", type=int, help="override only for a labelled smoke run")
