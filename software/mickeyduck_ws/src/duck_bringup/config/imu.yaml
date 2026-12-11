@@ -2,5 +2,5 @@ device: /dev/i2c-3
 address: 0x4B
 interrupt_chip: /dev/gpiochip0
 interrupt_line: 25
-# Rotation of sensor vectors into the training body frame, pending measurement.
-body_from_imu_quaternion_xyzw: null
+# Dashboard sensor-to-trunk fit from two still poses 22 degrees apart, 17:59 EST.
+body_from_imu_quaternion_xyzw: [0.0200399414, 0.0330299416, 0.7277466918, 0.6847570198]

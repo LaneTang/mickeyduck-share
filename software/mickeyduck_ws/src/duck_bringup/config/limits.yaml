@@ -1,18 +1,17 @@
-# Dashboard feedback counts after firmware offset. null = no saved range.
-# The dashboard widened neck_pitch on Dec 10. Recheck its physical endpoints.
+# Measured feedback counts after the 18:50 homing, from the Pi bench dashboard.
 range_counts:
-  left_hip_yaw: null
-  left_hip_roll: [1708, 2293]
-  left_hip_pitch: null
-  left_knee: [1074, 3237]
-  left_ankle: [1239, 2944]
-  neck_pitch: [1448, 3444]
-  head_pitch: [1300, 2885]
-  head_yaw: [1322, 2426]
-  head_roll: [1889, 2216]
-  mouth: [1607, 2058]
-  right_hip_yaw: null
-  right_hip_roll: null
-  right_hip_pitch: null
-  right_knee: [665, 2871]
-  right_ankle: null
+  left_hip_yaw: [1661, 2193]
+  left_hip_roll: [1709, 2289]
+  left_hip_pitch: [1373, 2807]
+  left_knee: [1091, 3372]
+  left_ankle: [1226, 2980]
+  neck_pitch: [1366, 3064]
+  head_pitch: [1137, 2748]
+  head_yaw: [1362, 2831]
+  head_roll: [1892, 2233]
+  mouth: [1594, 2055]
+  right_hip_yaw: [1600, 2530]
+  right_hip_roll: [1845, 2395]
+  right_hip_pitch: [873, 2089]
+  right_knee: [869, 2799]
+  right_ankle: [1272, 2933]
