@@ -1460,6 +1460,14 @@ def main():
     threading.Thread(target=TOF.run, daemon=True).start()
     threading.Thread(target=CAM.run, daemon=True).start()
     threading.Thread(target=IMU.run, daemon=True).start()
+    for d in MODEL_DIRS:  # load the official velstand policy at start, if it is there
+        f = d / "velstand.onnx"
+        if f.is_file():
+            try:
+                print(POLICY.load(str(f), policy_id_of)["msg"], flush=True)
+            except Exception as e:  # noqa: BLE001
+                print(f"velstand not loaded: {e}", flush=True)
+            break
     print(f"bench dashboard on http://{a.host}:{a.port}", flush=True)
     ThreadingHTTPServer((a.host, a.port), H).serve_forever()
 
