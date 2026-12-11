@@ -1,0 +1,46 @@
+== ros_hw_20261211_c.log
+[INFO] [launch]: All log files can be found below /ws/.home/.ros/log/2026-12-11-14-48-15-710722-microduck-1
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [fast_container-1]: process started with pid [31]
+[INFO] [rosbridge_websocket-2]: process started with pid [32]
+[rosbridge_websocket-2] [INFO] [1797000496.603174932] [console_bridge]: Rosbridge WebSocket server started on port 9090
+[rosbridge_websocket-2] [INFO] [1797000497.049939705] [console_bridge]: Calling services in new thread
+[rosbridge_websocket-2] [INFO] [1797000497.050565912] [console_bridge]: Sending action goals in new thread
+[rosbridge_websocket-2] [INFO] [1797000497.051732880] [console_bridge]: Client connected. 1 clients total.
+[rosbridge_websocket-2] [INFO] [1797000497.063097893] [console_bridge]: [Client e0a9b636-b5c0-4532-8e4d-8f287d92d8b3] Subscribed to /console/heartbeat_ack
+[rosbridge_websocket-2] [INFO] [1797000497.065541829] [console_bridge]: [Client e0a9b636-b5c0-4532-8e4d-8f287d92d8b3] Subscribed to /console/challenge
+[rosbridge_websocket-2] [INFO] [1797000497.070690574] [console_bridge]: [Client e0a9b636-b5c0-4532-8e4d-8f287d92d8b3] Subscribed to /robot_state
+[rosbridge_websocket-2] [INFO] [1797000497.139285412] [console_bridge]: [Client e0a9b636-b5c0-4532-8e4d-8f287d92d8b3] Subscribed to /camera/image/compressed
+[rosbridge_websocket-2] [INFO] [1797000497.141736812] [console_bridge]: [Client e0a9b636-b5c0-4532-8e4d-8f287d92d8b3] Subscribed to /tof/range
+[rosbridge_websocket-2] [INFO] [1797000497.143864580] [console_bridge]: [Client e0a9b636-b5c0-4532-8e4d-8f287d92d8b3] Subscribed to /planner/log
+[fast_container-1] [INFO] [1797000497.328712520] [local_controller]: HD-1910M by servo: mode[33]={20: 4, 21: 4, 22: 4, 23: 4, 24: 4, 30: 4, 31: 4, 32: 4, 33: 4, 34: 4, 10: 4, 11: 4, 12: 4, 13: 4, 14: 4}, EEPROM[21]={20: 32, 21: 32, 22: 32, 23: 32, 24: 32, 30: 32, 31: 32, 32: 32, 33: 32, 34: 32, 10: 32, 11: 32, 12: 32, 13: 32, 14: 32}, active[50]={20: 5, 21: 5, 22: 5, 23: 5, 24: 5, 30: 5, 31: 5, 32
+[fast_container-1] [INFO] [1797000507.360126020] [primitive_executor]: 50 Hz fast path: 500 frames, 0 missed deadlines, worst release-to-write 10.69 ms
+[fast_container-1] [INFO] [1797000517.360697826] [primitive_executor]: 50 Hz fast path: 1000 frames, 0 missed deadlines, worst release-to-write 10.88 ms
+[fast_container-1] [INFO] [1797000527.363841953] [primitive_executor]: 50 Hz fast path: 1500 frames, 0 missed deadlines, worst release-to-write 17.34 ms
+[fast_container-1] [WARN] [1797000527.559278587] [local_controller]: unhealthy frame: silent servos [], error flags {}, non-finite [], imu missing
+[fast_container-1] [ERROR] [1797000527.642345007] [local_controller]: SENSOR_FAULT: no healthy feedback for 103 ms; last bad frame: silent servos [], error flags {}, non-finite [], imu missing
+[fast_container-1] [WARN] [1797000528.542598879] [sensor_node]: tof: Timeout waiting for VL53L0X!
+[fast_container-1] [INFO] [1797000537.360209157] [primitive_executor]: 50 Hz fast path: 2000 frames, 0 missed deadlines, worst release-to-write 17.34 ms
+[fast_container-1] [INFO] [1797000547.362550606] [primitive_executor]: 50 Hz fast path: 2500 frames, 1 missed deadlines, worst release-to-write 20.89 ms
+[fast_container-1] [INFO] [1797000557.360854534] [primitive_executor]: 50 Hz fast path: 3000 frames, 1 missed deadlines, worst release-to-write 20.89 ms
+[fast_container-1] [INFO] [1797000567.360379574] [primitive_executor]: 50 Hz fast path: 3500 frames, 1 missed deadlines, worst release-to-write 20.89 ms
+== ros_hw_20261211_d.log
+[INFO] [launch]: All log files can be found below /ws/.home/.ros/log/2026-12-11-14-49-33-573374-microduck-1
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [fast_container-1]: process started with pid [31]
+[INFO] [rosbridge_websocket-2]: process started with pid [32]
+[rosbridge_websocket-2] [INFO] [1797000574.465739819] [console_bridge]: Rosbridge WebSocket server started on port 9090
+[rosbridge_websocket-2] [INFO] [1797000575.079347711] [console_bridge]: Calling services in new thread
+[rosbridge_websocket-2] [INFO] [1797000575.079972881] [console_bridge]: Sending action goals in new thread
+[rosbridge_websocket-2] [INFO] [1797000575.081210238] [console_bridge]: Client connected. 1 clients total.
+[rosbridge_websocket-2] [INFO] [1797000575.089945665] [console_bridge]: [Client 58cb3fde-844e-4819-954c-e7519ba2e3c6] Subscribed to /console/heartbeat_ack
+[rosbridge_websocket-2] [INFO] [1797000575.092707288] [console_bridge]: [Client 58cb3fde-844e-4819-954c-e7519ba2e3c6] Subscribed to /console/challenge
+[rosbridge_websocket-2] [INFO] [1797000575.097920052] [console_bridge]: [Client 58cb3fde-844e-4819-954c-e7519ba2e3c6] Subscribed to /robot_state
+[rosbridge_websocket-2] [INFO] [1797000575.173365420] [console_bridge]: [Client 58cb3fde-844e-4819-954c-e7519ba2e3c6] Subscribed to /camera/image/compressed
+[rosbridge_websocket-2] [INFO] [1797000575.176001061] [console_bridge]: [Client 58cb3fde-844e-4819-954c-e7519ba2e3c6] Subscribed to /tof/range
+[rosbridge_websocket-2] [INFO] [1797000575.178388349] [console_bridge]: [Client 58cb3fde-844e-4819-954c-e7519ba2e3c6] Subscribed to /planner/log
+[fast_container-1] [INFO] [1797000575.194754847] [local_controller]: HD-1910M by servo: mode[33]={20: 4, 21: 4, 22: 4, 23: 4, 24: 4, 30: 4, 31: 4, 32: 4, 33: 4, 34: 4, 10: 4, 11: 4, 12: 4, 13: 4, 14: 4}, EEPROM[21]={20: 32, 21: 32, 22: 32, 23: 32, 24: 32, 30: 32, 31: 32, 32: 32, 33: 32, 34: 32, 10: 32, 11: 32, 12: 32, 13: 32, 14: 32}, active[50]={20: 5, 21: 5, 22: 5, 23: 5, 24: 5, 30: 5, 31: 5, 32
+[fast_container-1] [INFO] [1797000585.225573166] [primitive_executor]: 50 Hz fast path: 500 frames, 0 missed deadlines, worst release-to-write 14.09 ms
+[fast_container-1] [WARN] [1797000591.968511468] [local_controller]: unhealthy frame: silent servos [14], error flags {}, non-finite ['right_ankle'], imu ok
+[fast_container-1] [INFO] [1797000595.227850765] [primitive_executor]: 50 Hz fast path: 1000 frames, 0 missed deadlines, worst release-to-write 14.92 ms
+[fast_container-1] [INFO] [1797000605.225742620] [primitive_executor]: 50 Hz fast path: 1500 frames, 0 missed deadlines, worst release-to-write 14.92 ms
