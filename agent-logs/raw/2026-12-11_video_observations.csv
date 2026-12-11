@@ -1,0 +1,5 @@
+video,reviewed_interval_s,observation,limitation
+05.39.35,0–169 (12 sampled frames),Side/oblique views show hand contact at trunk in many sampled frames; cable bundle trails behind to bench supply; feet on tabletop.,Direct support confounds balance; snapshots cannot establish continuous foot clearance.
+06.03.00,0–42.33 (12 sampled frames),Front view; operator lifts/repositions supply and handles cables near robot while feet remain near tabletop; head orientation changes.,Operator arm occludes trunk in several samples; head angle is not trunk pitch.
+06.11.40,0–17.27 (12 sampled frames),Oblique view shows hands holding supply and handling cable bundle behind robot; no clear direct trunk grip in sampled views.,Cable forces unmeasured; hand contact partly occluded; cannot label unsupported standing.
+06.11.40,8.0 (full-resolution frame),Both feet visible on table; cables connect trunk/head to hand-supported supply behind robot; rubber bands wrap feet.,Camera perspective and foot occlusion prevent sole contact-area or force-distribution measurement.
