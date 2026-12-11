@@ -7,6 +7,11 @@ import statistics
 from pathlib import Path
 
 
+def median_or_none(values):
+    values = list(values)
+    return statistics.median(values) if values else None
+
+
 def report(paths):
     groups = collections.defaultdict(list)
     excluded = []
@@ -28,6 +33,10 @@ def report(paths):
                 value = end[field]
                 if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
                     raise ValueError("invalid summary metric")
+            for field in ("final_range_m", "final_lateral_m", "final_heading_rad"):
+                value = end.get(field)
+                if value is not None and (type(value) not in (int, float) or not math.isfinite(value)):
+                    raise ValueError("invalid final-error metric")
             if not all(isinstance(start[key], str) for key in ("mode", "condition", "policy_id")):
                 raise ValueError("invalid grouping fields")
             seen.add(start["episode_id"])
@@ -44,16 +53,38 @@ def report(paths):
                          tokens=sum(e["tokens"] for e in episodes),
                          interventions=sum(e["interventions"] for e in episodes),
                          falls=sum(e["falls"] for e in episodes)))
+        row = rows[-1]
+        for metric in ("llm_calls", "tokens", "falls", "interventions"):
+            row["mean_" + metric] = row[metric]/len(episodes)
+        successes = [e for e in episodes if e["outcome"] == "success"]
+        row["median_success_time_s"] = median_or_none(e["time_s"] for e in successes)
+        row["success_time_samples"] = len(successes)
+        for source, metric, target in (
+                ("final_range_m", "plane_distance_error_m", .2),
+                ("final_lateral_m", "lateral_error_m", 0.),
+                ("final_heading_rad", "heading_error_rad", 0.)):
+            values = [abs(e[source]-target) for e in episodes if e.get(source) is not None]
+            row["median_final_" + metric] = median_or_none(values)
+            row["final_" + metric + "_samples"] = len(values)
     return {"groups": rows, "excluded_incomplete_or_invalid": excluded}
 
 
 def markdown(data):
-    columns = ["Mode", "Condition", "Policy", "Trials", "Success %", "Mean seconds", "LLM calls", "Tokens", "Falls", "Interventions"]
-    lines = ["| " + " | ".join(columns) + " |", "|" + "|".join(["---"]*len(columns)) + "|"]
+    fields = [("Mode", "mode"), ("Condition", "condition"), ("Policy", "policy_id"),
+              ("Trials", "episodes"), ("Success %", "success_pct"), ("Mean seconds", "mean_time_s"),
+              ("Median success seconds", "median_success_time_s")]
+    for label, key in (("LLM calls", "llm_calls"), ("Tokens", "tokens"),
+                       ("Falls", "falls"), ("Interventions", "interventions")):
+        fields.extend([(label + " total", key), (label + "/episode", "mean_" + key)])
+    for label, key in (("Plane error m", "plane_distance_error_m"),
+                       ("Lateral error m", "lateral_error_m"), ("Heading error rad", "heading_error_rad")):
+        fields.extend([("Median " + label, "median_final_" + key),
+                       (label + " samples", "final_" + key + "_samples")])
+    lines = ["| " + " | ".join(label for label, _ in fields) + " |",
+             "|" + "|".join(["---"]*len(fields)) + "|"]
     for row in data["groups"]:
-        values = [row["mode"], row["condition"], row["policy_id"], row["episodes"],
-                  round(row["success_pct"], 1), round(row["mean_time_s"], 2),
-                  row["llm_calls"], row["tokens"], row["falls"], row["interventions"]]
+        values = [row[key] for _, key in fields]
+        values = ["—" if v is None else round(v, 4) if isinstance(v, float) else v for v in values]
         lines.append("| " + " | ".join(str(v).replace("|", "/").replace("\n", " ") for v in values) + " |")
     return "\n".join(lines)
 
