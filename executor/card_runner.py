@@ -174,6 +174,7 @@ class CardRunner:
                 before = obs
                 if self.backend.now() >= self.deadline:
                     break
+                action_started = self.backend.now()
                 result = self.backend.execute(action, timeout=self.deadline-self.backend.now())
                 obs = dict(self.backend.observe())
                 observed_status = obs.get("last", {}).get("status")
@@ -188,6 +189,9 @@ class CardRunner:
                     self.steps_without_progress += 1
                 record = dict(state=self.state, decider=decider, primitive=action, result=result,
                               observation=obs, before=before, tokens=0)
+                if self.log.mode == "sim":
+                    record.update(sim_start_s=action_started-self.started,
+                                  sim_end_s=self.backend.now()-self.started)
                 self.log.write("turn", **record)
                 self.recent.append(record)
                 if (obs.get("fell") or result["status"] in ("fell", "fault", "estop")
@@ -231,6 +235,7 @@ class CardRunner:
             finally:
                 self.log.finish(outcome, observation=obs, steps=self.steps,
                                 notes="Card completion requires independent task scoring for benchmark success.",
+                                **({"sim_time_s": self.backend.now()-self.started} if self.log.mode == "sim" else {}),
                                 **(self.backend.score.metrics if hasattr(self.backend, "score") else {}))
 
 

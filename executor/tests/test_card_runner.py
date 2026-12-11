@@ -56,6 +56,9 @@ class Tests(unittest.TestCase):
         self.assertEqual(CardRunner(card(), fake, self.log).run(), "card_complete")
         rows = [json.loads(x) for x in self.path.read_text().splitlines()]
         self.assertEqual(rows[1]["primitive"]["args"]["angle"], .5)
+        self.assertEqual(rows[1]["sim_start_s"], 0)
+        self.assertEqual(rows[1]["sim_end_s"], 1)
+        self.assertEqual(rows[-1]["sim_time_s"], 1)
         self.assertTrue(fake.stopped)
 
     def test_fall_after_action_cannot_complete_card(self):

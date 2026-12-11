@@ -72,7 +72,7 @@ def main():
                     if args.split != "practice":
                         raise ValueError("reset disabled for test episodes")
                     if not log.finished:
-                        log.finish("reset")
+                        log.finish("reset", sim_time_s=sim.t)
                     response = begin(args.seed + episode)
                 elif command == "observe":
                     response = backend.observe()
@@ -83,16 +83,18 @@ def main():
                         raise ValueError("episode time budget exhausted")
                     action = request["value"]
                     before = backend.observe()
+                    action_started = sim.t
                     result = backend.execute(action, timeout=max(0, 60-sim.t))
                     response = backend.observe()
                     log.write("turn", state="practice", decider="llm", primitive=action,
-                              before=before, result=result, observation=response, tokens=0)
+                              before=before, result=result, observation=response, tokens=0,
+                              sim_start_s=action_started, sim_end_s=sim.t)
                 elif command == "finish":
                     backend.stop()
                     # Ground truth appears only in scoring output.
                     metrics = backend.score.metrics
                     outcome = backend.score.failure or ("success" if backend.score.success else "fail")
-                    log.finish(outcome, **metrics, notes="Independent ground-truth task scoring.")
+                    log.finish(outcome, **metrics, sim_time_s=sim.t, notes="Independent ground-truth task scoring.")
                     response = dict(metrics, outcome=outcome)
                 else:
                     raise ValueError("unknown command")
@@ -113,7 +115,7 @@ def main():
     finally:
         backend.stop()
         if not log.finished:
-            log.finish("interrupted")
+            log.finish("interrupted", sim_time_s=sim.t)
         server.server_close()
         sim.env.close()
 

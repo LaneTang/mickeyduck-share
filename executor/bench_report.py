@@ -37,6 +37,9 @@ def report(paths):
                 value = end.get(field)
                 if value is not None and (type(value) not in (int, float) or not math.isfinite(value)):
                     raise ValueError("invalid final-error metric")
+            sim_time = end.get("sim_time_s")
+            if sim_time is not None and (type(sim_time) not in (int, float) or not math.isfinite(sim_time) or sim_time < 0):
+                raise ValueError("invalid simulation time")
             if not all(isinstance(start[key], str) for key in ("mode", "condition", "policy_id")):
                 raise ValueError("invalid grouping fields")
             seen.add(start["episode_id"])
@@ -60,6 +63,12 @@ def report(paths):
         successes = [e for e in episodes if e["outcome"] == "success"]
         row["median_success_time_s"] = median_or_none(e["time_s"] for e in successes)
         row["success_time_samples"] = len(successes)
+        sim_times = [e["sim_time_s"] for e in episodes if e.get("sim_time_s") is not None]
+        success_sim_times = [e["sim_time_s"] for e in successes if e.get("sim_time_s") is not None]
+        row["mean_sim_time_s"] = statistics.mean(sim_times) if sim_times else None
+        row["sim_time_samples"] = len(sim_times)
+        row["median_success_sim_time_s"] = median_or_none(success_sim_times)
+        row["success_sim_time_samples"] = len(success_sim_times)
         for source, metric, target in (
                 ("final_range_m", "plane_distance_error_m", .2),
                 ("final_lateral_m", "lateral_error_m", 0.),
@@ -72,8 +81,10 @@ def report(paths):
 
 def markdown(data):
     fields = [("Mode", "mode"), ("Condition", "condition"), ("Policy", "policy_id"),
-              ("Trials", "episodes"), ("Success %", "success_pct"), ("Mean seconds", "mean_time_s"),
-              ("Median success seconds", "median_success_time_s")]
+              ("Trials", "episodes"), ("Success %", "success_pct"), ("Mean wall seconds", "mean_time_s"),
+              ("Median success wall seconds", "median_success_time_s"),
+              ("Mean sim seconds", "mean_sim_time_s"), ("Sim time samples", "sim_time_samples"),
+              ("Median success sim seconds", "median_success_sim_time_s")]
     for label, key in (("LLM calls", "llm_calls"), ("Tokens", "tokens"),
                        ("Falls", "falls"), ("Interventions", "interventions")):
         fields.extend([(label + " total", key), (label + "/episode", "mean_" + key)])

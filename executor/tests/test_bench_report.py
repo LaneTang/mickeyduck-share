@@ -50,9 +50,9 @@ class ReportTests(unittest.TestCase):
 
     def test_means_success_times_and_final_errors(self):
         paths = [self.episode("a", "success"), self.episode("b", "fail")]
-        metrics = [dict(time_s=6, llm_calls=2, tokens=40, falls=0, interventions=0,
+        metrics = [dict(time_s=6, sim_time_s=2, llm_calls=2, tokens=40, falls=0, interventions=0,
                         final_range_m=.15, final_lateral_m=-.02, final_heading_rad=-.1),
-                   dict(time_s=60, llm_calls=4, tokens=80, falls=1, interventions=2,
+                   dict(time_s=60, sim_time_s=40, llm_calls=4, tokens=80, falls=1, interventions=2,
                         final_range_m=.45, final_lateral_m=.1, final_heading_rad=.5)]
         for path, fields in zip(paths, metrics):
             rows = [json.loads(line) for line in path.read_text().splitlines()]
@@ -65,6 +65,9 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(row["mean_falls"], .5)
         self.assertEqual(row["mean_interventions"], 1)
         self.assertEqual(row["median_success_time_s"], 6)
+        self.assertEqual(row["mean_sim_time_s"], 21)
+        self.assertEqual(row["median_success_sim_time_s"], 2)
+        self.assertEqual(row["sim_time_samples"], 2)
         self.assertAlmostEqual(row["median_final_plane_distance_error_m"], .15)
         self.assertAlmostEqual(row["median_final_lateral_error_m"], .06)
         self.assertAlmostEqual(row["median_final_heading_error_rad"], .3)
@@ -74,6 +77,8 @@ class ReportTests(unittest.TestCase):
         data = report([self.episode("a", "card_complete")])
         row = data["groups"][0]
         self.assertIsNone(row["median_success_time_s"])
+        self.assertIsNone(row["mean_sim_time_s"])
+        self.assertEqual(row["sim_time_samples"], 0)
         self.assertIsNone(row["median_final_plane_distance_error_m"])
         self.assertEqual(row["final_plane_distance_error_m_samples"], 0)
         self.assertIn("—", markdown(data))
