@@ -102,8 +102,9 @@ def main():
             stack.callback(control.close)
             if not fake:
                 policy = yaml.safe_load((config / "policy.yaml").read_text())
+                saved = control.boards.gains(saved=True)
                 gains = control.boards.gains()
-                control.get_logger().info(f"HD-1910 position P register by servo: {gains}")
+                control.get_logger().info(f"HD-1910M P gain by servo: EEPROM[21]={saved}, active[50]={gains}")
                 expected = policy["verified_position_p_register"]
                 if expected is None or any(value != expected for value in gains.values()):
                     raise ValueError("verify the measured firmware gain against the training model before arming")

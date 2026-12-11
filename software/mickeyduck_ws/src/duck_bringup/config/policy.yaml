@@ -1,6 +1,6 @@
 # Trial 1 is the fake-graph test fixture. Select the physical demo policy explicitly.
 fake_model: /ws/models/trial1_model_3399.onnx
 training_kp_fw: 5.0
-# HD-1910 register 21 raw value corresponding to the training firmware gain.
-# Populate after confirming the register units and checking the bench firmware.
+# Expected working P byte at HD-1910M register 50. Register 21 supplies the boot default.
+# Populate after verifying the installed firmware and its settings against training.
 verified_position_p_register: null

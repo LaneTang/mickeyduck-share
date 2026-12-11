@@ -48,10 +48,11 @@ The keyboard accepts typed primitive arguments, `stop`, `!` for e-stop and
 ## Physical bring-up
 
 The controller uses the three board serial numbers in `config/joints.yaml`.
-Fill measured model-frame zeros, signs and encoder travel in the installed
-`duck_bringup/config` from the corresponding source files. Set the measured
-IMU-to-body quaternion in `imu.yaml` and the verified raw position P register
-corresponding to the training gain in `policy.yaml`. Rebuild after source edits.
+Update `duck_bringup/config` with measured model-frame zeros, signs, encoder
+travel and IMU mount. Rebuild after editing the source configuration.
+During startup the controller reads the HD-1910M saved P gain (register 21)
+and the working P gain (register 50). Every working gain must match the verified
+raw value for the training policy in `policy.yaml`.
 The hardware path refuses incomplete calibration. A level gravity measurement
 alone cannot identify the yaw-axis alignment.
 

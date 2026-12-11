@@ -104,9 +104,12 @@ class ServoBoards:
         return {sid: row for board in self._all(lambda _, bus: bus.feedback())
                 for sid, row in board.items()}
 
-    def gains(self):
+    def gains(self, *, saved=False):
+        # HD-1910M seeds the working P byte (50) from EEPROM (21) at power-up.
+        address = 21 if saved else 50
+
         def read_board(_, bus):
-            readings = bus._sync_read(21, 1)
+            readings = bus._sync_read(address, 1)
             return {sid: readings[sid][1][0] if sid in readings and not readings[sid][0] else None
                     for sid in bus.servo_ids}
         return {sid: p for board in self._all(read_board) for sid, p in board.items()}

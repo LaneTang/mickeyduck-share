@@ -11,7 +11,7 @@ import rclpy
 from sensor_msgs.msg import JointState
 from std_srvs.srv import Trigger
 
-from duck_control.buses import Calibration, NAMES
+from duck_control.buses import Calibration, NAMES, ServoBoards
 from duck_control.controller import LocalController
 from duck_executor.policy_runtime import HOME
 from duck_executor.primitives.policy import turn
@@ -151,3 +151,12 @@ def test_unconfirmed_estop_retries_without_rearming(controller, monkeypatch):
     c.off_retry = time.monotonic()
     c.watchdog()
     assert c.fault == "ESTOP" and all(not b._torque for b in c.boards.boards.values())
+
+
+def test_position_gain_reads_working_register_and_reports_missing_servos():
+    registers = {21: {20: (0, bytes([5])), 21: (0, bytes([5]))},
+                 50: {20: (0, bytes([12])), 21: (1, bytes([5]))}}
+    bus = SimpleNamespace(servo_ids=[20, 21, 22], _sync_read=lambda addr, length: registers[addr])
+    boards = SimpleNamespace(_all=lambda read: [read("L", bus)])
+    assert ServoBoards.gains(boards, saved=True) == {20: 5, 21: 5, 22: None}
+    assert ServoBoards.gains(boards) == {20: 12, 21: None, 22: None}
