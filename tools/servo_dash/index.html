@@ -154,10 +154,17 @@
         <label>forward <input type="range" id="pvx" min="-0.15" max="0.15" step="0.01" value="0"> <span id="pvxv">0</span> m/s</label>
         <label>sideways <input type="range" id="pvy" min="-0.1" max="0.1" step="0.01" value="0"> <span id="pvyv">0</span> m/s</label>
         <label>turn <input type="range" id="pwz" min="-0.6" max="0.6" step="0.05" value="0"> <span id="pwzv">0</span> rad/s</label>
-        <button id="phomepos">Set HOME position</button></div></li>
+        <button id="phomepos">Set HOME position</button></div>
+      <div class="bar" style="margin-top:6px"><b>Smoothing controller</b> (changes apply while running)
+        <label>max speed <input type="range" id="smax_speed_dps" min="5" max="344" step="5"> <span id="smax_speed_dpsv"></span> °/s</label>
+        <label>max accel <input type="range" id="smax_accel_dps2" min="50" max="3000" step="50"> <span id="smax_accel_dps2v"></span> °/s²</label>
+        <label>smoothing <input type="range" id="ssmooth" min="0.05" max="1" step="0.05"> <span id="ssmoothv"></span> (1 = off)</label>
+        <label>deadband <input type="range" id="sdeadband_deg" min="0" max="3" step="0.1"> <span id="sdeadband_degv"></span> °</label>
+        <label>action size <input type="range" id="saction_scale" min="0.1" max="1" step="0.05"> <span id="saction_scalev"></span> ×</label>
+        <label>fade-in <input type="range" id="sblend_s" min="0.5" max="10" step="0.5"> <span id="sblend_sv"></span> s</label></div></li>
   </ol>
   <table><tbody id="pstat"></tbody></table>
-  <table style="margin-top:6px"><thead><tr><th>Joint</th><th class="num">Now °</th><th class="num">HOME °</th><th class="num">Policy target °</th><th class="num">Action</th></tr></thead><tbody id="prun"></tbody></table>
+  <table style="margin-top:6px"><thead><tr><th>Joint</th><th class="num">Now °</th><th class="num">HOME °</th><th class="num">Policy target °</th><th class="num">Action</th><th class="num">Policy wiggle °/s</th><th class="num">Sent to servo °/s</th></tr></thead><tbody id="prun"></tbody></table>
 </section>
 
 <section class="card" id="setup">
@@ -516,6 +523,13 @@ $("#phomepos").onclick = async () => {  // stop the policy, zero the sliders, mo
   } catch (e) { log(e.message, "bad"); }
   pollPolicy(true);
 };
+const SKEYS = ["max_speed_dps", "max_accel_dps2", "smooth", "deadband_deg", "action_scale", "blend_s"];
+for (const k of SKEYS) $("#s" + k).onchange = () => pAct("settings", { [k]: +$("#s" + k).value });
+for (const k of SKEYS) $("#s" + k).oninput = () => { $("#s" + k + "v").textContent = $("#s" + k).value; };
+function showSettings() {
+  if (!pol?.settings) return;
+  for (const k of SKEYS) { const el = $("#s" + k); if (document.activeElement !== el) { el.value = pol.settings[k]; $("#s" + k + "v").textContent = pol.settings[k]; } }
+}
 for (const k of ["pvx", "pvy", "pwz"]) $("#" + k).oninput = () => { $("#" + k + "v").textContent = $("#" + k).value; sendCmd(); };
 function sendCmd() { if (pol && pol.mode !== "idle") P("cmd", { vx: +$("#pvx").value, vy: +$("#pvy").value, wz: +$("#pwz").value }).catch(() => {}); }
 setInterval(sendCmd, 200);  // heartbeat: the runner zeroes the command after 0.5 s without one
@@ -528,6 +542,7 @@ async function pollPolicy(once) {
     $("#pinfo").textContent = m ? `${m.path.split("/").pop()}: ${m.obs_len} inputs → ${m.act_len} joints, action scale ${m.action_scale}` : "not loaded";
     $("#pmode").textContent = pol.mode; $("#pmode").className = "mode " + pol.mode;
     $("#pfault").textContent = pErr || pol.fault || "";
+    showSettings();
     const st = pol.status || {};
     if (pol.mode !== "idle" && st.ticks) {
       setHTML("#pstat", row("loop", `${st.rate_hz} Hz, ${st.ticks} ticks, ${st.overruns} late`) +
@@ -536,7 +551,7 @@ async function pollPolicy(once) {
         row("command", `${st.cmd.vx} m/s, ${st.cmd.vy} m/s, ${st.cmd.wz} rad/s${st.cmd_expired ? " (expired → zero)" : ""}`) +
         row("largest action / target − now", `${st.max_action} / ${st.max_target_minus_q_deg}°`) +
         row("held by safety clamp (ticks)", Object.entries(st.clamped_ticks || {}).map(([k, v]) => `${k} ${v}`).join(", ") || "none"));
-      setHTML("#prun", st.joints.map(j => `<tr><td>${j.name}</td><td class="num">${j.q_deg}</td><td class="num">${j.home_deg}</td><td class="num">${j.target_deg}</td><td class="num">${j.action}</td></tr>`).join(""));
+      setHTML("#prun", st.joints.map(j => `<tr><td>${j.name}</td><td class="num">${j.q_deg}</td><td class="num">${j.home_deg}</td><td class="num">${j.target_deg}</td><td class="num">${j.action}</td><td class="num">${j.wiggle_dps ?? ""}</td><td class="num">${j.sent_dps ?? ""}</td></tr>`).join(""));
     } else if (pol.mode === "idle") { setHTML("#pstat", ""); }
   } catch (e) { $("#pinfo").textContent = e.message; }
   if (!once) setTimeout(pollPolicy, pol && pol.mode !== "idle" ? 250 : 700);

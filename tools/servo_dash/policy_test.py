@@ -32,8 +32,11 @@ DEFAULT_SETTINGS = {
     "smooth": 0.2,          # low-pass on targets: 1 = none, smaller = smoother (0.2 at 50 Hz ~ 0.08 s lag)
     "action_scale": 1.0,    # x the policy's own action scale: < 1 = smaller moves around HOME
     "blend_s": 2.0,         # fade-in from the current pose to the policy, seconds
+    "max_accel_dps2": 600.0,  # per-joint acceleration cap, deg/s^2: speeds up and brakes smoothly (600 = 0.1 s to 60 deg/s)
+    "deadband_deg": 0.5,    # target changes smaller than this are ignored: stops the buzz from tiny policy jitter
 }
-SETTING_LIMITS = {"max_speed_dps": (5.0, 344.0), "smooth": (0.05, 1.0), "action_scale": (0.1, 1.0), "blend_s": (0.5, 10.0)}
+SETTING_LIMITS = {"max_speed_dps": (5.0, 344.0), "smooth": (0.05, 1.0), "action_scale": (0.1, 1.0), "blend_s": (0.5, 10.0),
+                  "max_accel_dps2": (50.0, 20000.0), "deadband_deg": (0.0, 3.0)}
 EXPIRY_S = 0.5
 TILT_LIMIT_DEG = 45.0
 # Joint ranges of the sim model the policy was trained on (model/mickeyduck/robot_walk.xml), radians.
@@ -248,7 +251,7 @@ class PolicyRunner:
         self.mode = mode
         self.thread = threading.Thread(target=self._loop, args=(mode, mp, R), daemon=True)
         self.thread.start()
-        return {"msg": f"policy {mode} started" + (" (nothing moves)" if mode == "shadow" else f": torque on, fade-in {self.settings['blend_s']:g} s, max {self.settings['max_speed_dps']:g} deg/s, smoothing {self.settings['smooth']:g}, action x{self.settings['action_scale']:g}")}
+        return {"msg": f"policy {mode} started" + (" (nothing moves)" if mode == "shadow" else f": torque on, fade-in {self.settings['blend_s']:g} s, max {self.settings['max_speed_dps']:g} deg/s, smoothing {self.settings['smooth']:g}, accel {self.settings['max_accel_dps2']:g} deg/s2, deadband {self.settings['deadband_deg']:g} deg, action x{self.settings['action_scale']:g}")}
 
     def set_settings(self, **kw):
         for k, v in kw.items():
@@ -291,6 +294,9 @@ class PolicyRunner:
         q_lo = np.array([max(SIM_RANGE.get(n, (-9, 9))[0], m.home[i] - HOME_WINDOW) for i, n in enumerate(names)])
         q_hi = np.array([min(SIM_RANGE.get(n, (-9, 9))[1], m.home[i] + HOME_WINDOW) for i, n in enumerate(names)])
         clamped = np.zeros(len(names), int)
+        jit_pol = np.zeros(len(names))  # running mean of |change per tick| (rad): how much the policy target wiggles
+        jit_out = np.zeros(len(names))  # same for what is sent to the servos
+        prev_target = None
         to_rad = lambda raw: sign * (raw - zero) / COUNTS_PER_RAD  # noqa: E731
         to_raw = lambda q: zero + sign * q * COUNTS_PER_RAD  # noqa: E731
         prev = np.zeros(m.act_len)
@@ -310,7 +316,9 @@ class PolicyRunner:
             self.hw.torque(ids, True)
             start_q = to_rad(np.array([raw0[s] for s in ids], float))
             filt = None
+            held = None
             sent = start_q.copy()
+            vel = np.zeros(len(ids))
         while self.mode == mode:
             deadline += DT
             t0 = time.perf_counter()
@@ -344,6 +352,9 @@ class PolicyRunner:
             cfg = dict(self.settings)
             target = m.home + m.scale * cfg["action_scale"] * action
             prev = action
+            if prev_target is not None:
+                jit_pol += 0.05 * (np.abs(target - prev_target) - jit_pol)
+            prev_target = target
             if mode == "live":
                 tilted = tilted + 1 if tilt > TILT_LIMIT_DEG else 0
                 if tilted >= 3:
@@ -353,12 +364,19 @@ class PolicyRunner:
                 a = min(1.0, (t0 - t_start) / cfg["blend_s"])
                 safe = np.clip(target, q_lo, q_hi)
                 clamped += (safe != target)
-                filt = safe if filt is None else filt + cfg["smooth"] * (safe - filt)
-                want = start_q + a * (filt - start_q)
-                max_step = math.radians(cfg["max_speed_dps"]) * DT
-                step = np.clip(want - sent, -max_step, max_step)
-                goal_raw = np.clip(to_raw(sent + step), lo, hi)
+                db = math.radians(cfg["deadband_deg"])  # 1. deadband: hold the target until it moves more than db
+                held = safe.copy() if held is None else np.where(np.abs(safe - held) > db, safe, held)
+                filt = held if filt is None else filt + cfg["smooth"] * (held - filt)  # 2. low-pass
+                want = start_q + a * (filt - start_q)  # 3. fade-in
+                vmax, amax = math.radians(cfg["max_speed_dps"]), math.radians(cfg["max_accel_dps2"])
+                err = want - sent  # 4. speed + acceleration limit, braking in time (no overshoot)
+                v_des = np.sign(err) * np.minimum(vmax, np.minimum(np.abs(err) / DT, np.sqrt(2 * amax * np.abs(err))))
+                vel = vel + np.clip(v_des - vel, -amax * DT, amax * DT)
+                old = sent
+                goal_raw = np.clip(to_raw(sent + vel * DT), lo, hi)
                 sent = to_rad(goal_raw)
+                vel = (sent - old) / DT  # what was really sent (after the range clip)
+                jit_out += 0.05 * (np.abs(sent - old) - jit_out)
                 self.hw.write_goals({s: int(round(v)) for s, v in zip(ids, goal_raw)})
             t3 = time.perf_counter()
             ticks += 1
@@ -376,7 +394,8 @@ class PolicyRunner:
                         "gravity": [round(float(v), 3) for v in grav], "gyro": [round(float(v), 3) for v in gyro],
                         "tilt_deg": round(tilt, 1), "cmd": c, "cmd_expired": expired,
                         "joints": [{"name": n, "q_deg": round(math.degrees(q[i]), 1), "home_deg": round(math.degrees(m.home[i]), 1),
-                                    "target_deg": round(math.degrees(target[i]), 1), "action": round(float(action[i]), 3)}
+                                    "target_deg": round(math.degrees(target[i]), 1), "action": round(float(action[i]), 3),
+                                    "wiggle_dps": round(math.degrees(jit_pol[i]) / DT, 1), "sent_dps": round(math.degrees(jit_out[i]) / DT, 1)}
                                    for i, n in enumerate(names)],
                         "clamped_ticks": {n: int(clamped[i]) for i, n in enumerate(names) if clamped[i]},
                         "max_action": round(float(np.max(np.abs(action))), 3),
