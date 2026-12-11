@@ -13,7 +13,7 @@
 #              re-grounded in the duck's body frame each turn), tof_m, yaw_rad, tilt_deg, fell, last{status}.
 # Spatial targets are tag-relative (reference-scene bindings), never absolute desk coordinates.
 card: desk_aruco
-version: 2
+version: 3
 params:
   target_id: 1
   standoff_m: 0.20
@@ -75,7 +75,7 @@ states:
     max_visits: 3
 escalate_when:                # any true -> LLM takes over (plan section 5)
   - "obs.tilt_deg > 20"
-  - "steps_without_progress >= 5"
+  - "steps_without_progress >= 5 and state != SEARCH"   # SEARCH turns in place: no distance progress by design
   - "state_visits_exceeded"
 human_when:
   - "obs.fell"

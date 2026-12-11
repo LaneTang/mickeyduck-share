@@ -57,7 +57,7 @@ class CardRunner:
                     params=self.card.get("params", {}), memory=self.memory,
                     steps_without_progress=self.steps_without_progress,
                     state_visits_exceeded=self.visits[self.state] >= states[self.state].get("max_visits", 40),
-                    llm_failures=self.llm_failures,
+                    llm_failures=self.llm_failures, state=self.state,
                     **{state: state for state in states}, DONE="DONE")
 
     def human(self, reason):
