@@ -24,6 +24,7 @@ import threading
 import time
 
 import numpy as np
+from policy_trace import PolicyTrace
 
 COUNTS_PER_RAD = 4096 / (2 * math.pi)
 DT = 0.02  # 50 Hz
@@ -124,6 +125,7 @@ class PolicyRunner:
         self.imu_capture = {}
         self._id_table = []
         self.settings = dict(DEFAULT_SETTINGS)
+        self.trace = PolicyTrace()
 
     # ---------- setup ----------
 
@@ -337,12 +339,15 @@ class PolicyRunner:
         start_q = None
         silent, tilted, ticks, overruns = 0, 0, 0, 0
         t_start = time.perf_counter()
+        self.trace.begin(mode=mode, policy_path=m.path, joint_names=list(names), servo_ids=ids,
+                         home_rad=m.home.tolist(), sign=sign.tolist(), zero_raw=zero.tolist(),
+                         settings=dict(self.settings), started_mono_s=t_start, nominal_dt_s=DT)
         deadline = t_start
         timing = {"read": [], "infer": [], "write": [], "tick": []}
         if mode == "live":
             raw0 = self.hw.read_positions(ids)
             if any(raw0.get(s) is None for s in ids):
-                self.fault, self.mode = "a servo did not answer at start: not starting", "idle"
+                self._fault(mode, "a servo did not answer at start: not starting")
                 return
             self.hw.write_goals({s: int(raw0[s]) for s in ids})
             self.hw.torque(ids, True)
@@ -358,6 +363,8 @@ class PolicyRunner:
             t1 = time.perf_counter()
             if any(raw.get(s) is None for s in ids):
                 silent += 1
+                self.trace.append("read_error", tick_start_mono_s=t0, read_end_mono_s=t1,
+                                  measured_raw=[raw.get(s) for s in ids], consecutive=silent)
                 if silent >= 3:
                     self._fault(mode, f"servos {[s for s in ids if raw.get(s) is None]} silent for 3 ticks: stopped, holding")
                     break
@@ -368,7 +375,10 @@ class PolicyRunner:
             qd = np.zeros_like(q) if q_prev is None else (q - q_prev) / DT
             q_prev = q
             t_imu, gyro_s, up_s = self.hw.imu()
-            if up_s is None or time.time() - t_imu > 0.1:
+            imu_read_wall_s = time.time()
+            if up_s is None or imu_read_wall_s - t_imu > 0.1:
+                self.trace.append("imu_error", tick_start_mono_s=t0, read_end_mono_s=t1,
+                                  imu_sample_wall_s=t_imu, imu_read_wall_s=imu_read_wall_s)
                 self._fault(mode, "IMU stale for more than 0.1 s: stopped, holding")
                 break
             up = np.asarray(up_s, float)
@@ -384,6 +394,14 @@ class PolicyRunner:
             t2 = time.perf_counter()
             cfg = dict(self.settings)
             target = m.home + m.scale * cfg["action_scale"] * action
+            sample = dict(tick=ticks+1, tick_start_mono_s=t0, read_end_mono_s=t1,
+                          infer_end_mono_s=t2, elapsed_s=t0-t_start,
+                          imu_sample_wall_s=t_imu, imu_read_wall_s=imu_read_wall_s,
+                          gyro_rad_s=gyro.tolist(), gravity=grav.tolist(), tilt_deg=tilt,
+                          command=c, command_expired=expired, settings=cfg,
+                          measured_raw=[raw[s] for s in ids], q_rad=q.tolist(), qd_rad_s=qd.tolist(),
+                          policy_action=action.tolist(), policy_target_rad=target.tolist(),
+                          goal_raw=None, goal_rad=None, goal_written=False)
             prev = action
             if prev_target is not None:
                 jit_pol += 0.05 * (np.abs(target - prev_target) - jit_pol)
@@ -392,6 +410,7 @@ class PolicyRunner:
                 tilted = tilted + 1 if tilt > TILT_LIMIT_DEG else 0
                 if tilted >= 3:
                     self.hw.torque(self.hw.all_ids(), False)
+                    self.trace.append("tick", **sample, write_end_mono_s=time.perf_counter(), torque_off=True)
                     self._fault(mode, f"tilt {tilt:.0f} deg > {TILT_LIMIT_DEG:.0f} for 3 ticks: torque off")
                     break
                 a = min(1.0, (t0 - t_start) / cfg["blend_s"])
@@ -413,7 +432,9 @@ class PolicyRunner:
                 written_raw = np.rint(goal_raw).astype(int)
                 self.hw.write_goals(dict(zip(ids, written_raw)))
                 written_deg = np.degrees(to_rad(written_raw))
+                sample.update(goal_raw=written_raw.tolist(), goal_rad=to_rad(written_raw).tolist(), goal_written=True)
             t3 = time.perf_counter()
+            self.trace.append("tick", **sample, write_end_mono_s=t3, torque_off=False)
             ticks += 1
             for k, v in (("read", t1 - t0), ("infer", t2 - t1), ("write", t3 - t2), ("tick", t3 - t0)):
                 timing[k].append(v)
@@ -443,12 +464,19 @@ class PolicyRunner:
                 deadline = time.perf_counter()  # far behind (e.g. a USB hiccup): restart the schedule
         if self.mode == mode:
             self.mode = "idle"
+        self.trace.append("end", mode=self.mode, fault=self.fault)
 
     def _fault(self, mode, why):
         with self.command_lock:
             self.fault = why
             self.mode = "idle"
             self.command_token = None
+        self.trace.append("fault", mode=mode, reason=why)
+
+    def trace_snapshot(self):
+        if self.mode != "idle" or (self.thread is not None and self.thread.is_alive()):
+            raise ValueError("stop the policy before exporting the trace")
+        return self.trace.snapshot()
 
     def summary(self):
         with self.lock:
