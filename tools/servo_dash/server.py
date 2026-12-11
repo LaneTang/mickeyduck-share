@@ -1378,6 +1378,8 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, cal_status())
             if path == "/api/policy/status":
                 return self.send(200, {**POLICY.summary(), "models": policy_models(), "sync_read": POLICY_HW.sync_ok})
+            if path == "/api/policy/trace":
+                return self.send(200, POLICY.trace_snapshot())
             if path == "/api/policy/joints":
                 return self.send(200, policy_joints_live())
             if path.startswith("/policy_pics/"):
