@@ -74,7 +74,7 @@ class CameraKinematics:
     """Camera pose in the trunk frame from joint encoders, using our MJCF (same as on the robot)."""
 
     def __init__(self, xml: Path = MODEL_XML):
-        from sim_backend import Q_FWD_CAM, _quat_mul  # same camera mounting as the sim
+        from camera_mount import Q_FWD_CAM, _quat_mul  # same camera mounting as the sim (no torch)
 
         spec = mujoco.MjSpec.from_file(str(xml))
         site = next(s for s in spec.sites if s.name == "head_camera")
