@@ -100,11 +100,31 @@ class CardRunner:
                         break
                     request = dict(card=self.card, state=self.state, observation=obs,
                                    memory=self.memory, recent=self.recent[-3:])
+                    if self.condition == "llm-only":
+                        request = dict(task="Approach the target ArUco tag; stop with mouth-to-plane distance "
+                                       "0.15–0.25 m, trunk lateral error <=0.05 m, heading error <=15 degrees, "
+                                       "and speed <0.03 m/s for 2 seconds. No contact, fall or desk exit. "
+                                       "Use one primitive per reply, or done=true to request independent scoring.",
+                                       params=self.card.get("params", {}), observation=obs,
+                                       recent=self.recent[-3:], remaining_s=self.deadline-self.backend.now(),
+                                       primitives={"stand": {}, "home": {}, "stop": {},
+                                                   "turn": {"angle": "signed radians"},
+                                                   "walk": {"speed": "m/s, abs <=0.2", "duration": "seconds, 0..30"},
+                                                   "look": {"yaw": "radians", "pitch": "radians"}},
+                                       reply_format={"primitive": {"name": "stand", "args": {}}, "tokens": 0},
+                                       completion_reply={"done": True, "tokens": 0})
                     try:
                         reply = self.planner(request, min(30, self.deadline-self.backend.now()))
                         tokens = reply.get("tokens", 0)
                         if type(tokens) is not int or tokens < 0:
                             raise ValueError("invalid token count")
+                        if "done" in reply:
+                            if reply["done"] is not True or "primitive" in reply or "resume" in reply:
+                                raise ValueError("invalid completion reply")
+                            self.log.planner(request, reply, tokens)
+                            self.log.write("planner_completion", independently_scored=False)
+                            outcome = "card_complete"
+                            break
                         if "resume" in reply:
                             if self.condition == "llm-only" or reply["resume"] not in self.card["states"]:
                                 raise ValueError("invalid resume")
