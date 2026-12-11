@@ -18,6 +18,7 @@ import glob
 import math
 import json
 import os
+import shutil
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -571,7 +572,7 @@ def cal_status():
     return out
 
 
-# ---------- whole-robot hold and named poses (stand pose = start of every experiment) ----------
+# ---------- whole-robot hold and named poses (HOME position = start of every experiment) ----------
 
 
 def _all_buses():
@@ -626,6 +627,29 @@ def do_pose_save(name):
         c.setdefault("poses", {})[name] = {"positions": pose, "saved": time.strftime("%Y-%m-%d %H:%M:%S"), "missing": missing}
         save_calib(c)
     return {"msg": f"saved pose '{name}': {len(pose)} servos" + (f", missing {missing}" if missing else ""), "positions": pose, "missing": missing}
+
+
+def do_home_save():
+    """Save the current pose as HOME: the pose 'Go to HOME' moves to and the policy's HOME (policy_map home_raw)."""
+    if CAL.get("running"):
+        raise ValueError("range recording is running: stop it first")
+    if POLICY.mode != "idle":
+        raise ValueError("stop the policy first")
+    shutil.copy(CALIB, CALIB.with_name(f"calibration.json.bak_home_{time.strftime('%Y%m%d_%H%M%S')}"))
+    r = do_pose_save("policy_home")
+    pos = r["positions"]
+    with CAL_LOCK:
+        c = load_calib()
+        pm = c.setdefault("policy_map", {})
+        done = []
+        for name, e in pm.items():
+            sid = policy_id_of(name)
+            if sid is not None and str(sid) in pos:
+                e.update({"id": sid, "home_raw": pos[str(sid)], "home_captured": time.strftime("%Y-%m-%d %H:%M:%S")})
+                done.append(name)
+        save_calib(c)
+    r["msg"] = f"HOME saved: {len(pos)} servos, policy HOME updated for {len(done)} joints" + (f", missing {r['missing']}" if r["missing"] else "")
+    return r
 
 
 def do_pose_go(name, seconds):
@@ -1376,10 +1400,12 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, do_label(req["port"], req["board"]))
             if path == "/api/hold_all":
                 return self.send(200, do_hold_all(bool(req["on"])))
+            if path == "/api/home/save":
+                return self.send(200, do_home_save())
             if path == "/api/pose/save":
-                return self.send(200, do_pose_save(req.get("name", "stand")))
+                return self.send(200, do_pose_save(req.get("name", "policy_home")))
             if path == "/api/pose/go":
-                return self.send(200, do_pose_go(req.get("name", "stand"), req.get("seconds", 3)))
+                return self.send(200, do_pose_go(req.get("name", "policy_home"), req.get("seconds", 3)))
             if path == "/api/cal/stop":
                 return self.send(200, cal_stop(bool(req.get("save", True)), bool(req.get("write_limits", True))))
             if path == "/api/tof/capture":

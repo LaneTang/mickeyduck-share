@@ -6,7 +6,7 @@ Open **http://100.71.225.97:8080** (Tailscale only: it binds to the Tailscale IP
 ## Sections
 
 - **Overview:** each board (servos answering / 5, lowest voltage, hottest servo, error flags), ToF, camera, IMU. Live.
-- **Stand pose:** Hold all, Release all, Save current pose as stand, Go to stand (smooth move, then hold). Hold widens a servo's limits if it sits outside them, so it never jumps.
+- **HOME position:** Hold all, Release all, Save current pose as HOME (top right; also sets the policy HOME, backs up calibration.json first), Go to HOME (smooth move, then hold). Hold widens a servo's limits if it sits outside them, so it never jumps.
 - **Servo check:** live position, voltage, temperature, torque per servo. Wiggle (± steps, then torque off), Hold (torque on where it is), Torque off.
 - **Sensors:**
   - ToF (VL53L0X, I²C 0x29): live distance, trace, rate, valid %, mean ± std, min/max, condition. Capture N seconds to CSV.

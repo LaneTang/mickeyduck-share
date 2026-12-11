@@ -60,7 +60,7 @@
 <body>
 <header>
   <h1>MickeyDuck bench dashboard</h1>
-  <nav><a href="#overview">Overview</a><a href="#stand">Stand pose</a><a href="#servos">Servo check</a><a href="#sensors">Sensors</a><a href="#calib">Calibration</a><a href="#policy">Policy test</a><a href="#setup">Setup</a></nav>
+  <nav><a href="#overview">Overview</a><a href="#stand">HOME position</a><a href="#servos">Servo check</a><a href="#sensors">Sensors</a><a href="#calib">Calibration</a><a href="#policy">Policy test</a><a href="#setup">Setup</a></nav>
   <span id="clock" class="note"></span>
   <button id="estop" title="Torque off on every servo, at once">E-STOP</button>
 </header>
@@ -73,11 +73,12 @@
 </section>
 
 <section class="card" id="stand">
-  <h2>Stand pose (start of every experiment)</h2>
+  <h2 style="display:flex;align-items:center;gap:10px">HOME position (start of every experiment)
+    <button id="savepose" class="primary" style="margin-left:auto">Save current pose as HOME</button></h2>
   <ol class="steps">
     <li>Pose the duck by hand, then <button id="holdall" class="primary">Hold all</button> (all servos lock where they are). Adjust and press again if needed.</li>
-    <li><button id="savepose">Save current pose as stand</button> stores all 15 positions.</li>
-    <li>Later: <button id="gopose">Go to stand</button> over <input type="number" id="gosec" value="3" min="1" max="10"> s (moves slowly, then holds).</li>
+    <li><b>Save current pose as HOME</b> (top right) stores all 15 positions. The policy uses this HOME too.</li>
+    <li>Later: <button id="gopose">Go to HOME</button> over <input type="number" id="gosec" value="3" min="1" max="10"> s (moves slowly, then holds).</li>
   </ol>
   <div class="bar"><button id="releaseall" class="danger">Release all (torque off)</button><span class="note">Holding with all 15 servos needs more current: set the supply limit to ~2–3 A.</span></div>
   <table style="margin-top:8px"><thead><tr><th>Saved</th><th>Positions (ID: steps)</th></tr></thead><tbody id="posebody"></tbody></table>
@@ -431,20 +432,23 @@ $("#resetlim").onclick = async () => {
 };
 $("#cboard").onchange = renderSaved;
 
-// ---------- stand pose ----------
+// ---------- HOME position ----------
 function renderPose() {
-  const p = info?.calib?.poses?.stand;
+  const p = info?.calib?.poses?.policy_home;
   $("#posebody").innerHTML = p ? `<tr><td class="note">${esc(p.saved)}${p.missing?.length ? `<br><span class="warn">missing ${p.missing.join(", ")}</span>` : ""}</td><td class="note" style="white-space:normal">${
-    Object.entries(p.positions).map(([id, v]) => `${id}: ${v}`).join(" · ")}</td></tr>` : `<tr><td colspan="2" class="mute">no stand pose saved yet</td></tr>`;
+    Object.entries(p.positions).map(([id, v]) => `${id}: ${v}`).join(" · ")}</td></tr>` : `<tr><td colspan="2" class="mute">no HOME position saved yet</td></tr>`;
   $("#gopose").disabled = !p;
 }
 async function act(btn, fn) { btn.disabled = true; try { const r = await fn(); log(r.msg, "ok"); return r; } catch (e) { log(e.message, "bad"); } finally { btn.disabled = false; renderPose(); } }
 $("#holdall").onclick = () => act($("#holdall"), () => api("/api/hold_all", { on: true }));
 $("#releaseall").onclick = () => act($("#releaseall"), () => api("/api/hold_all", { on: false }));
-$("#savepose").onclick = () => act($("#savepose"), async () => { const r = await api("/api/pose/save", { name: "stand" }); await reloadInfo(); return r; });
+$("#savepose").onclick = () => {
+  if (!confirm("Save the current pose of all 15 servos as HOME? The policy HOME changes too (old file is backed up).")) return;
+  act($("#savepose"), async () => { const r = await api("/api/home/save", {}); await reloadInfo(); return r; });
+};
 $("#gopose").onclick = () => {
-  if (!confirm(`Move all servos to the saved stand pose over ${$("#gosec").value} s? Keep a hand near the duck.`)) return;
-  act($("#gopose"), () => api("/api/pose/go", { name: "stand", seconds: +$("#gosec").value }));
+  if (!confirm(`Move all servos to HOME over ${$("#gosec").value} s? Keep a hand near the duck.`)) return;
+  act($("#gopose"), () => api("/api/pose/go", { name: "policy_home", seconds: +$("#gosec").value }));
 };
 
 // ---------- setup ----------
