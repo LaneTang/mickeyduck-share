@@ -1,0 +1,83 @@
+# Task card: walk to an ArUco tag and stop in front of it (executor/TASK_DESK_ARUCO.md).
+# Format (read by card_runner.py):
+#   params:    task bindings the LLM may set once per task from the instruction (target_id, standoff_m, ...)
+#   memory:    per-model constants, loaded from memory/<policy_id>.yaml when present (these are defaults)
+#   recovery:  a failed expect goes to on_fail; after max_visits visits to one state, or budget.max_recoveries
+#              on_fail transitions in the whole episode, the runner escalates instead (no further on_fail).
+#   guard:     checked BEFORE evaluating a state args; if false go to guard_fail (stale or unseen tag -> SEARCH).
+#   states:    each state = action (one primitive; args are Python expressions over `obs`, `params`, `memory`,
+#              `math`, `clamp`), expect (expression true after the primitive), next / on_fail, max_visits.
+#   obs:       tag{seen, fresh, plane_dist_m, lateral_m, normal_yaw_rad, goal_x_m, goal_y_m}: plane_dist_m = mouth_tip
+#              to the tag plane, lateral_m = trunk offset from the tag centre line (TASK_DESK_ARUCO.md success terms);
+#              still_s = seconds standing still; (tag-relative goal already
+#              re-grounded in the duck's body frame each turn), tof_m, yaw_rad, tilt_deg, fell, last{status}.
+# Spatial targets are tag-relative (reference-scene bindings), never absolute desk coordinates.
+card: desk_aruco
+version: 2
+params:
+  target_id: 1
+  standoff_m: 0.20
+  arrive_tol_m: 0.05
+  face_tol_rad: 0.26        # 15 deg
+memory:                     # overwritten by memory/<policy_id>.yaml
+  k_walk: 0.6               # real forward speed / commanded speed (measure on the duck)
+  k_turn: 1.0               # real yaw change / commanded angle
+  walk_speed: 0.10          # m/s commanded
+budget:
+  max_recoveries: 4
+  max_steps: 40
+  max_time_s: 60
+start: SEARCH
+states:
+  SEARCH:
+    action: {name: turn, args: {angle: "math.radians(30)"}}
+    expect: "obs.tag.seen"
+    next: ALIGN
+    on_fail: SEARCH
+    max_visits: 12            # one full turn, then escalate
+  ALIGN:
+    guard: "obs.tag.seen and obs.tag.fresh"
+    guard_fail: SEARCH                      # face the goal waypoint (in front of the tag), not the tag itself
+    action: {name: turn, args: {angle: "math.atan2(obs.tag.goal_y_m, obs.tag.goal_x_m) / memory.k_turn"}}
+    expect: "obs.tag.seen and abs(math.atan2(obs.tag.goal_y_m, obs.tag.goal_x_m)) < math.radians(10)"
+    next: APPROACH
+    on_fail: SEARCH
+    max_visits: 6
+  APPROACH:
+    guard: "obs.tag.seen and obs.tag.fresh"
+    guard_fail: SEARCH
+    action:
+      name: walk
+      args:
+        speed: "memory.walk_speed"
+        duration: "clamp(math.hypot(obs.tag.goal_x_m, obs.tag.goal_y_m) / (memory.walk_speed * memory.k_walk), 0.5, 3.0)"
+    expect: "obs.tag.seen and math.hypot(obs.tag.goal_x_m, obs.tag.goal_y_m) < prev.goal_dist_m"
+    next: "FACE if math.hypot(obs.tag.goal_x_m, obs.tag.goal_y_m) < params.arrive_tol_m else ALIGN"
+    on_fail: SEARCH
+    max_visits: 10
+  FACE:
+    guard: "obs.tag.seen and obs.tag.fresh"
+    guard_fail: SEARCH                       # at the waypoint: turn to face along the tag normal
+    action: {name: turn, args: {angle: "obs.tag.normal_yaw_rad / memory.k_turn"}}
+    expect: "abs(obs.tag.normal_yaw_rad) < params.face_tol_rad"
+    next: FINAL
+    on_fail: FACE
+    max_visits: 3
+  FINAL:                      # success terms of TASK_DESK_ARUCO.md; below ~0.15 m the tag may leave the frame -> ToF
+    action: {name: look, args: {yaw: 0.0, pitch: "math.radians(-20)"}}
+    expect: >-
+      ((obs.tag.seen and abs(obs.tag.plane_dist_m - params.standoff_m) <= params.arrive_tol_m
+        and abs(obs.tag.lateral_m) <= 0.05 and abs(obs.tag.normal_yaw_rad) <= params.face_tol_rad)
+       or (obs.tof_m is not None and abs(obs.tof_m - params.standoff_m) <= params.arrive_tol_m))
+      and obs.still_s >= 2.0
+    next: DONE
+    on_fail: APPROACH
+    max_visits: 3
+escalate_when:                # any true -> LLM takes over (plan section 5)
+  - "obs.tilt_deg > 20"
+  - "steps_without_progress >= 5"
+  - "state_visits_exceeded"
+human_when:
+  - "obs.fell"
+  - "obs.last.status in ('fault', 'estop')"
+  - "llm_failures >= 2"
