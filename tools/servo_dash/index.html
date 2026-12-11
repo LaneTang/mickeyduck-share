@@ -158,7 +158,12 @@
     <li><b>Shadow run</b> (nothing moves): <button id="pshadow">Start shadow</button> The policy runs at 50 Hz on the real joints and IMU and shows what it would command.
       Upright and still at HOME, gravity should read ≈ [0, 0, −1] and the actions stay small.</li>
     <li><b>Live, duck in the air first.</b> <button id="plive" class="primary">Start live</button> <button id="pstop">Stop (hold pose)</button>
-      Torque on, 1 s blend from the current pose, targets kept within the sim joint range, ±29° of HOME and the calibrated ranges, and rate-limited; tilt &gt; 45° → torque off.
+      Torque on, fades in from the current pose, targets kept within the sim joint range, ±29° of HOME and the calibrated ranges, and rate-limited; tilt &gt; 45° → torque off.
+      <div class="bar" style="margin-top:6px"><b>Motion</b> (works while running)
+        <label>max speed <input type="range" id="smax_speed_dps" min="5" max="344" step="5"> <span id="smax_speed_dpsv"></span> °/s</label>
+        <label>smoothing <input type="range" id="ssmooth" min="0.05" max="1" step="0.05"> <span id="ssmoothv"></span> (1 = none)</label>
+        <label>action size <input type="range" id="saction_scale" min="0.1" max="1" step="0.05"> <span id="saction_scalev"></span> ×</label>
+        <label>fade-in <input type="range" id="sblend_s" min="0.5" max="10" step="0.5"> <span id="sblend_sv"></span> s</label></div>
       <div class="bar" style="margin-top:6px">
         <label>forward <input type="range" id="pvx" min="-0.15" max="0.15" step="0.01" value="0"> <span id="pvxv">0</span> m/s</label>
         <label>sideways <input type="range" id="pvy" min="-0.1" max="0.1" step="0.01" value="0"> <span id="pvyv">0</span> m/s</label>
@@ -519,6 +524,13 @@ $("#plive").onclick = () => pAct("start", { mode: "live" }, "LIVE: torque goes o
 $("#pstop").onclick = () => pAct("stop", {});
 $("#pzero").onclick = () => { for (const k of ["pvx", "pvy", "pwz"]) $("#" + k).value = 0; sendCmd(); };
 for (const k of ["pvx", "pvy", "pwz"]) $("#" + k).oninput = () => { $("#" + k + "v").textContent = $("#" + k).value; sendCmd(); };
+const SKEYS = ["max_speed_dps", "smooth", "action_scale", "blend_s"];
+for (const k of SKEYS) $("#s" + k).onchange = () => pAct("settings", { [k]: +$("#s" + k).value });
+for (const k of SKEYS) $("#s" + k).oninput = () => { $("#s" + k + "v").textContent = $("#s" + k).value; };
+function showSettings() {
+  if (!pol?.settings) return;
+  for (const k of SKEYS) { const el = $("#s" + k); if (document.activeElement !== el) { el.value = pol.settings[k]; $("#s" + k + "v").textContent = pol.settings[k]; } }
+}
 function sendCmd() { if (pol && pol.mode !== "idle") P("cmd", { vx: +$("#pvx").value, vy: +$("#pvy").value, wz: +$("#pwz").value }).catch(() => {}); }
 setInterval(sendCmd, 200);  // heartbeat: the runner zeroes the command after 0.5 s without one
 document.addEventListener("click", async ev => {
@@ -538,6 +550,7 @@ async function pollPolicy(once) {
     $("#pinfo").textContent = m ? `${m.path.split("/").pop()}: ${m.obs_len} inputs → ${m.act_len} joints, action scale ${m.action_scale}` : "not loaded";
     $("#pmode").textContent = pol.mode; $("#pmode").className = "mode " + pol.mode;
     $("#pfault").textContent = pol.fault || "";
+    showSettings();
     $("#pimu").innerHTML = pol.imu_mount ? `<span class="ok">saved ${esc(pol.imu_mount.time)} (poses ${pol.imu_mount.tilt_deg}° apart)</span>` : (pol.imu_capture.length ? `captured: ${pol.imu_capture.join(", ")}` : "not captured");
     if (m && pol.mode === "idle") pLive = await P("joints").catch(() => ({}));
     if (m) setHTML("#pmap", m.joints.map((n, i) => {

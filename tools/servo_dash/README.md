@@ -23,7 +23,8 @@ Open **http://100.71.225.97:8080** (Tailscale only: it binds to the Tailscale IP
   - 1. **Joint map:** pose the duck like the HOME picture, Capture HOME, then Nudge each joint (+12° in the policy's + direction) and press OK or Flip. Pictures: `policy_pics/` (from `render_policy_pics.py`, MuJoCo, red = the part that moves).
   - 2. **IMU mount:** capture upright, then nose down 20–40°. Saves `imu_mount.R` (sensor → trunk).
   - 3. **Shadow:** 50 Hz on real inputs, nothing moves. Check gravity ≈ [0, 0, −1] upright and small actions.
-  - 4. **Live (in the air first):** torque on, 1 s blend, clamp to calibrated ranges, ≤ 6.9°/tick, command expires 0.5 s after the page goes away, tilt > 45° → torque off, silent servo or stale IMU → stop. Sliders: vx ±0.15, vy ±0.10, wz ±0.6.
+  - 4. **Live (in the air first):** torque on, fade-in, clamp to sim range / ±29° of HOME / calibrated ranges, speed cap, command expires 0.5 s after the page goes away, tilt > 45° → torque off, silent servo or stale IMU → stop. Sliders: vx ±0.15, vy ±0.10, wz ±0.6.
+  - **Motion sliders** (live, change while running): max speed (default 60°/s), smoothing (low-pass, default 0.2), action size (× policy action, default 1.0), fade-in (default 2 s).
   - **E-STOP** (header, every section): torque off on all servos. Servo-status polling pauses while the policy runs.
   - Saved in `calibration.json`: `policy_map` (per joint id, sign, home_raw) and `imu_mount`.
 - **Setup** (collapsed): label a USB board L/R/U, full scan, set ID, set zero for one servo, watch for new ID-1 servos.

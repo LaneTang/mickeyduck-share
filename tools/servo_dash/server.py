@@ -1404,6 +1404,8 @@ class H(BaseHTTPRequestHandler):
                     return self.send(200, POLICY.start(req["mode"]))
                 if act == "cmd":
                     return self.send(200, POLICY.set_cmd(req.get("vx", 0), req.get("vy", 0), req.get("wz", 0)))
+                if act == "settings":
+                    return self.send(200, POLICY.set_settings(**{k: v for k, v in req.items()}))
                 if act == "stop":
                     return self.send(200, POLICY.stop())
                 if act == "estop":

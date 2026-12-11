@@ -26,8 +26,14 @@ import numpy as np
 
 COUNTS_PER_RAD = 4096 / (2 * math.pi)
 DT = 0.02  # 50 Hz
-BLEND_S = 1.0
-MAX_STEP_RAD = 0.12  # per tick (6 rad/s): the policy's own steps are far smaller when it behaves
+# Live motion settings (changeable from the page while running). Defaults are slow on purpose.
+DEFAULT_SETTINGS = {
+    "max_speed_dps": 60.0,  # per-joint speed cap, deg/s (was 344 deg/s = 0.12 rad/tick)
+    "smooth": 0.2,          # low-pass on targets: 1 = none, smaller = smoother (0.2 at 50 Hz ~ 0.08 s lag)
+    "action_scale": 1.0,    # x the policy's own action scale: < 1 = smaller moves around HOME
+    "blend_s": 2.0,         # fade-in from the current pose to the policy, seconds
+}
+SETTING_LIMITS = {"max_speed_dps": (5.0, 344.0), "smooth": (0.05, 1.0), "action_scale": (0.1, 1.0), "blend_s": (0.5, 10.0)}
 EXPIRY_S = 0.5
 TILT_LIMIT_DEG = 45.0
 # Joint ranges of the sim model the policy was trained on (model/mickeyduck/robot_walk.xml), radians.
@@ -110,6 +116,7 @@ class PolicyRunner:
         self.fault = None
         self.imu_capture = {}
         self._id_table = []
+        self.settings = dict(DEFAULT_SETTINGS)
 
     # ---------- setup ----------
 
@@ -241,7 +248,15 @@ class PolicyRunner:
         self.mode = mode
         self.thread = threading.Thread(target=self._loop, args=(mode, mp, R), daemon=True)
         self.thread.start()
-        return {"msg": f"policy {mode} started" + (" (nothing moves)" if mode == "shadow" else ": torque on, blending in over 1 s")}
+        return {"msg": f"policy {mode} started" + (" (nothing moves)" if mode == "shadow" else f": torque on, fade-in {self.settings['blend_s']:g} s, max {self.settings['max_speed_dps']:g} deg/s, smoothing {self.settings['smooth']:g}, action x{self.settings['action_scale']:g}")}
+
+    def set_settings(self, **kw):
+        for k, v in kw.items():
+            if k not in SETTING_LIMITS:
+                raise ValueError(f"unknown setting {k}")
+            lo, hi = SETTING_LIMITS[k]
+            self.settings[k] = max(lo, min(hi, float(v)))
+        return {"msg": "settings: " + ", ".join(f"{k} {v:g}" for k, v in self.settings.items()), "settings": self.settings}
 
     def set_cmd(self, vx=0.0, vy=0.0, wz=0.0):
         self.cmd = {"vx": max(-CMD_LIMITS["vx"], min(CMD_LIMITS["vx"], float(vx))),
@@ -294,6 +309,7 @@ class PolicyRunner:
             self.hw.write_goals({s: int(raw0[s]) for s in ids})
             self.hw.torque(ids, True)
             start_q = to_rad(np.array([raw0[s] for s in ids], float))
+            filt = None
             sent = start_q.copy()
         while self.mode == mode:
             deadline += DT
@@ -325,7 +341,8 @@ class PolicyRunner:
             obs = m.build_obs(gyro, grav, q, qd, prev, twist)
             action = m.act(obs)
             t2 = time.perf_counter()
-            target = m.home + m.scale * action
+            cfg = dict(self.settings)
+            target = m.home + m.scale * cfg["action_scale"] * action
             prev = action
             if mode == "live":
                 tilted = tilted + 1 if tilt > TILT_LIMIT_DEG else 0
@@ -333,11 +350,13 @@ class PolicyRunner:
                     self.hw.torque(self.hw.all_ids(), False)
                     self._fault(mode, f"tilt {tilt:.0f} deg > {TILT_LIMIT_DEG:.0f} for 3 ticks: torque off")
                     break
-                a = min(1.0, (t0 - t_start) / BLEND_S)
+                a = min(1.0, (t0 - t_start) / cfg["blend_s"])
                 safe = np.clip(target, q_lo, q_hi)
                 clamped += (safe != target)
-                want = start_q + a * (safe - start_q)
-                step = np.clip(want - sent, -MAX_STEP_RAD, MAX_STEP_RAD)
+                filt = safe if filt is None else filt + cfg["smooth"] * (safe - filt)
+                want = start_q + a * (filt - start_q)
+                max_step = math.radians(cfg["max_speed_dps"]) * DT
+                step = np.clip(want - sent, -max_step, max_step)
                 goal_raw = np.clip(to_raw(sent + step), lo, hi)
                 sent = to_rad(goal_raw)
                 self.hw.write_goals({s: int(round(v)) for s, v in zip(ids, goal_raw)})
@@ -380,4 +399,4 @@ class PolicyRunner:
         pm, im = c.get("policy_map", {}), c.get("imu_mount")
         return {"mode": self.mode, "fault": self.fault, "model": self.model.info() if self.model else None,
                 "map": {n: {k: pm[n].get(k) for k in ("id", "sign", "home_raw", "home_captured", "sign_checked")} for n in pm},
-                "imu_mount": im, "imu_capture": sorted(self.imu_capture), "cmd_limits": CMD_LIMITS, "status": st}
+                "imu_mount": im, "imu_capture": sorted(self.imu_capture), "cmd_limits": CMD_LIMITS, "settings": self.settings, "setting_limits": SETTING_LIMITS, "status": st}
