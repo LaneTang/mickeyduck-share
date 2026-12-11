@@ -10,6 +10,9 @@ import time
 import uuid
 from harness_result import result as primitive_result, Stillness
 
+RUNTIME_FAULT_MODES = frozenset({"FELL", "SENSOR_FAULT", "LOW_VOLTAGE",
+                                "COMMAND_EXPIRED", "ESTOP", "FAULT"})
+
 
 class RealPrimitives:
     def __init__(self, params, grounding=None):
@@ -165,9 +168,13 @@ class RealPrimitives:
             value = samples["tof"][1]
             if math.isfinite(value.range) and value.min_range <= value.range <= value.max_range:
                 tof = float(value.range)
-        status = "fault" if state.mode in ("FAULT", "ESTOP") else self.last["status"]
+        fault = state.mode in RUNTIME_FAULT_MODES
+        status = "fault" if fault else self.last["status"]
+        last = dict(self.last, status=status)
+        if fault:
+            last["reason"] = state.mode
         return dict(tag=tag, tof_m=tof, yaw_rad=state.yaw, tilt_deg=math.degrees(state.tilt),
-                    fell=state.fallen, voltage=state.battery_voltage, last=dict(self.last, status=status),
+                    fell=state.fallen or state.mode == "FELL", voltage=state.battery_voltage, last=last,
                     runtime_mode=state.mode, still_s=self.still_s, stillness_source="encoder_gyro_proxy")
 
     def stop(self):
