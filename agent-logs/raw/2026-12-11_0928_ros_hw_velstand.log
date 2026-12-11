@@ -1,0 +1,154 @@
+[INFO] [launch]: All log files can be found below /ws/.home/.ros/log/2026-12-11-14-28-27-428310-microduck-1
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [fast_container-1]: process started with pid [31]
+[INFO] [rosbridge_websocket-2]: process started with pid [32]
+[rosbridge_websocket-2] [INFO] [1796999308.319514714] [console_bridge]: Rosbridge WebSocket server started on port 9090
+[fast_container-1] [INFO] [1796999309.045072041] [local_controller]: HD-1910M by servo: mode[33]={20: 4, 21: 4, 22: 4, 23: 4, 24: 4, 30: 4, 31: 4, 32: 4, 33: 4, 34: 4, 10: 4, 11: 4, 12: 4, 13: 4, 14: 4}, EEPROM[21]={20: 32, 21: 32, 22: 32, 23: 32, 24: 32, 30: 32, 31: 32, 32: 32, 33: 32, 34: 32, 10: 32, 11: 32, 12: 32, 13: 32, 14: 32}, active[50]={20: 5, 21: 5, 22: 5, 23: 5, 24: 5, 30: 5, 31: 5, 32: 5, 33: 5, 34: 5, 10: 5, 11: 5, 12: 5, 13: 5, 14: 5}
+[fast_container-1] [INFO] [1796999319.078236106] [primitive_executor]: 50 Hz fast path: 500 frames, 0 missed deadlines, worst release-to-write 9.67 ms
+[fast_container-1] [INFO] [1796999329.078206237] [primitive_executor]: 50 Hz fast path: 1000 frames, 0 missed deadlines, worst release-to-write 11.19 ms
+[fast_container-1] [WARN] [1796999330.563138954] [primitive_executor]: Goal rejected: fresh joint and IMU readings and ready controller required
+[fast_container-1] [INFO] [1796999339.077951985] [primitive_executor]: 50 Hz fast path: 1500 frames, 0 missed deadlines, worst release-to-write 11.19 ms
+[fast_container-1] [INFO] [1796999349.096671158] [primitive_executor]: 50 Hz fast path: 2000 frames, 1 missed deadlines, worst release-to-write 23.10 ms
+[fast_container-1] [INFO] [1796999359.078046281] [primitive_executor]: 50 Hz fast path: 2500 frames, 1 missed deadlines, worst release-to-write 23.10 ms
+[fast_container-1] [INFO] [1796999369.077701449] [primitive_executor]: 50 Hz fast path: 3000 frames, 1 missed deadlines, worst release-to-write 23.10 ms
+[fast_container-1] [INFO] [1796999379.075803550] [primitive_executor]: 50 Hz fast path: 3500 frames, 1 missed deadlines, worst release-to-write 23.10 ms
+[fast_container-1] [INFO] [1796999389.078251130] [primitive_executor]: 50 Hz fast path: 4000 frames, 1 missed deadlines, worst release-to-write 23.10 ms
+[fast_container-1] [INFO] [1796999399.077506738] [primitive_executor]: 50 Hz fast path: 4500 frames, 1 missed deadlines, worst release-to-write 23.10 ms
+[fast_container-1] [INFO] [1796999409.077305980] [primitive_executor]: 50 Hz fast path: 5000 frames, 1 missed deadlines, worst release-to-write 23.10 ms
+[fast_container-1] [INFO] [1796999419.078596744] [primitive_executor]: 50 Hz fast path: 5500 frames, 1 missed deadlines, worst release-to-write 23.10 ms
+[fast_container-1] [WARN] [1796999423.338167254] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [INFO] [1796999429.142022686] [primitive_executor]: 50 Hz fast path: 6000 frames, 6 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [WARN] [1796999429.514950820] [primitive_executor]: Goal rejected: staged body tilt 13 deg > 10 deg: stage further before stand
+[fast_container-1] [INFO] [1796999439.140168164] [primitive_executor]: 50 Hz fast path: 6500 frames, 6 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [WARN] [1796999445.000913916] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999446.059136921] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999447.219246773] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999448.259277716] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [INFO] [1796999449.139924848] [primitive_executor]: 50 Hz fast path: 7000 frames, 6 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [WARN] [1796999449.418106943] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999450.418491772] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999451.678375949] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999452.698777687] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999453.718462605] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999454.725557141] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999455.736830714] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999456.857446966] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999457.876905760] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999458.877623234] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [INFO] [1796999459.137454933] [primitive_executor]: 50 Hz fast path: 7500 frames, 6 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [WARN] [1796999459.878187798] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999460.878578024] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999461.880808591] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999463.658070296] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999464.678523095] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999465.716463017] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999466.716620320] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999467.756396986] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999468.756798692] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [INFO] [1796999469.138222588] [primitive_executor]: 50 Hz fast path: 8000 frames, 6 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [WARN] [1796999469.816860510] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999470.818089660] [local_controller]: joint target clamped to calibrated travel
+[fast_container-1] [WARN] [1796999471.676316091] [local_controller]: unhealthy frame: silent servos [], error flags {20: 2, 21: 2, 22: 2, 23: 2, 24: 2, 30: 2, 31: 2, 32: 2, 33: 2, 10: 2, 11: 2, 12: 2, 13: 2, 14: 2}, non-finite [], imu ok
+[fast_container-1] [ERROR] [1796999471.759515693] [local_controller]: SENSOR_FAULT: no healthy feedback for 105 ms; last bad frame: silent servos [20, 21, 22, 23, 24, 30, 31, 32, 33, 10, 11, 12, 13, 14], error flags {}, non-finite ['left_hip_yaw', 'left_hip_roll', 'left_hip_pitch', 'left_knee', 'left_ankle', 'neck_pitch', 'head_pitch', 'head_yaw', 'head_roll', 'right_hip_yaw', 'right_hip_roll', 'right_hip_pitch', 'right_knee', 'right_ankle'], imu ok
+[fast_container-1] [ERROR] [1796999471.775487884] [local_controller]: bus L: torque off not confirmed by [20, 21, 22, 23, 24]; bus U: torque off not confirmed by [30, 31, 32, 33, 34]; bus R: torque off not confirmed by [10, 11, 12, 13, 14]
+[fast_container-1] [ERROR] [1796999471.994056906] [local_controller]: bus L: torque off not confirmed by [20, 21, 22, 23, 24]; bus U: torque off not confirmed by [30, 31, 32, 33, 34]; bus R: torque off not confirmed by [10, 11, 12, 13, 14]
+[fast_container-1] [ERROR] [1796999474.194093255] [local_controller]: bus L: torque off not confirmed by [20, 21, 22, 23, 24]; bus U: torque off not confirmed by [30, 31, 32, 33, 34]; bus R: torque off not confirmed by [10, 11, 12, 13, 14]
+[fast_container-1] [INFO] [1796999479.137594965] [primitive_executor]: 50 Hz fast path: 8500 frames, 6 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999489.137980697] [primitive_executor]: 50 Hz fast path: 9000 frames, 10 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999499.138437881] [primitive_executor]: 50 Hz fast path: 9500 frames, 20 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999509.178175498] [primitive_executor]: 50 Hz fast path: 10000 frames, 26 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999519.178629483] [primitive_executor]: 50 Hz fast path: 10500 frames, 27 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999529.178780444] [primitive_executor]: 50 Hz fast path: 11000 frames, 27 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999539.178537796] [primitive_executor]: 50 Hz fast path: 11500 frames, 27 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999549.177651509] [primitive_executor]: 50 Hz fast path: 12000 frames, 29 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999559.178599325] [primitive_executor]: 50 Hz fast path: 12500 frames, 41 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999569.179003220] [primitive_executor]: 50 Hz fast path: 13000 frames, 46 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999579.191229020] [primitive_executor]: 50 Hz fast path: 13500 frames, 52 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999589.181935719] [primitive_executor]: 50 Hz fast path: 14000 frames, 58 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999599.178746346] [primitive_executor]: 50 Hz fast path: 14500 frames, 67 missed deadlines, worst release-to-write 95.93 ms
+[rosbridge_websocket-2] [INFO] [1796999605.963089866] [console_bridge]: Calling services in new thread
+[rosbridge_websocket-2] [INFO] [1796999605.963930962] [console_bridge]: Sending action goals in new thread
+[rosbridge_websocket-2] [INFO] [1796999605.965473896] [console_bridge]: Client connected. 1 clients total.
+[rosbridge_websocket-2] [INFO] [1796999606.002374349] [console_bridge]: [Client c38f577f-e39a-4e24-8ea1-3557e00923b4] Subscribed to /console/heartbeat_ack
+[rosbridge_websocket-2] [INFO] [1796999606.005519530] [console_bridge]: [Client c38f577f-e39a-4e24-8ea1-3557e00923b4] Subscribed to /console/challenge
+[rosbridge_websocket-2] [INFO] [1796999606.012171469] [console_bridge]: [Client c38f577f-e39a-4e24-8ea1-3557e00923b4] Subscribed to /robot_state
+[rosbridge_websocket-2] [INFO] [1796999606.109854007] [console_bridge]: [Client c38f577f-e39a-4e24-8ea1-3557e00923b4] Subscribed to /camera/image/compressed
+[rosbridge_websocket-2] [INFO] [1796999606.113328654] [console_bridge]: [Client c38f577f-e39a-4e24-8ea1-3557e00923b4] Subscribed to /tof/range
+[rosbridge_websocket-2] [INFO] [1796999606.115606553] [console_bridge]: [Client c38f577f-e39a-4e24-8ea1-3557e00923b4] Subscribed to /planner/log
+[fast_container-1] [INFO] [1796999609.178704836] [primitive_executor]: 50 Hz fast path: 15000 frames, 84 missed deadlines, worst release-to-write 95.93 ms
+[rosbridge_websocket-2] [INFO] [1796999616.814498825] [console_bridge]: Calling services in new thread
+[rosbridge_websocket-2] [INFO] [1796999616.815117273] [console_bridge]: Sending action goals in new thread
+[rosbridge_websocket-2] [INFO] [1796999616.816202926] [console_bridge]: Client connected. 2 clients total.
+[rosbridge_websocket-2] [INFO] [1796999616.988013017] [console_bridge]: [Client d818171b-ccd5-40a2-a997-c1589f1780fc] Subscribed to /console/heartbeat_ack
+[rosbridge_websocket-2] [INFO] [1796999616.994932865] [console_bridge]: [Client d818171b-ccd5-40a2-a997-c1589f1780fc] Subscribed to /console/challenge
+[rosbridge_websocket-2] [INFO] [1796999617.000797522] [console_bridge]: [Client d818171b-ccd5-40a2-a997-c1589f1780fc] Subscribed to /robot_state
+[rosbridge_websocket-2] [INFO] [1796999617.003000107] [console_bridge]: [Client d818171b-ccd5-40a2-a997-c1589f1780fc] Subscribed to /camera/image/compressed
+[rosbridge_websocket-2] [INFO] [1796999617.004726281] [console_bridge]: [Client d818171b-ccd5-40a2-a997-c1589f1780fc] Subscribed to /tof/range
+[rosbridge_websocket-2] [INFO] [1796999617.017925325] [console_bridge]: [Client d818171b-ccd5-40a2-a997-c1589f1780fc] Subscribed to /planner/log
+[fast_container-1] [INFO] [1796999619.178683903] [primitive_executor]: 50 Hz fast path: 15500 frames, 102 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [WARN] [1796999627.459216254] [primitive_executor]: Goal rejected: standing state required
+[fast_container-1] [WARN] [1796999628.904466759] [primitive_executor]: Goal rejected: standing state required
+[fast_container-1] [INFO] [1796999629.178454199] [primitive_executor]: 50 Hz fast path: 16000 frames, 123 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999639.179668849] [primitive_executor]: 50 Hz fast path: 16500 frames, 133 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999649.178449913] [primitive_executor]: 50 Hz fast path: 17000 frames, 134 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999659.179130306] [primitive_executor]: 50 Hz fast path: 17500 frames, 155 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999669.178527425] [primitive_executor]: 50 Hz fast path: 18000 frames, 173 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999679.192307737] [primitive_executor]: 50 Hz fast path: 18500 frames, 195 missed deadlines, worst release-to-write 95.93 ms
+[rosbridge_websocket-2] [INFO] [1796999679.387815147] [console_bridge]: Client disconnected. 1 clients total.
+[rosbridge_websocket-2] [INFO] [1796999679.445947955] [console_bridge]: Calling services in new thread
+[rosbridge_websocket-2] [INFO] [1796999679.446645939] [console_bridge]: Sending action goals in new thread
+[rosbridge_websocket-2] [INFO] [1796999679.447810148] [console_bridge]: Client connected. 2 clients total.
+[rosbridge_websocket-2] [INFO] [1796999679.456993580] [console_bridge]: [Client a3684257-11bb-45a1-b6a4-aec964295034] Subscribed to /console/heartbeat_ack
+[rosbridge_websocket-2] [INFO] [1796999679.459531814] [console_bridge]: [Client a3684257-11bb-45a1-b6a4-aec964295034] Subscribed to /console/challenge
+[rosbridge_websocket-2] [INFO] [1796999679.462221734] [console_bridge]: [Client a3684257-11bb-45a1-b6a4-aec964295034] Subscribed to /robot_state
+[rosbridge_websocket-2] [INFO] [1796999679.466681884] [console_bridge]: [Client a3684257-11bb-45a1-b6a4-aec964295034] Subscribed to /camera/image/compressed
+[rosbridge_websocket-2] [INFO] [1796999679.477318878] [console_bridge]: [Client a3684257-11bb-45a1-b6a4-aec964295034] Subscribed to /tof/range
+[rosbridge_websocket-2] [INFO] [1796999679.478820089] [console_bridge]: [Client a3684257-11bb-45a1-b6a4-aec964295034] Subscribed to /planner/log
+[fast_container-1] [INFO] [1796999689.179407628] [primitive_executor]: 50 Hz fast path: 19000 frames, 218 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999699.179025230] [primitive_executor]: 50 Hz fast path: 19500 frames, 231 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999709.178725749] [primitive_executor]: 50 Hz fast path: 20000 frames, 245 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999719.178457984] [primitive_executor]: 50 Hz fast path: 20500 frames, 274 missed deadlines, worst release-to-write 95.93 ms
+[rosbridge_websocket-2] [INFO] [1796999721.358297097] [console_bridge]: Client disconnected. 1 clients total.
+[rosbridge_websocket-2] [INFO] [1796999721.417851817] [console_bridge]: Calling services in new thread
+[rosbridge_websocket-2] [INFO] [1796999721.418351689] [console_bridge]: Sending action goals in new thread
+[rosbridge_websocket-2] [INFO] [1796999721.419444954] [console_bridge]: Client connected. 2 clients total.
+[rosbridge_websocket-2] [INFO] [1796999721.489800834] [console_bridge]: [Client 4d7d67be-93c2-47fe-9532-87c09ee1daed] Subscribed to /console/heartbeat_ack
+[rosbridge_websocket-2] [INFO] [1796999721.492847311] [console_bridge]: [Client 4d7d67be-93c2-47fe-9532-87c09ee1daed] Subscribed to /console/challenge
+[rosbridge_websocket-2] [INFO] [1796999721.494895024] [console_bridge]: [Client 4d7d67be-93c2-47fe-9532-87c09ee1daed] Subscribed to /robot_state
+[rosbridge_websocket-2] [INFO] [1796999721.497032626] [console_bridge]: [Client 4d7d67be-93c2-47fe-9532-87c09ee1daed] Subscribed to /camera/image/compressed
+[rosbridge_websocket-2] [INFO] [1796999721.499472971] [console_bridge]: [Client 4d7d67be-93c2-47fe-9532-87c09ee1daed] Subscribed to /tof/range
+[rosbridge_websocket-2] [INFO] [1796999721.500390216] [console_bridge]: [Client 4d7d67be-93c2-47fe-9532-87c09ee1daed] Subscribed to /planner/log
+[fast_container-1] [INFO] [1796999729.178482311] [primitive_executor]: 50 Hz fast path: 21000 frames, 292 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999739.180223129] [primitive_executor]: 50 Hz fast path: 21500 frames, 305 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999749.179184291] [primitive_executor]: 50 Hz fast path: 22000 frames, 327 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [WARN] [1796999755.559277214] [primitive_executor]: Goal rejected: standing state required
+[fast_container-1] [WARN] [1796999756.141561086] [primitive_executor]: Goal rejected: standing state required
+[fast_container-1] [WARN] [1796999756.317593874] [primitive_executor]: Goal rejected: standing state required
+[fast_container-1] [INFO] [1796999759.179539689] [primitive_executor]: 50 Hz fast path: 22500 frames, 335 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999769.181215069] [primitive_executor]: 50 Hz fast path: 23000 frames, 354 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999779.179091464] [primitive_executor]: 50 Hz fast path: 23500 frames, 372 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999789.178816182] [primitive_executor]: 50 Hz fast path: 24000 frames, 392 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [WARN] [1796999794.852954139] [primitive_executor]: Goal rejected: standing state required
+[fast_container-1] [INFO] [1796999799.179426368] [primitive_executor]: 50 Hz fast path: 24500 frames, 400 missed deadlines, worst release-to-write 95.93 ms
+[rosbridge_websocket-2] [INFO] [1796999806.455334956] [console_bridge]: Client disconnected. 1 clients total.
+[rosbridge_websocket-2] [INFO] [1796999806.532290269] [console_bridge]: Calling services in new thread
+[rosbridge_websocket-2] [INFO] [1796999806.532794642] [console_bridge]: Sending action goals in new thread
+[rosbridge_websocket-2] [INFO] [1796999806.533782924] [console_bridge]: Client connected. 2 clients total.
+[rosbridge_websocket-2] [INFO] [1796999806.558395276] [console_bridge]: [Client 26051c52-0a80-4b68-825e-c2c47de25b7e] Subscribed to /console/heartbeat_ack
+[rosbridge_websocket-2] [INFO] [1796999806.564764139] [console_bridge]: [Client 26051c52-0a80-4b68-825e-c2c47de25b7e] Subscribed to /console/challenge
+[rosbridge_websocket-2] [INFO] [1796999806.566827926] [console_bridge]: [Client 26051c52-0a80-4b68-825e-c2c47de25b7e] Subscribed to /robot_state
+[rosbridge_websocket-2] [INFO] [1796999806.568844213] [console_bridge]: [Client 26051c52-0a80-4b68-825e-c2c47de25b7e] Subscribed to /camera/image/compressed
+[rosbridge_websocket-2] [INFO] [1796999806.575134871] [console_bridge]: [Client 26051c52-0a80-4b68-825e-c2c47de25b7e] Subscribed to /tof/range
+[rosbridge_websocket-2] [INFO] [1796999806.575986764] [console_bridge]: [Client 26051c52-0a80-4b68-825e-c2c47de25b7e] Subscribed to /planner/log
+[fast_container-1] [INFO] [1796999809.180295950] [primitive_executor]: 50 Hz fast path: 25000 frames, 411 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999819.192742443] [primitive_executor]: 50 Hz fast path: 25500 frames, 427 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999829.178494937] [primitive_executor]: 50 Hz fast path: 26000 frames, 446 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999839.179299067] [primitive_executor]: 50 Hz fast path: 26500 frames, 470 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999849.198909685] [primitive_executor]: 50 Hz fast path: 27000 frames, 489 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999859.198372396] [primitive_executor]: 50 Hz fast path: 27500 frames, 502 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999869.197807052] [primitive_executor]: 50 Hz fast path: 28000 frames, 508 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999879.198573180] [primitive_executor]: 50 Hz fast path: 28500 frames, 514 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999889.196218522] [primitive_executor]: 50 Hz fast path: 29000 frames, 526 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999899.197838110] [primitive_executor]: 50 Hz fast path: 29500 frames, 526 missed deadlines, worst release-to-write 95.93 ms
+[fast_container-1] [INFO] [1796999909.197091233] [primitive_executor]: 50 Hz fast path: 30000 frames, 526 missed deadlines, worst release-to-write 95.93 ms
+... (torque-off-not-confirmed repeated 189x every ~2.2 s)
