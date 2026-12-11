@@ -163,6 +163,26 @@ def test_position_gain_reads_working_register_and_reports_missing_servos():
     registers = {21: {20: (0, bytes([5])), 21: (0, bytes([5]))},
                  50: {20: (0, bytes([12])), 21: (1, bytes([5]))}}
     bus = SimpleNamespace(servo_ids=[20, 21, 22], _sync_read=lambda addr, length: registers[addr])
-    boards = SimpleNamespace(_all=lambda read: [read("L", bus)])
+    boards = ServoBoards.__new__(ServoBoards)
+    boards._all = lambda read: [read("L", bus)]
     assert ServoBoards.gains(boards, saved=True) == {20: 5, 21: 5, 22: None}
     assert ServoBoards.gains(boards) == {20: 12, 21: None, 22: None}
+
+
+@pytest.mark.parametrize("reply", [(0, bytes([mode])) for mode in (1, 2, 3, 255)]
+                         + [(1, bytes([4])), (0, b""), None])
+def test_position_modes_reject_nonposition_or_unreadable_servos(reply):
+    replies = {20: (0, bytes([0])), 21: (0, bytes([4]))}
+    def sync_read(address, length):
+        assert (address, length) == (33, 1)
+        return replies
+    bus = SimpleNamespace(servo_ids=[20, 21], _sync_read=sync_read)
+    boards = ServoBoards.__new__(ServoBoards)
+    boards._all = lambda read: [read("L", bus)]
+    assert boards.position_modes() == {20: 0, 21: 4}
+    if reply is None:
+        del replies[21]
+    else:
+        replies[21] = reply
+    with pytest.raises(ValueError, match=r"mode\[33\]: \{21:"):
+        boards.position_modes()

@@ -95,6 +95,8 @@ def test_composed_motion_and_console_loss(monkeypatch):
         sensor.device.read = lambda: ImuReading(np.array([0., 0., .5]), np.array([0., 0., -1.]))
         until(lambda: actor.stop_time is not None)
         assert abs(actor.turn_travel-.35) < .04
+        until(lambda: time.monotonic() - actor.stop_time > 0.55)
+        assert actor.mode == "SETTLING" and not result.done()
         sensor.device.read = lambda: ImuReading(np.zeros(3), np.array([0., 0., -1.]))
         until(result.done)
         outcome = result.result().result
@@ -153,3 +155,19 @@ def test_composed_motion_and_console_loss(monkeypatch):
         until(result.done)
         assert result.result().result.status == "cancelled"
         assert actor.mode == "STAND" and not control.fault
+
+        # Motion persists after the command reaches zero. Report a timeout and
+        # keep balancing until the body actually settles before taking another goal.
+        echo_enabled = True
+        monkeypatch.setattr("duck_executor.executor_node.SETTLE_TIMEOUT", 0.55)
+        result = send_goal("walk", speed=0.1, duration=0.12)
+        until(lambda: actor.twist[0] > 0.05)
+        sensor.device.read = lambda: ImuReading(np.array([0., 0., .5]), np.array([0., 0., -1.]))
+        until(result.done)
+        assert result.result().result.status == "timeout"
+        assert actor.mode == "SETTLING" and actor.driving and np.all(actor.twist == 0.)
+        rejected = send_goal("walk", speed=0.1, duration=0.12)
+        until(rejected.done)
+        assert rejected.result().result.status == "rejected"
+        sensor.device.read = lambda: ImuReading(np.zeros(3), np.array([0., 0., -1.]))
+        until(lambda: actor.mode == "STAND")

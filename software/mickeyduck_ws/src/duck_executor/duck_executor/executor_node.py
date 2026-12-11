@@ -26,6 +26,7 @@ from .policy_runtime import JOINTS, PolicyRuntime
 PERIOD = 0.020
 RAMP_SECONDS = 0.20
 SETTLE_SECONDS = 0.20
+SETTLE_TIMEOUT = 5.0
 
 
 def arguments(request):
@@ -57,6 +58,7 @@ class PrimitiveExecutor(Node):
         self.active = None
         self.driving = False
         self.mode = "IDLE"
+        self.still_since = None
         self.twist = np.zeros(3)
         self.yaw = self.tilt = math.nan
         self.steady = Clock(clock_type=ClockType.STEADY_TIME)
@@ -116,7 +118,14 @@ class PrimitiveExecutor(Node):
         gravity = [2*(w*y-x*z), -2*(y*z+w*x), 2*(x*x+y*y)-1]
         self.yaw = math.atan2(2*(w*z+x*y), 1-2*(y*y+z*z))
         self.tilt = math.acos(np.clip(-gravity[2], -1, 1))
-        self.samples["imu"] = time.monotonic(), (rates, gravity)
+        now = time.monotonic()
+        prior = self.samples.get("imu")
+        if self.mode == "SETTLING" and stand.settled(self.tilt, rates):
+            if self.still_since is None or prior is None or now - prior[0] >= 0.060:
+                self.still_since = now
+        else:
+            self.still_since = None
+        self.samples["imu"] = now, (rates, gravity)
 
     def sensors_fresh(self, now):
         return len(self.samples) == 2 and all(now - t < 0.060 for t, _ in self.samples.values())
@@ -136,6 +145,8 @@ class PrimitiveExecutor(Node):
         now = time.monotonic()
         if self.active:
             return "another primitive is active"
+        if request.name != "relax" and self.mode in ("RAMP_DOWN", "SETTLING"):
+            return "waiting for the body to settle"
         if (request.name != "relax" and (not self.sensors_fresh(now) or
                 (self.controller and (self.controller.fault or self.mode in ("IDLE", "STARTING"))))):
             return self.controller.fault if self.controller and self.controller.fault else "fresh joint and IMU readings and ready controller required"
@@ -253,6 +264,7 @@ class PrimitiveExecutor(Node):
             self.stop_time, self.stop_reason = now, reason
             self.before_stop = self.twist.copy()
             self.mode = "RAMP_DOWN"
+            self.still_since = None
         elif interruption:
             # Keep an existing deceleration ramp and record the interruption.
             self.stop_reason = reason
@@ -353,7 +365,8 @@ class PrimitiveExecutor(Node):
                 mix = min(1., (now - self.hold_release + PERIOD) / RAMP_SECONDS)
                 target = held + mix * (target - held)
                 if mix >= 1.:
-                    self.mode, self.hold = "STAND", None
+                    self.mode, self.hold = "SETTLING", None
+                    self.still_since = None
                     self.controller.watch_console(None)
         blend = min(1., now - self.blend_start)
         target = self.initial + blend * (target - self.initial)
@@ -372,8 +385,19 @@ class PrimitiveExecutor(Node):
             age_ms = (time.monotonic() - sent) * 1000
             self.get_logger().info(f"Heartbeat expired: first ramp target published {age_ms:.2f} ms "
                                    f"after last echoed challenge issuance; twist={self.twist.tolist()}")
-        if self.active and self.stop_time is not None and now - self.stop_time >= RAMP_SECONDS + SETTLE_SECONDS:
-            self.mode = "STAND"
+        if self.mode == "SETTLING":
+            self.check_settled(now)
+
+    def check_settled(self, now):
+        last_imu = self.samples["imu"][0]
+        if self.still_since is None or last_imu - self.still_since < SETTLE_SECONDS:
+            if self.active and now - self.stop_time >= RAMP_SECONDS + SETTLE_TIMEOUT:
+                self.direct = None
+                self.finish("timeout", f"{self.stop_reason}: body did not settle")
+            return
+
+        self.mode = "STAND"
+        if self.active:
             status = {"console heartbeat expired": "cancelled", "cancel requested": "cancelled",
                       "turn timeout": "timeout", "joint timeout": "timeout", "stand timeout": "timeout"}.get(self.stop_reason, "success")
             self.hold = self.direct if status == "success" else None

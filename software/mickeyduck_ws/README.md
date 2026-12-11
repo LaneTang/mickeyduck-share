@@ -33,6 +33,8 @@ loss of required feedback releases torque. E-stop latches until restart. Relax
 releases all three boards and waits for acknowledgements. A subsequent explicit
 goal can re-arm only with healthy, level feedback.
 
+After a stop ramp reaches zero command, the executor reports `SETTLING` until fresh IMU readings show tilt below 10° and angular speed below 0.20 rad/s for 200 ms. If the body fails to settle within five seconds after the ramp, the primitive returns a timeout. The executor continues the zero-command policy and waits for measured settling before accepting further motion.
+
 ## Console and keyboard
 
 Use the [laptop console instructions](console/README.md). The web client and
@@ -50,8 +52,10 @@ The keyboard accepts typed primitive arguments, `stop`, `!` for e-stop and
 The controller uses the three board serial numbers in `config/joints.yaml`.
 Update `duck_bringup/config` with measured model-frame zeros, signs, encoder
 travel and IMU mount. Rebuild after editing the source configuration.
-During startup the controller reads the HD-1910M saved P gain (register 21)
-and the working P gain (register 50). Every working gain must match the verified
+During startup the controller reads HD-1910M mode register 33 on every ID. Both
+position servo (0) and position PD (4) support position targets. A missing
+reply or another mode stops startup before torque enable. The controller then
+reads the saved P gain (register 21) and working P gain (register 50). Every working gain must match the verified
 raw value for the training policy in `policy.yaml`.
 The hardware path refuses incomplete calibration. A level gravity measurement
 alone cannot identify the yaw-axis alignment.

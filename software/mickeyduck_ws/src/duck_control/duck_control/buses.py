@@ -104,15 +104,27 @@ class ServoBoards:
         return {sid: row for board in self._all(lambda _, bus: bus.feedback())
                 for sid, row in board.items()}
 
+    def _read_byte(self, address):
+        def read_board(_, bus):
+            replies = bus._sync_read(address, 1)
+            values = {}
+            for sid in bus.servo_ids:
+                error, payload = replies.get(sid, (None, b""))
+                values[sid] = payload[0] if error == 0 and len(payload) == 1 else None
+            return values
+        return {sid: value for board in self._all(read_board) for sid, value in board.items()}
+
+    def position_modes(self):
+        # HD-1910M register 33: 0 is current-limited position servo, 4 is position PD.
+        modes = self._read_byte(33)
+        invalid = {sid: mode for sid, mode in modes.items() if mode not in (0, 4)}
+        if invalid:
+            raise ValueError(f"position control unavailable: servo ID -> mode[33]: {invalid}")
+        return modes
+
     def gains(self, *, saved=False):
         # HD-1910M seeds the working P byte (50) from EEPROM (21) at power-up.
-        address = 21 if saved else 50
-
-        def read_board(_, bus):
-            readings = bus._sync_read(address, 1)
-            return {sid: readings[sid][1][0] if sid in readings and not readings[sid][0] else None
-                    for sid in bus.servo_ids}
-        return {sid: p for board in self._all(read_board) for sid, p in board.items()}
+        return self._read_byte(21 if saved else 50)
 
     def write(self, angles):
         self._all(lambda name, bus: bus.write_targets(
