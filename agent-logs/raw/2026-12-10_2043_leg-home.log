@@ -1,0 +1,7 @@
+Installed calibration checked against saved snapshot f85acd393e579f97a3158731b9557d5f9fa7e3941f4d59f4e16937d7bb4a338c
+Mouth candidate: zero 2048, sign -1 (recorded as inferred; excluded from arming)
+Measured encoder limits matched: 15 ; HOME encoder round trips: 14
+IMU max difference between installed rotation and bench matrix: 0.00000485
+Current body tilt from dashboard gravity and installed mount: 6.4 degrees (dashboard condition: ok (still))
+Physical calibration gate: mouth: measured model zero, sign and travel are required
+f85acd393e579f97a3158731b9557d5f9fa7e3941f4d59f4e16937d7bb4a338c  /home/mickey/servo_dash/calibration.json
