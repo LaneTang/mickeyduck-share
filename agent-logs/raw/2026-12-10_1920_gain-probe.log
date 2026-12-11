@@ -1,0 +1,3 @@
+Held dashboard lock: stopped before serial access.
+Simulated boards: 15 IDs, only SYNC_READ requests, correct saved and working values. Missing reply injected: False
+Simulated boards: 15 IDs, only SYNC_READ requests, correct saved and working values. Missing reply injected: True
