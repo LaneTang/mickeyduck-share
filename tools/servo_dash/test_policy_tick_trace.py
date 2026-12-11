@@ -124,6 +124,12 @@ class TraceTests(unittest.TestCase):
         self.assertEqual(trace.snapshot()["records"], [])
         self.assertNotEqual(trace.snapshot()["metadata"]["run_id"], run_id)
 
+    def test_export_requires_idle_to_avoid_control_loop_contention(self):
+        runner = PolicyRunner(None, lambda: {}, lambda value: None, threading.Lock())
+        runner.mode = "live"
+        with self.assertRaises(ValueError):
+            runner.trace_snapshot()
+
 
 if __name__ == "__main__":
     unittest.main()
