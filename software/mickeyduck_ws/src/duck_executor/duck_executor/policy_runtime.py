@@ -1,4 +1,9 @@
-"""Trial 1 mouth-v1 policy contract. All sensor inputs are in the training body frame."""
+"""Policy contracts. All sensor inputs are in the training body frame.
+
+mouth-v1 (Trial 1 and later): 65 inputs, 15 actions, joints JOINTS.
+velstand (vanilla, no mouth): 61 inputs, 14 actions, joints JOINTS without the mouth, no mouth command.
+The mouth is then held at HOME. The executor still sees 15 targets in JOINTS order.
+"""
 
 import numpy as np
 
@@ -17,6 +22,9 @@ HOME.setflags(write=False)
 OBSERVATIONS = ("base_ang_vel", "projected_gravity", "joint_pos", "joint_vel",
                 "actions", "command", "head_command", "body_command", "mouth_command")
 COMMANDS = ("twist", "head_pose", "body_pose", "mouth")
+NO_MOUTH = tuple(j for j in JOINTS if j != "mouth")
+NO_MOUTH_INDEX = [JOINTS.index(j) for j in NO_MOUTH]
+VELSTAND = dict(joints=NO_MOUTH, observations=OBSERVATIONS[:-1], commands=COMMANDS[:-1])
 
 
 def vector(values, length, name):
@@ -40,17 +48,20 @@ def observation(gyro, gravity, names, position, velocity, previous, twist, head,
     ))
 
 
-def check_metadata(metadata):
-    for key, expected in (("joint_names", JOINTS), ("observation_names", OBSERVATIONS),
-                          ("command_names", COMMANDS)):
+def check_metadata(metadata, contract=None):
+    contract = contract or dict(joints=JOINTS, observations=OBSERVATIONS, commands=COMMANDS)
+    for key, expected in (("joint_names", contract["joints"]), ("observation_names", contract["observations"]),
+                          ("command_names", contract["commands"])):
         if key in metadata and tuple(metadata[key].split(",")) != expected:
             raise ValueError(f"incompatible {key}: {metadata[key]}")
     if "action_scale" in metadata and float(metadata["action_scale"]) != 1.0:
         raise ValueError("mouth-v1 requires action_scale 1.0")
     if "default_joint_pos" in metadata:
-        defaults = vector(metadata["default_joint_pos"].split(","), 15, "default_joint_pos")
+        n = len(contract["joints"])
+        defaults = vector(metadata["default_joint_pos"].split(","), n, "default_joint_pos")
+        home = HOME if n == 15 else HOME[NO_MOUTH_INDEX]
         # The exporter formats defaults to three decimal places.
-        if not np.allclose(HOME, defaults, rtol=0, atol=0.00051):
+        if not np.allclose(home, defaults, rtol=0, atol=0.00051):
             raise ValueError("model default_joint_pos differs from training HOME")
 
 
@@ -62,18 +73,32 @@ class PolicyRuntime:
         from duck_core.adapters.onnx_policy import OnnxPolicy
 
         self.model = OnnxPolicy(path)
-        if (self.model.obs_size, self.model.action_size) != (65, 15):
-            raise ValueError("expected a 65-input, 15-output mouth-v1 policy")
+        sizes = (self.model.obs_size, self.model.action_size)
+        if sizes not in ((65, 15), (61, 14)):
+            raise ValueError("expected a 65/15 mouth-v1 or 61/14 velstand policy")
+        self.mouthless = sizes == (61, 14)
         # The existing Pi adapter exposes sizes and inference, but no public metadata API.
         metadata = self.model._session.get_modelmeta().custom_metadata_map
-        check_metadata(metadata)
+        check_metadata(metadata, VELSTAND if self.mouthless else None)
         self.gait_period = float(metadata["gait_period"]) if "gait_period" in metadata else None
-        self.previous = np.zeros(15, dtype=np.float32)
+        self.previous = np.zeros(14 if self.mouthless else 15, dtype=np.float32)
 
     def reset(self):
         self.previous.fill(0.0)
 
     def targets(self, gyro, gravity, names, position, velocity, twist, head, body, mouth):
+        if self.mouthless:
+            # Mouth-v1 observation, then drop the mouth rows: joint pos/vel (15 -> 14), previous action, command.
+            full_prev = np.zeros(15, dtype=np.float32)
+            full_prev[NO_MOUTH_INDEX] = self.previous
+            full = observation(gyro, gravity, names, position, velocity, full_prev, twist, head, body, mouth)
+            keep = np.r_[0:6, 6 + np.array(NO_MOUTH_INDEX), 21 + np.array(NO_MOUTH_INDEX),
+                         36 + np.array(NO_MOUTH_INDEX), 51:64]
+            action = vector(self.model.act(full[keep]), 14, "policy action")
+            self.previous[:] = action
+            target = HOME.copy()
+            target[NO_MOUTH_INDEX] += action
+            return target
         obs = observation(gyro, gravity, names, position, velocity, self.previous,
                           twist, head, body, mouth)
         action = vector(self.model.act(obs), 15, "policy action")
