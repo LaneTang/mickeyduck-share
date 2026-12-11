@@ -120,7 +120,7 @@ class Truth:
 
 class SimBackend:
     def __init__(self, checkpoint: str, seed: int = 0, tether: bool = True, camera_hz: float = 25.0,
-                 device: str = "cuda:0"):
+                 device: str = "cuda:0", task: str = TASK, continuous: bool = False):
         self.rng = np.random.default_rng(seed)
         torch.manual_seed(seed)
         self.device = device
@@ -130,13 +130,15 @@ class SimBackend:
         png = self._tmp / f"aruco_{self.dictionary}_{TAG_ID}.png"
         paper = make_tag_png(png, self.dictionary, self.marker_size, TAG_MARGIN)
 
-        cfg = load_env_cfg(TASK, play=True)
+        cfg = load_env_cfg(task, play=True)
         cfg.scene.num_envs = 1
         cfg.episode_length_s = 1e6
         for k in ("push_robot",):
             cfg.events.pop(k, None)
         cfg.terminations.pop("time_out", None)
         cfg.terminations.pop("out_of_terrain_bounds", None)
+        if continuous:
+            cfg.terminations = {}
         for k in ("head_pose_range", "standing_envs", "body_pose_range"):
             cfg.curriculum.pop(k, None)
         tw = cfg.commands["twist"]
@@ -171,12 +173,28 @@ class SimBackend:
             "tag": EntityCfg(spec_fn=lambda: tag_spec(png, paper)),
         }
 
-        agent_cfg = load_rl_cfg(TASK)
+        agent_cfg = load_rl_cfg(task)
         self.env = ManagerBasedRlEnv(cfg=cfg, device=device)
         self.wrapped = RslRlVecEnvWrapper(self.env, clip_actions=agent_cfg.clip_actions)
-        runner = (load_runner_cls(TASK) or MjlabOnPolicyRunner)(self.wrapped, asdict(agent_cfg), device=device)
-        runner.load(checkpoint, load_cfg={"actor": True}, strict=True, map_location=device)
-        self.policy = runner.get_inference_policy(device=device)
+        if Path(checkpoint).suffix == ".onnx":
+            import onnxruntime
+            session = onnxruntime.InferenceSession(checkpoint, providers=["CPUExecutionProvider"])
+            metadata = session.get_modelmeta().custom_metadata_map
+            names = metadata.get("joint_names", "").split(",")
+            if names != list(self.env.scene["robot"].joint_names):
+                raise ValueError("ONNX joint order does not match simulation")
+            input_name = session.get_inputs()[0].name
+
+            def infer(observations):
+                actor = observations["actor"].detach().cpu().numpy().astype(np.float32)
+                output = session.run(None, {input_name: actor})[0]
+                return torch.as_tensor(output, device=device)
+
+            self.policy = infer
+        else:
+            runner = (load_runner_cls(task) or MjlabOnPolicyRunner)(self.wrapped, asdict(agent_cfg), device=device)
+            runner.load(checkpoint, load_cfg={"actor": True}, strict=True, map_location=device)
+            self.policy = runner.get_inference_policy(device=device)
 
         self.robot = self.env.scene["robot"]
         self.joint_names = list(self.robot.joint_names)
@@ -352,3 +370,109 @@ class SimBackend:
     def render_pinhole(self) -> np.ndarray:
         self.renderer.update_scene(self.mjd, camera=self.cam_id)
         return self.renderer.render()
+
+
+class SimPrimitives:
+    """Task-card adapter. Only observe() sensors determine primitive completion."""
+    def __init__(self, sim, params):
+        from harness_observation import Grounding
+        self.sim = sim
+        self.grounding = Grounding(params)
+        self.last = {"status": "idle"}
+        self.head = [0., 0., 0., 0.]
+        self.image = None
+        self.image_t = -math.inf
+        from harness_result import Stillness
+        self.stillness = Stillness()
+        self.previous_sample = None
+        self.still_s = 0.
+        from task_score import DeskScore
+        self.score = DeskScore()
+
+    def now(self):
+        return self.sim.t
+
+    def observe(self):
+        sensors = self.sim.read()
+        if self.previous_sample is not None and sensors.t > self.previous_sample[0]:
+            dt = sensors.t-self.previous_sample[0]
+            velocity = (sensors.joint_pos-self.previous_sample[1])/dt
+            self.still_s = self.stillness.update(sensors.t, velocity, sensors.imu_gyro)
+        self.previous_sample = (sensors.t, sensors.joint_pos.copy())
+        if sensors.image is not None:
+            self.image, self.image_t = sensors.image, sensors.image_t
+        w, x, y, z = sensors.imu_quat
+        yaw = math.atan2(2*(w*z+x*y), 1-2*(y*y+z*z))
+        tilt = math.degrees(math.acos(np.clip(1-2*(x*x+y*y), -1, 1)))
+        image = self.image if sensors.t-self.image_t <= .15 else None
+        tag = self.grounding.tag(image, self.image_t, sensors.joint_pos, sensors.joint_names)
+        valid = sensors.tof[np.isfinite(sensors.tof) & (sensors.tof > 0)]
+        return dict(tag=tag, tof_m=float(np.median(valid)) if valid.size else None,
+                    yaw_rad=yaw, tilt_deg=tilt, fell=tilt > 45, voltage=None, last=self.last, still_s=self.still_s,
+                    stillness_source="encoder_gyro_proxy")
+
+    def stop(self):
+        self.sim.command(0, 0, 0, self.head)
+        return {"status": "cancelled"}
+
+    def execute(self, action, timeout=30):
+        from harness_result import result as normalize
+        self.last = normalize(**self._execute(action, timeout))
+        return self.last
+
+    def _execute(self, action, timeout=30):
+        name, args = action["name"], action.get("args", {})
+        if timeout <= 0:
+            return {"status": "timeout"}
+        before = self.observe()
+        speed, turn = 0., 0.
+        if name == "walk":
+            speed = float(args["speed"])
+            duration = float(args["duration"])
+            if abs(speed) > .2 or not 0 < duration <= 30:
+                return {"status": "rejected", "reason": "walk bounds"}
+        elif name == "turn":
+            angle = float(args["angle"])
+            if not math.isfinite(angle):
+                return {"status": "rejected"}
+            turn = math.copysign(.4, angle)
+            duration = abs(angle)/.4 + 2
+        elif name == "look":
+            self.head[1:3] = [float(args["pitch"]), float(args["yaw"])]
+            duration = .5
+        elif name in ("home", "stand", "stop"):
+            if name == "home":
+                self.head = [0., 0., 0., 0.]
+            duration = .5
+        else:
+            return {"status": "rejected", "reason": "primitive unsupported by sim adapter"}
+        if not all(math.isfinite(v) for v in [speed, duration, *self.head]):
+            return {"status": "rejected", "reason": "nonfinite args"}
+        start = self.now()
+        previous_yaw = before["yaw_rad"]
+        traveled_yaw = 0.
+        status = "success"
+        obs = before
+        try:
+            while self.now()-start < min(duration, timeout):
+                self.sim.command(speed, 0, turn, self.head)
+                self.sim.step()
+                self.score.update(self.sim.truth())
+                obs = self.observe()
+                traveled_yaw += math.atan2(math.sin(obs["yaw_rad"]-previous_yaw),
+                                          math.cos(obs["yaw_rad"]-previous_yaw))
+                previous_yaw = obs["yaw_rad"]
+                if obs["fell"]:
+                    status = "fell"
+                    break
+                if name == "turn" and abs(traveled_yaw) >= abs(angle):
+                    break
+            else:
+                if duration > timeout or name == "turn":
+                    status = "timeout"
+        finally:
+            self.stop()
+        self.last = dict(status=status, delta_yaw_rad=traveled_yaw,
+                         distance_estimate_m=speed*(self.now()-start),
+                         tilt_deg=obs["tilt_deg"], fell=obs["fell"], voltage=None)
+        return self.last
