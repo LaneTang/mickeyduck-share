@@ -1,0 +1,52 @@
+Training-laptop snapshot comparison. Speeds in m/s, 2 s walk, 5.22 s observation after expiry.
+Trial 1 checkpoint 3399 sha256 9c7ce38a59ecc4174bf75955c3b30bfd2c0e7236bf83ce57bf6f655491d57512
+Trial 3 checkpoint 1499 sha256 6d0187ba5eefd9cd1a8a00c3a6a3f86cb311e000a1d2397f13c663d7d843df8f
+Trial 4 checkpoint 1000 sha256 0054a485a33b6a375a01747f9151100a1174cfb757f414a5d79ca22a567484f0
+Trial 4 checkpoint 1250 sha256 74a7ae979a248ada6567ee5b7ec0ddb679d67853a788480f2b31748d58b4952e
+The Trial 3 and Trial 4 actor weights, biases, mean and std + 0.01 matched the respective checkpoint inference tensors exactly (10 initializers per export).
+Offboard robot XML sha256 1d4fab30732242e3b99ffe64fb7e886ad849b791acf670ccf03681292c043616
+Tether robot XML sha256 b9eac3ead9289d437507232e669fb1be08352df60eedb07192d62daf8ccf4582
+Deployed slew applied to all 15 axes and travel clamps to the 14 with verified mappings. Nominal battery and friction, varying delay seed.
+imu_settled counts runs with an observed 200 ms dwell. A run can pass the dwell and later cross 45 degrees. Distances use only runs that completed the respective phase.
+
+model,policy,speed,seeds,walk_complete,observation_complete,imu_settled,median_walk_x_m,median_walk_y_m,median_settle_x_m,max_abs_settle_x_m
+offboard,trial1,0.10,5,5,5,5,0.002,-0.001,-0.000,0.000
+offboard,trial1,0.15,5,5,2,5,0.008,-0.001,0.157,0.318
+offboard,trial1,0.20,5,0,0,0,-,-,-,-
+offboard,trial3,0.10,5,0,0,0,-,-,-,-
+offboard,trial3,0.15,5,2,1,0,0.174,0.060,0.034,0.034
+offboard,trial3,0.20,5,5,4,0,0.152,0.050,0.017,0.067
+offboard,trial4_1000,0.10,5,5,5,5,0.005,0.001,-0.003,0.004
+offboard,trial4_1000,0.15,5,5,5,5,0.205,-0.011,0.035,0.042
+offboard,trial4_1000,0.20,5,0,0,0,-,-,-,-
+offboard,trial4_1250,0.10,5,1,1,1,0.245,-0.003,0.022,0.022
+offboard,trial4_1250,0.15,5,4,4,4,0.408,0.029,0.049,0.056
+offboard,trial4_1250,0.20,5,4,4,4,0.453,0.125,0.067,0.077
+tether,trial1,0.10,5,5,5,5,0.004,-0.002,-0.001,0.001
+tether,trial1,0.15,5,5,5,5,0.006,-0.003,-0.003,0.003
+tether,trial1,0.20,5,5,5,5,0.010,-0.004,-0.005,0.080
+tether,trial3,0.10,5,5,5,0,0.020,-0.010,-0.057,0.058
+tether,trial3,0.15,5,5,5,0,0.033,0.010,-0.053,0.058
+tether,trial3,0.20,5,5,5,0,0.038,0.012,-0.018,0.034
+tether,trial4_1000,0.10,5,5,5,5,0.002,0.003,-0.003,0.003
+tether,trial4_1000,0.15,5,5,5,5,0.189,0.034,0.012,0.018
+tether,trial4_1000,0.20,5,5,5,5,0.275,-0.023,0.034,0.039
+tether,trial4_1250,0.10,5,5,5,5,0.118,0.024,0.016,0.022
+tether,trial4_1250,0.15,5,5,5,5,0.211,-0.011,0.029,0.031
+tether,trial4_1250,0.20,5,5,5,5,0.327,-0.085,0.035,0.038
+
+Extended seed range 0..31, 0.15 m/s
+model,policy,speed,seeds,walk_complete,observation_complete,imu_settled,median_walk_x_m,median_walk_y_m,median_settle_x_m,max_abs_settle_x_m
+offboard,trial4_1000,0.15,32,32,32,32,0.207,-0.010,0.037,0.051
+tether,trial4_1000,0.15,32,32,32,32,0.190,0.022,0.014,0.029
+
+5-seed signed 25-degree turn results at checkpoint 1000, including heading at stop request:
+offboard-turn1000 turn_deg=-25.00: turn timeout travel_deg=-1.44, turn timeout travel_deg=-1.33, turn timeout travel_deg=-1.40, turn timeout travel_deg=-1.56, turn timeout travel_deg=-1.55
+offboard-turn1000 turn_deg=25.00: angle reached travel_deg=22.93, angle reached travel_deg=23.09, angle reached travel_deg=22.89, angle reached travel_deg=22.95, angle reached travel_deg=23.55
+tether-turn1000 turn_deg=-25.00: turn timeout travel_deg=-1.45, turn timeout travel_deg=-1.43, turn timeout travel_deg=-1.53, turn timeout travel_deg=-1.45, turn timeout travel_deg=-1.52
+tether-turn1000 turn_deg=25.00: turn timeout travel_deg=19.80, turn timeout travel_deg=18.68, turn timeout travel_deg=18.19, turn timeout travel_deg=19.18, turn timeout travel_deg=19.34
+
+Pi runtime Trial 4 checkpoint 1000, recorded 65-input sample: max abs action delta vs PyTorch checkpoint = 2.0861626e-07
+500 inference-only samples: median 0.165 ms, p99 0.277 ms, max 2.870 ms
+Stalled walking inference: first independent stand write 156.53 ms
+1 passed in 7.93s

@@ -1,0 +1,7 @@
+[fast_container-1] [INFO] [1796956470.405696955] [primitive_executor]: Heartbeat expired: first ramp target published 166.70 ms after last echoed challenge issuance; twist=[0.09000000000000001, 0.0, 0.0]
+[fast_container-1] [INFO] [1796956473.366247747] [primitive_executor]: Heartbeat expired: first ramp target published 166.71 ms after last echoed challenge issuance; twist=[0.09000000000000001, 0.0, 0.0]
+[fast_container-1] [INFO] [1796956476.426638867] [primitive_executor]: Heartbeat expired: first ramp target published 167.63 ms after last echoed challenge issuance; twist=[0.09000000000000001, 0.0, 0.0]
+[fast_container-1] [INFO] [1796956776.464581062] [primitive_executor]: 50 Hz fast path: 25500 frames, 0 missed deadlines, worst release-to-write 17.72 ms
+cut 1 observer Heartbeat live STAND · 7.8 V · tilt 0.0°
+cut 2 observer Heartbeat live STAND · 7.8 V · tilt 0.0°
+cut 3 observer Heartbeat live STAND · 7.8 V · tilt 0.0°
