@@ -153,7 +153,7 @@
         <label>forward <input type="range" id="pvx" min="-0.15" max="0.15" step="0.01" value="0"> <span id="pvxv">0</span> m/s</label>
         <label>sideways <input type="range" id="pvy" min="-0.1" max="0.1" step="0.01" value="0"> <span id="pvyv">0</span> m/s</label>
         <label>turn <input type="range" id="pwz" min="-0.6" max="0.6" step="0.05" value="0"> <span id="pwzv">0</span> rad/s</label>
-        <button id="phomepos">Home position</button></div></li>
+        <button id="phomepos">Set HOME position</button></div></li>
   </ol>
   <table><tbody id="pstat"></tbody></table>
   <table style="margin-top:6px"><thead><tr><th>Joint</th><th class="num">Now °</th><th class="num">HOME °</th><th class="num">Policy target °</th><th class="num">Action</th></tr></thead><tbody id="prun"></tbody></table>
@@ -491,12 +491,13 @@ async function watch1() {
 }
 
 // ---------- policy test ----------
-let pol = null;
+let pol = null, pErr = "";  // pErr: last refused action, shown next to the mode
 const setHTML = (sel, html) => { const el = $(sel); if (el._h !== html) { el.innerHTML = html; el._h = html; } };  // no rebuild = no lost clicks
 const P = (path, body) => api("/api/policy/" + path, body);
 async function pAct(path, body, confirmMsg) {
   if (confirmMsg && !confirm(confirmMsg)) return;
-  try { const r = await P(path, body); log(r.msg || JSON.stringify(r), "ok"); await pollPolicy(true); } catch (e) { log(e.message, "bad"); }
+  try { const r = await P(path, body); pErr = ""; log(r.msg || JSON.stringify(r), "ok"); } catch (e) { pErr = e.message; log(e.message, "bad"); }
+  await pollPolicy(true);
 }
 $("#estop").onclick = async () => { try { log((await P("estop", {})).msg, "bad"); } catch (e) { log("E-STOP failed: " + e.message, "bad"); } };
 $("#pload").onclick = () => pAct("load", { path: $("#pmodel").value });
@@ -522,7 +523,7 @@ async function pollPolicy(once) {
     const m = pol.model;
     $("#pinfo").textContent = m ? `${m.path.split("/").pop()}: ${m.obs_len} inputs → ${m.act_len} joints, action scale ${m.action_scale}` : "not loaded";
     $("#pmode").textContent = pol.mode; $("#pmode").className = "mode " + pol.mode;
-    $("#pfault").textContent = pol.fault || "";
+    $("#pfault").textContent = pErr || pol.fault || "";
     const st = pol.status || {};
     if (pol.mode !== "idle" && st.ticks) {
       setHTML("#pstat", row("loop", `${st.rate_hz} Hz, ${st.ticks} ticks, ${st.overruns} late`) +
