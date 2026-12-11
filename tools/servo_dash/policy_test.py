@@ -377,7 +377,9 @@ class PolicyRunner:
                 sent = to_rad(goal_raw)
                 vel = (sent - old) / DT  # what was really sent (after the range clip)
                 jit_out += 0.05 * (np.abs(sent - old) - jit_out)
-                self.hw.write_goals({s: int(round(v)) for s, v in zip(ids, goal_raw)})
+                written_raw = np.rint(goal_raw).astype(int)
+                self.hw.write_goals(dict(zip(ids, written_raw)))
+                written_deg = np.degrees(to_rad(written_raw))
             t3 = time.perf_counter()
             ticks += 1
             for k, v in (("read", t1 - t0), ("infer", t2 - t1), ("write", t3 - t2), ("tick", t3 - t0)):
@@ -394,6 +396,8 @@ class PolicyRunner:
                         "gravity": [round(float(v), 3) for v in grav], "gyro": [round(float(v), 3) for v in gyro],
                         "tilt_deg": round(tilt, 1), "cmd": c, "cmd_expired": expired,
                         "joints": [{"name": n, "q_deg": round(math.degrees(q[i]), 1), "home_deg": round(math.degrees(m.home[i]), 1),
+                                    "goal_raw": int(written_raw[i]) if mode == "live" else None,
+                                    "goal_deg": round(float(written_deg[i]), 3) if mode == "live" else None,
                                     "target_deg": round(math.degrees(target[i]), 1), "action": round(float(action[i]), 3),
                                     "wiggle_dps": round(math.degrees(jit_pol[i]) / DT, 1), "sent_dps": round(math.degrees(jit_out[i]) / DT, 1)}
                                    for i, n in enumerate(names)],
