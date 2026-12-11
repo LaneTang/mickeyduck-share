@@ -1,0 +1,14 @@
+Hardware overlay, simulated feedback
+Summary: 3 packages finished [1.69s]
+/runtime/install/duck_control/lib/python3.12/site-packages/duck_control/buses.py ba8fa52464797c115e5aede7465cc6adf1f3f823337fb60285dcbd9a0802129d
+/runtime/install/duck_bringup/lib/python3.12/site-packages/duck_bringup/container.py ec258ca597a3585b3e668ab6ebd75c59017ac29da54404d4e0572623734a4c1c
+/runtime/install/duck_executor/lib/python3.12/site-packages/duck_executor/executor_node.py d5255619f6948b9eaeaf40885d12bb21111131df666bce4b34f8447daefeb629
+Summary: 6 packages finished [11.8s]
+Summary: 31 tests, 0 errors, 0 failures, 0 skipped
+Regular duck container, simulated feedback
+Summary: 3 packages finished [1.77s]
+/runtime/install/duck_control/lib/python3.12/site-packages/duck_control/buses.py ba8fa52464797c115e5aede7465cc6adf1f3f823337fb60285dcbd9a0802129d
+/runtime/install/duck_bringup/lib/python3.12/site-packages/duck_bringup/container.py ec258ca597a3585b3e668ab6ebd75c59017ac29da54404d4e0572623734a4c1c
+/runtime/install/duck_executor/lib/python3.12/site-packages/duck_executor/executor_node.py d5255619f6948b9eaeaf40885d12bb21111131df666bce4b34f8447daefeb629
+Summary: 6 packages finished [12.0s]
+Summary: 31 tests, 0 errors, 0 failures, 0 skipped
