@@ -19,6 +19,7 @@ a silent servo -> stop and hold.
 """
 
 import math
+import secrets
 import threading
 import time
 
@@ -113,6 +114,9 @@ class PolicyRunner:
         self.mode = "idle"
         self.thread = None
         self.lock = threading.Lock()
+        self.command_lock = threading.Lock()
+        self.command_token = None
+        self.command_generation = 0
         self.cmd = {"vx": 0.0, "vy": 0.0, "wz": 0.0}
         self.heartbeat = 0.0
         self.status = {}
@@ -234,6 +238,8 @@ class PolicyRunner:
             raise ValueError("mode must be shadow or live")
         if self.mode != "idle":
             raise ValueError(f"already running ({self.mode})")
+        if self.thread is not None and self.thread.is_alive():
+            raise ValueError("previous policy thread is still stopping")
         mp = self.mapping()
         missing = [n for n, _ in self._table if n not in mp]
         if missing:
@@ -245,37 +251,63 @@ class PolicyRunner:
             unchecked = [n for n, _ in self._table if "sign_checked" not in self.load_calib()["policy_map"].get(n, {})]
             if unchecked:
                 raise ValueError(f"signs not confirmed for {unchecked} (Nudge, then press OK or Flip)")
-        self.fault = None
-        self.cmd = {"vx": 0.0, "vy": 0.0, "wz": 0.0}
-        self.heartbeat = time.time()
-        self.mode = mode
-        self.thread = threading.Thread(target=self._loop, args=(mode, mp, R), daemon=True)
-        self.thread.start()
-        return {"msg": f"policy {mode} started" + (" (nothing moves)" if mode == "shadow" else f": torque on, fade-in {self.settings['blend_s']:g} s, max {self.settings['max_speed_dps']:g} deg/s, smoothing {self.settings['smooth']:g}, accel {self.settings['max_accel_dps2']:g} deg/s2, deadband {self.settings['deadband_deg']:g} deg, action x{self.settings['action_scale']:g}")}
+        with self.command_lock:
+            if self.mode != "idle":
+                raise ValueError(f"already running ({self.mode})")
+            if self.thread is not None and self.thread.is_alive():
+                raise ValueError("previous policy thread is still stopping")
+            self.fault = None
+            with self.lock:
+                self.status = {}
+            self.cmd = {"vx": 0.0, "vy": 0.0, "wz": 0.0}
+            self.heartbeat = time.time()
+            self.command_token = secrets.token_urlsafe(24)
+            self.command_generation += 1
+            generation = self.command_generation
+            token = self.command_token
+            self.mode = mode
+            self.thread = threading.Thread(target=self._loop, args=(mode, mp, R), daemon=True)
+            self.thread.start()
+        return {"command_token": token, "command_generation": generation, "msg": f"policy {mode} started" + (" (nothing moves)" if mode == "shadow" else f": torque on, fade-in {self.settings['blend_s']:g} s, max {self.settings['max_speed_dps']:g} deg/s, smoothing {self.settings['smooth']:g}, accel {self.settings['max_accel_dps2']:g} deg/s2, deadband {self.settings['deadband_deg']:g} deg, action x{self.settings['action_scale']:g}")}
 
-    def set_settings(self, **kw):
-        for k, v in kw.items():
-            if k not in SETTING_LIMITS:
-                raise ValueError(f"unknown setting {k}")
-            lo, hi = SETTING_LIMITS[k]
-            self.settings[k] = max(lo, min(hi, float(v)))
+    def _require_owner(self, token):
+        if (self.mode == "idle" or not isinstance(token, str) or not self.command_token
+                or not secrets.compare_digest(token, self.command_token)):
+            raise ValueError("command belongs to another or expired run; use the token returned by start")
+
+    def set_settings(self, command_token=None, **kw):
+        with self.command_lock:
+            if self.mode != "idle":
+                self._require_owner(command_token)
+            for k, v in kw.items():
+                if k not in SETTING_LIMITS:
+                    raise ValueError(f"unknown setting {k}")
+                lo, hi = SETTING_LIMITS[k]
+                self.settings[k] = max(lo, min(hi, float(v)))
         return {"msg": "settings: " + ", ".join(f"{k} {v:g}" for k, v in self.settings.items()), "settings": self.settings}
 
-    def set_cmd(self, vx=0.0, vy=0.0, wz=0.0):
-        self.cmd = {"vx": max(-CMD_LIMITS["vx"], min(CMD_LIMITS["vx"], float(vx))),
-                    "vy": max(-CMD_LIMITS["vy"], min(CMD_LIMITS["vy"], float(vy))),
-                    "wz": max(-CMD_LIMITS["wz"], min(CMD_LIMITS["wz"], float(wz)))}
-        self.heartbeat = time.time()
-        return {"cmd": self.cmd}
+    def set_cmd(self, vx=0.0, vy=0.0, wz=0.0, command_token=None):
+        with self.command_lock:
+            self._require_owner(command_token)
+            values = dict(vx=float(vx), vy=float(vy), wz=float(wz))
+            if not all(math.isfinite(v) for v in values.values()):
+                raise ValueError("command must be finite")
+            self.cmd = {k: max(-CMD_LIMITS[k], min(CMD_LIMITS[k], v)) for k, v in values.items()}
+            self.heartbeat = time.time()
+            return {"cmd": dict(self.cmd)}
 
     def stop(self):
-        mode, self.mode = self.mode, "idle"
+        with self.command_lock:
+            mode, self.mode = self.mode, "idle"
+            self.command_token = None
         if self.thread:
             self.thread.join(timeout=1)
         return {"msg": f"policy stopped ({mode})" + ("; servos hold their last target" if mode == "live" else "")}
 
     def estop(self):
-        self.mode = "idle"
+        with self.command_lock:
+            self.mode = "idle"
+            self.command_token = None
         ids = [sid for _, sid in self._id_table] if self.model else []
         self.hw.torque(self.hw.all_ids(), False)
         if self.thread:
@@ -343,8 +375,9 @@ class PolicyRunner:
             grav = -(R @ up) / np.linalg.norm(up)
             gyro = R @ np.asarray(gyro_s, float)
             tilt = math.degrees(math.acos(max(-1.0, min(1.0, float(-grav[2])))))
-            expired = time.time() - self.heartbeat > EXPIRY_S
-            c = {"vx": 0.0, "vy": 0.0, "wz": 0.0} if expired else dict(self.cmd)
+            with self.command_lock:
+                expired = time.time() - self.heartbeat > EXPIRY_S
+                c = {"vx": 0.0, "vy": 0.0, "wz": 0.0} if expired else dict(self.cmd)
             twist = np.array([c["vx"], c["vy"], c["wz"]])
             obs = m.build_obs(gyro, grav, q, qd, prev, twist)
             action = m.act(obs)
@@ -412,8 +445,10 @@ class PolicyRunner:
             self.mode = "idle"
 
     def _fault(self, mode, why):
-        self.fault = why
-        self.mode = "idle"
+        with self.command_lock:
+            self.fault = why
+            self.mode = "idle"
+            self.command_token = None
 
     def summary(self):
         with self.lock:
@@ -421,5 +456,6 @@ class PolicyRunner:
         c = self.load_calib()
         pm, im = c.get("policy_map", {}), c.get("imu_mount")
         return {"mode": self.mode, "fault": self.fault, "model": self.model.info() if self.model else None,
+                "command_generation": self.command_generation,
                 "map": {n: {k: pm[n].get(k) for k in ("id", "sign", "home_raw", "home_captured", "sign_checked")} for n in pm},
                 "imu_mount": im, "imu_capture": sorted(self.imu_capture), "cmd_limits": CMD_LIMITS, "settings": self.settings, "setting_limits": SETTING_LIMITS, "status": st}
