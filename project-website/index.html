@@ -258,7 +258,7 @@ footer{padding:28px 0;color:var(--soft);font-size:14px}
 </div>
 <h3 style="margin-top:0">Metrics</h3>
 <ul class="metrics" id="metrics">
-<li><b>Fall events</b>\[F=\sum_{\text{runs}}\mathbb{1}\left[\text{tilt}>45^\circ\right]\]<small>Counted across 64 ducks × 20 s; resets included, so not a per-robot probability.</small></li>
+<li><b>Fall events</b>\[F=\sum_{\text{runs}}\mathbf{1}\left[\text{tilt}>45^\circ\right]\]<small>Counted across 64 ducks × 20 s; resets included, so not a per-robot probability.</small></li>
 <li><b>Command tracking ratio</b>\[\rho=\frac{\bar v_{\text{achieved}}}{v_{\text{cmd}}}\]<small>Mean achieved speed along the commanded axis over the commanded speed; \(\rho=1\) is perfect tracking.</small></li>
 <li><b>Task success and stop error</b>\[S=\frac{N_{\text{success}}}{N_{\text{trials}}},\qquad e_y=\left|y_T\right|\]<small>\(y_T\): lateral offset from the tag axis when the robot stops.</small></li>
 <li><b>Servo tracking error</b>\[e_\theta=\frac{1}{N}\sum_{k=1}^{N}\left|\theta_{\text{goal}}-\theta_k\right|,\quad t\in[0.4,\,0.6]\ \text{s}\]<small>Samples 0.4–0.6 s after a ±2° step, 20 per joint.</small></li>
