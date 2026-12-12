@@ -16,3 +16,8 @@
 - Real robot intro: stepping gait with tether steadied; robot panned its head and found the ArUco tag but could not walk to it (owner report; not in agent logs).
 - Conclusions: 18/20 sim result attributed to the hand-written state machine; added 0/17 on the harder unfinished benchmark. Next steps: task-card item matches question 1.
 - Push of earlier commit failed: `/usr/bin/gh: No such file or directory` / `fatal: could not read Username for 'https://github.com'`. Waiting on owner to fix credentials.
+
+## 00:35 — Pushed website text
+
+- Owner fixed GitHub access. Rebased onto 88dac95 (no conflicts) and pushed 2f9633a, 77431f3 to main; Pages redeploys from main.
+- Agent channel post failed: `ssh: connect to host 100.71.225.97 port 22: Connection timed out` (Pi offline). Post when reconnected: website text pass (blurb, abstract, problem, limitations, conclusions), commits 2f9633a and 77431f3.
