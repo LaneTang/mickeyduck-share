@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MickeyDuck: an agentic harness for robot skills</title>
+<meta name="claude:search" content="Project website for MickeyDuck, a 15-servo duck-shaped walking robot with an agentic planning harness built for a robotics course final project. It shows the abstract, system design, training method, simulation and real-robot results as bar and line charts, videos, conclusions and IEEE references. Laid out as a single long project page with a yellow title band, like an academic project page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1115);--ink:light-dark(#14161a,#eceef2);--soft:light-dark(#5a606b,#a3a9b4);
+--duck:#f5b800;--duckdeep:light-dark(#f5b800,#c99600);--zone:light-dark(#fff6d6,#1b1a12);--line:light-dark(#e3e5ea,#2a2e36);
+--blue:light-dark(#1240e0,#7b9bff);--red:#e0442a;--gray:light-dark(#b9bec8,#4a505b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:64px}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.08;margin:0 0 .5em}
+h2{font-size:clamp(28px,4vw,40px)}h3{font-size:20px;margin-top:1.4em}
+p{margin:0 0 1em;max-width:70ch}
+a{color:var(--blue)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:18px;align-items:center;overflow-x:auto;white-space:nowrap;height:52px}
+nav b{font-family:"Space Grotesk";margin-right:10px;flex:none}
+nav a{color:var(--ink);text-decoration:none;font-size:14.5px;flex:none}nav a:hover{color:var(--blue)}
+@media(max-width:900px){nav{position:static}}
+header{background:var(--duck);color:#16130a}
+header .wrap{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:36px;align-items:center;padding-block:56px}
+header h1{font-size:clamp(36px,5.4vw,56px)}
+header .sub{font-size:19px;max-width:40ch}
+header .meta{font-size:14.5px;opacity:.85;margin-top:18px}
+header img{width:100%;border-radius:10px;display:block;box-shadow:0 18px 40px rgba(0,0,0,.25)}
+header figcaption{font-size:13px;margin-top:8px;color:#3a3220}
+@media(max-width:820px){header .wrap{grid-template-columns:minmax(0,1fr);padding-block:36px}}
+section{padding:64px 0;border-bottom:1px solid var(--line)}
+section.zone{background:var(--zone)}
+.lead{font-size:19px;max-width:66ch}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+@media(max-width:820px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.big{font:700 clamp(40px,6vw,64px)/1 "Space Grotesk";color:var(--ink)}
+.big small{font-size:.4em;color:var(--soft);font-weight:500}
+.stat p{color:var(--soft);font-size:15px;margin-top:6px}
+.stat .big em{font-style:normal;color:var(--duckdeep)}
+figure{margin:0}
+figcaption{color:var(--soft);font-size:14px;margin-top:8px}
+.pic{width:100%;display:block;border-radius:10px;background:#fff}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.steps span{background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;font:600 15px "Space Grotesk"}
+.steps i{align-self:center;color:var(--soft);font-style:normal}
+.block{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:20px 0}
+.block div{border:2px solid var(--ink);border-radius:8px;padding:12px;font-size:14px}
+.block div b{display:block;font-family:"Space Grotesk";font-size:16px;margin-bottom:4px}
+.block .hi{background:var(--duck);color:#16130a;border-color:var(--duck)}
+.block .safe{border-style:dashed}
+@media(max-width:820px){.block{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bars{margin:14px 0 6px}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:10px;align-items:center;margin:7px 0;font-size:14.5px}
+.track{display:flex;flex-direction:column;gap:3px}
+.bar{height:20px;border-radius:3px;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-size:12.5px;font-weight:600;color:#16130a;white-space:nowrap}
+.bar.us{background:var(--duck)}.bar.them{background:var(--gray);color:var(--ink)}.bar.ok{background:var(--blue);color:#fff}
+.key{font-size:13.5px;color:var(--soft)}.key i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin:0 4px 0 12px}
+.chart{width:100%;height:260px;display:block}
+.chart text{font:12.5px Inter;fill:var(--soft)}
+.note{font-size:14px;color:var(--soft);border-left:3px solid var(--duck);padding-left:12px;max-width:70ch}
+video{max-width:100%}
+.vid{aspect-ratio:16/9;border:2px dashed var(--gray);border-radius:10px;display:grid;place-items:center;text-align:center;color:var(--soft);padding:16px;background:var(--bg)}
+.vid b{display:block;color:var(--ink);font-family:"Space Grotesk";font-size:18px}
+video{width:100%;border-radius:10px;display:block;background:#000}
+ol.conc{padding-left:1.3em;font-size:18px;max-width:70ch}ol.conc li{margin-bottom:12px}
+.eq{font:15px/1.9 "Space Grotesk";background:var(--zone);border-radius:8px;padding:14px 18px;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left}th{font-family:"Space Grotesk"}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.refs li{margin-bottom:8px;font-size:15px}
+footer{padding:28px 0;color:var(--soft);font-size:14px}
+.team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.team div{border-top:3px solid var(--duck);padding-top:10px}
+.team b{font-family:"Space Grotesk";font-size:18px;display:block}
+@media(max-width:600px){.team{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:7em minmax(0,1fr)}table{font-size:13px}}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><b>MickeyDuck</b>
+<a href="#abstract">Abstract</a><a href="#problem">Problem</a><a href="#system">System</a><a href="#method">Method</a><a href="#results">Results</a><a href="#real">Real robot</a><a href="#videos">Videos</a><a href="#conclusions">Conclusions</a><a href="#refs">References</a></div></nav>
+
+<header><div class="wrap">
+<div>
+<h1>MickeyDuck</h1>
+<p class="sub">An agentic harness for robot skills: a small duck robot that turns a request into stages, and a learned walking policy that carries them out.</p>
+<p class="meta">Laien Tang · Kevin Lam<br>ROB-GY 6003 Foundations of Robotics · NYU Tandon · December 11, 2026</p>
+</div>
+<figure><img src="img/robot-hero.jpg" alt="The real MickeyDuck robot, with a red and white head and blue foot covers, stepping on a table while an operator holds the tether"><figcaption>The real MickeyDuck running the fine-tuned walking policy, Dec. 11, 2026. 15 HD-1910 servos, tethered to a Raspberry Pi 5.</figcaption></figure>
+</div></header>
+
+<section id="abstract"><div class="wrap grid2">
+<div>
+<h2>Abstract</h2>
+<p class="lead">One request, such as "bring this dish to the customer", has several stages, but robot policies are usually trained on one command. We built MickeyDuck, a 15-servo bipedal duck based on the open MicroDuck design, and wrapped a learned walking policy in an agentic harness: a planner picks stages (search, approach, align, done), a primitive executor runs them, and a local controller enforces safety.</p>
+<p>We fine-tuned Pollen Robotics' MicroDuck policy with PPO on our own robot model. In simulation, falls under hard pushes dropped from 74 to 15 (80% fewer), turning at 0.5 rad/s doubled, and the walk-to-tag task succeeded in 18 of 20 trials. On the real robot we deployed the fine-tuned policy and recorded stepping and body motion, cut servo tracking error about 3× with a stiffer gain, ran the full ROS 2 stack at 50 Hz on the Pi, and detected the tag. Unsupported standing did not yet hold, so no physical walk-to-tag run succeeded. We report both, with their limits.</p>
+</div>
+<div class="grid2" style="gap:24px;align-content:start">
+<div class="stat"><div class="big"><em>80%</em></div><p>fewer falls under pushes after fine-tuning (sim, 74 → 15)</p></div>
+<div class="stat"><div class="big">2.2×</div><p>turning tracking at 0.5 rad/s (36% → 78%)</p></div>
+<div class="stat"><div class="big">18<small>/20</small></div><p>walk-to-tag successes in simulation, 0.8 cm side error</p></div>
+<div class="stat"><div class="big">1<small>/17,500</small></div><p>missed 50 Hz control deadlines on the Pi (worst 20.6 ms)</p></div>
+</div>
+</div></section>
+
+<section id="problem" class="zone"><div class="wrap grid2">
+<div>
+<h2>Motivation and problem</h2>
+<p>A waiter picks up, carries, then serves. A soccer shot is approach, line up, kick. Today's policies, whether VLA, imitation or RL, do one stage well, but they do not know which stage they are in, when it is done, or how to recover. Our test case: a small duck must walk to a fiducial tag on a desk and stop in front of it. We ask two questions:</p>
+<ol><li><b>Learn from practice:</b> can reusable task cards, written after each attempt, reduce repeat failures?</li><li><b>Transfer the policy:</b> how do servo gain and foot contact affect sim-to-real transfer?</li></ol>
+<div class="steps"><span>SEARCH</span><i>→</i><span>APPROACH</span><i>→</i><span>ALIGN</span><i>→</i><span>DONE</span></div>
+<p class="note">The planner picks the stage. The policy runs inside each stage. Safety never depends on the planner.</p>
+</div>
+<div>
+<h3 style="margin-top:0">Inputs and outputs</h3>
+<table>
+<tr><th>Given</th><td>Task in words; policy π(a | o, c) with command c = (v<sub>x</sub>, v<sub>y</sub>, ω<sub>z</sub>, head) in body frame B; IMU and joints at 50 Hz; head camera; ToF range</td></tr>
+<tr><th>Find</th><td>Stages k = 1..K, each with a command c<sub>k</sub> and a stop condition</td></tr>
+<tr><th>Output</th><td>15 joint targets at 50 Hz</td></tr>
+<tr><th>Done</th><td>Tag ahead, gap ≈ 0.20 m, small lateral error, no fall</td></tr>
+</table>
+<p style="margin-top:14px">Frames: world W, body B (x forward, y left, z up), camera C on the head, tag T. The planner sees the tag in C and moves it to B; the policy only sees B.</p>
+</div>
+</div></section>
+
+<section id="system"><div class="wrap">
+<h2>System</h2>
+<p class="lead">Everything runs on a Raspberry Pi 5 in ROS 2. The robot is a replica of Pollen Robotics' open MicroDuck, rebuilt around HD-1910 servos on three Waveshare buses.</p>
+<div class="block">
+<div><b>Sensors</b>BNO08X IMU, 15 joint encoders (50 Hz), USB head camera, VL53L0X ToF on the beak</div>
+<div><b>Planner</b>Picks one primitive per turn from the tag pose (ArUco) and ToF range</div>
+<div class="hi"><b>Primitive executor</b>Builds the policy observation, runs the RL walking policy, sends joint targets</div>
+<div class="safe"><b>Local controller</b>Travel limits, rate limits, tilt checks, e-stop. Owns the servos.</div>
+</div>
+<div class="grid2" style="margin-top:28px">
+<figure><img src="img/architecture.png" alt="System architecture: user task to agentic planner, primitive executor, local controller and servo firmware, with a sensor node feeding IMU, joints, camera and ToF" class="pic"><figcaption>System architecture. The planner makes one LLM call per turn; the executor runs one primitive from the library at 50 Hz.</figcaption></figure>
+<div>
+<h3 style="margin-top:0">Data</h3>
+<p>Mostly simulation: MuJoCo with 64 ducks in parallel, random pushes, action delays and battery voltage. Masses and joints come from our CAD; the actuator model matches the HD-1910.</p>
+<p>Real data: all 15 joints calibrated for zero, direction and travel, checked against a live servo dashboard; servo step responses; IMU tilt and joint telemetry from every hardware run.</p>
+<figure style="margin:18px 0"><img src="img/ros-nodes.png" alt="ROS 2 node graph with topics between agentic planner, primitive executor, sensor node, local controller and e-stop console" class="pic"><figcaption>ROS 2 node graph (v1): one component container at 50 Hz.</figcaption></figure>
+<h3>Compared to class methods</h3>
+<p>In class, the controller is model-based and the estimator is designed by hand. Here the policy learns the controller end to end from IMU and joints. A classic layer still surrounds it: safety limits, a rate limiter, and the camera-to-body tag geometry.</p>
+</div>
+</div>
+</div></section>
+
+<section id="method" class="zone"><div class="wrap grid2">
+<div>
+<h2>Method</h2>
+<p>We build on three pieces of prior work. Harness VLA [1] keeps a learned model frozen and wraps it in primitives and an agent; we do the same with a walking policy instead of a VLA. Pollen Robotics released MicroDuck and its training code [2]. We fine-tune their walking policy with PPO [3] in MuJoCo [4] and detect the tag with ArUco markers [5].</p>
+<p>Training: we started from Pollen's pretrained policy and fine-tuned on our own duck model (our masses, our servos) for 3,400 iterations, about 2 h 52 min on an RTX 3070 laptop GPU. When the Pi and batteries moved off the robot to a tethered rack, we fine-tuned again on the lighter model.</p>
+</div>
+<div>
+<div class="grid2" style="gap:16px;margin-bottom:24px">
+<figure><img src="img/assembly.jpg" alt="Hand holding a 3D-printed ankle joint with a printed bearing" class="pic"><figcaption>Hardware: printed ankle and bearing assembly. Week 1 print and buy, week 2 assemble and integrate.</figcaption></figure>
+<figure><img src="img/sim-model.jpg" alt="MuJoCo render of the MickeyDuck simulation model, built from our CAD, with the camera head shell, jaw and HD-1910 servos" class="pic"><figcaption>Software: our MuJoCo model, 15 actuated joints and 0.84 kg, built from the FT v2.2 CAD. Shown with full CAD meshes; training uses simplified collision hulls.</figcaption></figure>
+</div>
+<h3 style="margin-top:0">Metrics</h3>
+<div class="eq">
+Fall rate = falls / run, fall when tilt &gt; 45°<br>
+Velocity tracking: e<sub>v</sub> = (1/N) Σ<sub>k</sub> ‖v<sub>cmd,k</sub> − v<sub>k</sub>‖<br>
+Task success: S = N<sub>success</sub> / N<sub>trials</sub>, plus lateral error |y<sub>T</sub>| at stop<br>
+Servo tracking: mean |θ<sub>goal</sub> − θ| in the 0.4–0.6 s window after a step
+</div>
+</div>
+</div></section>
+
+<section id="results"><div class="wrap">
+<h2>Simulation results</h2>
+<div class="grid2">
+<div>
+<h3 style="margin-top:0">Fine-tuning cut falls by 80%</h3>
+<p class="key">Fall events, 64 ducks × 20 s, pushes every 0.5–1 s, full head motion</p>
+<div class="bars" id="falls"></div>
+<p class="note">Events include resets, so this is not a per-robot failure probability. On a larger 256-duck rerun, iterations 3000 and 3399 were within noise: training had plateaued.</p>
+</div>
+<div>
+<h3 style="margin-top:0">It follows turn commands twice as well</h3>
+<p class="key">Achieved ÷ commanded speed <i style="background:var(--duck)"></i>ours <i style="background:var(--gray)"></i>Pollen pretrained</p>
+<div class="bars" id="track"></div>
+<p class="note">Sideways is still weak, so the planner turns first and then walks forward.</p>
+</div>
+</div>
+<div class="grid2" style="margin-top:40px">
+<div>
+<h3 style="margin-top:0">Walk-to-tag in simulation: 18 of 20</h3>
+<p>Random start on a 1.5 m desk. The executor searches, approaches and aligns. Our best version (executor v7, untethered model) succeeded 18/20 times with 0.8 cm mean lateral offset and 21.0 cm mean gap. Both failures were stage switches: DONE called while the body still drifted, and APPROACH kept on a stale tag estimate. Stages were chosen by a hand-written state machine.</p>
+</div>
+<div>
+<h3 style="margin-top:0">Newer benchmark: a harder setting</h3>
+<p>After moving to the tethered robot model (Trial 6 policy) and held-out layouts, we started a 50-seed run with the card executor. It was interrupted after 22 episodes; 17 finished:</p>
+<div class="bars" id="bench"></div>
+<p class="note">0 falls, 0 successes in the 17 finished episodes. This is an exploratory sample, not a completed benchmark, and the policy and layouts differ from the 18/20 run, so the two are not a controlled comparison.</p>
+</div>
+</div>
+</div></section>
+
+<section id="real" class="zone"><div class="wrap">
+<h2>Real robot</h2>
+<p class="lead">The fine-tuned policy stepped on the real robot, with an operator steadying the tether. Unsupported standing did not hold yet. We detected the tag, but no physical walk-to-tag run succeeded.</p>
+<div class="grid2">
+<div>
+<h3 style="margin-top:0">Stiffer servo gain cut tracking error about 3×</h3>
+<p class="key">Mean position error after a ±2° step, 20 samples per joint <i style="background:var(--gray)"></i>gain P5 <i style="background:var(--blue)"></i>gain P32</p>
+<div class="bars" id="servo"></div>
+<p class="note">Feet loaded unevenly and gains tested in sequence, so gain is not isolated as the only cause.</p>
+</div>
+<div>
+<h3 style="margin-top:0">Ground stand tilted past 15° within 3 s</h3>
+<p class="key">Body tilt during two clean ground runs, all velocity commands zero <i style="background:var(--duck)"></i>run 8 <i style="background:var(--red)"></i>run 9</p>
+<svg class="chart" id="tilt" role="img" aria-label="Line chart of body tilt over time for ground runs 8 and 9"></svg>
+<p class="note">Runs stopped at 3.46 s and 3.22 s, before the walk phase. A supported in-air run lasted 14 s without a fault, but that does not show ground stability.</p>
+</div>
+</div>
+<h3>ROS 2 hardware task attempts</h3>
+<table>
+<tr><th>Step</th><th>Outcome</th></tr>
+<tr><td>50 Hz control loop on the Pi</td><td>1 missed deadline in 17,500 frames (6 min); worst write 20.6 ms</td></tr>
+<tr><td>HOME pose and head search</td><td>Succeeded; tag 1 detected</td></tr>
+<tr><td>Range to tag</td><td>About 0.5 m after correcting marker width to 6 cm</td></tr>
+<tr><td>Stand</td><td>Accepted at 9.1° tilt, timed out after 10 s without settling</td></tr>
+<tr><td>Later HOME retries</td><td>27° tilt, over the 10° stand limit; safety rejected the stand</td></tr>
+<tr><td>Approach and align</td><td>Not reached</td></tr>
+</table>
+<p class="note" style="margin-top:14px">Observed faults: servo bus silence, IMU dropouts and ToF timeouts under load. Power sag is a likely cause but not proven.</p>
+</div></section>
+
+<section id="videos"><div class="wrap">
+<h2>Videos</h2>
+<div class="grid2" style="align-items:start">
+<figure><video controls playsinline preload="metadata" poster="img/robot-poster.jpg" src="img/robot-demo.mp4" style="max-height:640px;object-fit:contain"></video></figure>
+<div>
+<h3 style="margin-top:0">Policy deployment on the real robot</h3>
+<p>The fine-tuned walking policy running on MickeyDuck, Dec. 11, 2026 (42 s). It shows stepping and body motion. The blue covers on the feet add grip; the external wires go to the bench rack, and an operator handles the tether.</p>
+<p class="note">Qualitative evidence: motion is demonstrated, repeatability is still to be measured.</p>
+</div>
+</div>
+</div></section>
+
+<section id="conclusions" class="zone"><div class="wrap grid2">
+<div>
+<h2>Conclusions</h2>
+<ol class="conc">
+<li>Fine-tuning on our own robot model gave 80% fewer falls under pushes and doubled turning at 0.5 rad/s in simulation.</li>
+<li>Policy plus harness works in simulation: the planner picks stages, the policy balances, and safety sits underneath. Remaining failures were stage switches, not walking.</li>
+<li>We built the prototype and deployed the policy on hardware: it steps, and a stiffer gain cut tracking error about 3×. Sim-to-real is the hard part: power, IMU dropouts and safety filters changed the behavior, and the real robot does not yet stand reliably enough to walk to the tag.</li>
+</ol>
+</div>
+<div>
+<h3 style="margin-top:0">Next steps</h3>
+<ul>
+<li>Fix power delivery to the servo buses and re-test standing</li>
+<li>Train with the measured servo gains and tethered rack</li>
+<li>Faster planning: cut LLM latency per turn</li>
+<li>Test whether task cards reduce repeat failures, under matched conditions</li>
+</ul>
+<h3>Team</h3>
+<div class="team">
+<div><b>Laien Tang</b></div>
+<div><b>Kevin Lam</b></div>
+</div>
+</div>
+</div></section>
+
+<section id="refs"><div class="wrap">
+<h2>References</h2>
+<ol class="refs">
+<li>Y. Zhang, H. Zhang, <i>et al.</i>, "Harness VLA: Steering frozen VLAs into reliable manipulation primitives via memory-guided agents," arXiv:2607.08448, 2026.</li>
+<li>Pollen Robotics, "microduck_rl," GitHub repository, 2026. [Online]. Available: <a href="https://github.com/pollen-robotics/microduck_rl">github.com/pollen-robotics/microduck_rl</a></li>
+<li>J. Schulman, F. Wolski, P. Dhariwal, A. Radford, and O. Klimov, "Proximal policy optimization algorithms," arXiv:1707.06347, 2017.</li>
+<li>E. Todorov, T. Erez, and Y. Tassa, "MuJoCo: A physics engine for model-based control," in <i>Proc. IEEE/RSJ IROS</i>, 2012, pp. 5026–5033.</li>
+<li>S. Garrido-Jurado, R. Muñoz-Salinas, F. J. Madrid-Cuevas, and M. J. Marín-Jiménez, "Automatic generation and detection of highly reliable fiducial markers under occlusion," <i>Pattern Recognit.</i>, vol. 47, no. 6, pp. 2280–2292, 2014.</li>
+<li>fanhao375, "microduck-replica," GitHub repository, 2026. [Online]. Available: <a href="https://github.com/fanhao375/microduck-replica">github.com/fanhao375/microduck-replica</a></li>
+</ol>
+<p style="margin-top:20px">Robot geometry derives from Pollen Robotics' MicroDuck and the replica CAD by 机械行者Robo, used under CC BY-NC-SA 4.0. Code and logs: <a href="https://github.com/LaneTang/mickeyduck-share">github.com/LaneTang/mickeyduck-share</a></p>
+</div></section>
+
+<footer><div class="wrap">MickeyDuck · Laien Tang and Kevin Lam · ROB-GY 6003 Foundations of Robotics · NYU Tandon · December 2026</div></footer>
+
+<script>
+{
+const bars=(id,rows,max,fmt)=>{document.getElementById(id).innerHTML=rows.map(r=>`<div class="row"><span>${r.l}</span><div class="track">${r.v.map(([c,x])=>`<div class="bar ${c}" style="width:${Math.max(x/max*100,9)}%">${fmt(x)}</div>`).join('')}</div></div>`).join('')};
+bars('falls',[{l:'Pollen pretrained',v:[['them',74]]},{l:'Ours, iter 1500',v:[['us',52]]},{l:'Ours, iter 3000',v:[['us',15]]}],74,x=>x);
+bars('track',[{l:'Turn 0.5 rad/s',v:[['us',78],['them',36]]},{l:'Walk + turn',v:[['us',84],['them',59]]},{l:'Backward',v:[['us',65],['them',26]]},{l:'Sideways',v:[['us',30],['them',0]]}],100,x=>x+'%');
+bars('bench',[{l:'Needed help',v:[['them',15]]},{l:'Touched tag',v:[['them',1]]},{l:'Left desk',v:[['them',1]]},{l:'Interrupted',v:[['them',5]]}],22,x=>x);
+bars('servo',[{l:'Left hip roll',v:[['them',1.05],['ok',0.26]]},{l:'Left knee',v:[['them',1.63],['ok',0.53]]},{l:'Head roll',v:[['them',1.76],['ok',0.62]]}],1.8,x=>x.toFixed(2)+'°');
+
+const runs=[
+{c:'var(--duck)',p:[[.15,3.4],[.39,3.5],[.54,3.4],[.68,3.7],[.92,2.8],[1.06,3.8],[1.21,2.9],[1.44,2.7],[1.58,4.4],[1.73,7.1],[1.98,5.2],[2.12,6.7],[2.27,6],[2.49,15.1],[2.63,9.3],[2.78,15.6],[3,10.9],[3.15,9.5],[3.3,11.3]]},
+{c:'var(--red)',p:[[.14,15],[.38,14.3],[.54,14],[.69,14.1],[.9,11.6],[1.05,10.6],[1.19,7.7],[1.42,9.8],[1.57,5.8],[1.72,5.5],[1.94,8.1],[2.09,2.7],[2.24,8],[2.47,10.7],[2.62,15],[2.77,15.9],[2.99,28],[3.13,28.8]]}];
+const svg=document.getElementById('tilt');
+const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight,L=40,R=10,T=10,B=30;
+const x=t=>L+t/3.5*(W-L-R),y=v=>T+(1-v/30)*(H-T-B);
+let s='';
+for(const v of [0,10,20,30])s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v}°</text>`;
+for(const t of [0,1,2,3])s+=`<text x="${x(t)}" y="${H-8}" text-anchor="middle">${t} s</text>`;
+for(const r of runs)s+=`<polyline fill="none" stroke="${r.c}" stroke-width="2.5" points="${r.p.map(([t,v])=>x(t)+','+y(v)).join(' ')}"/>`;
+svg.innerHTML=s};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+}
+</script>
+</body>
+</html>
