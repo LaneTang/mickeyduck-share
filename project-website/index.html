@@ -74,6 +74,7 @@ figcaption{color:var(--soft);font-size:14px;margin-top:8px}
 .dg .l{font:13px Inter,sans-serif;fill:var(--soft)}.dg .mono .l{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace}
 .dg .ar polyline{fill:none;stroke:var(--soft);stroke-width:2}.dg .ah{fill:var(--soft)}
 .dg .ct{fill:none;stroke:var(--gray);stroke-dasharray:6 5}
+@media(max-width:700px){.dg{overflow-x:auto;-webkit-overflow-scrolling:touch}.dg svg{width:640px;max-width:none}.dg figcaption::after{content:" Scroll sideways to see the whole diagram.";color:var(--soft)}}
 .split{display:grid;gap:10px;margin:8px 0 0}
 .split .row2{display:grid;grid-template-columns:13em minmax(0,1fr) 6.5em;gap:14px;align-items:center;font-size:15px}
 .split .bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line)}
