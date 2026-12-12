@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from episode_log import EpisodeLog, clean
+from task_layout import sample_layout
 
 
 def main():
@@ -19,10 +20,12 @@ def main():
     parser.add_argument("value", nargs="?")
     parser.add_argument("--port", type=int, default=8766)
     parser.add_argument("--out", type=Path, default=Path("episodes"))
-    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--seed", type=int)
     parser.add_argument("--split", choices=["practice", "test"], default="practice")
     parser.add_argument("--device", default="cpu")
-    parser.add_argument("--task", default="Mjlab-Velocity-Flat-MickeyDuck-HD1910")
+    parser.add_argument("--extra-tether", action="store_true",
+                        help="add wrapper cable force; leave off for environments with a tether")
+    parser.add_argument("--task", default="Mjlab-Velocity-Flat-MickeyDuck-HD1910-tether-bench")
     args = parser.parse_args()
     if args.command != "serve":
         body = {"command": args.command, "value": json.loads(args.value) if args.value else None}
@@ -32,9 +35,12 @@ def main():
         return
     if not args.value:
         parser.error("serve requires a checkpoint")
-    import numpy as np
+    if args.seed is None:
+        args.seed = 0 if args.split == "practice" else 10000
+    sample_layout(args.seed, args.split)
     from sim_backend import SimBackend, SimPrimitives
-    sim = SimBackend(args.value, seed=args.seed, device=args.device, task=args.task, continuous=True)
+    sim = SimBackend(args.value, seed=args.seed, device=args.device, task=args.task,
+                     continuous=True, tether=args.extra_tether)
     backend = SimPrimitives(sim, {"target_id": 1, "standoff_m": .2})
     args.out.mkdir(parents=True, exist_ok=True)
     episode = 0
@@ -42,20 +48,14 @@ def main():
 
     def begin(seed):
         nonlocal log, episode
-        rng = np.random.default_rng(seed)
-        sim.reset(rng.uniform(-.55, .15), rng.uniform(-.45, .45), rng.uniform(-np.pi, np.pi))
-        backend.last = {"status": "idle"}
-        from task_score import DeskScore
-        backend.score = DeskScore()
-        backend.previous_sample = None
-        backend.still_s = 0.
-        backend.image = None
-        backend.image_t = -float("inf")
+        layout = sample_layout(seed, args.split)
+        observation = backend.reset(layout)
         log = EpisodeLog(args.out / f"{args.split}_{seed}_{episode}.jsonl", mode="sim",
                          policy_id=args.value, card_id=None, condition="llm-only",
                          split=args.split, seed=seed)
+        log.write("layout", **layout)
         episode += 1
-        return backend.observe()
+        return observation
 
     begin(args.seed)
 

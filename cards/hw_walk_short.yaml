@@ -1,0 +1,27 @@
+# Real-hardware smoke card for the dashboard backend (executor/dashboard_backend.py).
+# The planner drives every step (escalate_when: True): walk forward a short distance, then stop.
+card: hw_walk_short
+version: 1
+task: >-
+  Walk forward about 0.15 m on the floor, then stop and stand still. Use small commands
+  (walk speed <= 0.10 m/s, duration <= 3 s). Reply done=true once stopped and upright.
+  obs has tilt_deg, max_action, gyro, cmd, runtime_mode, fault; there is no tag or distance sensing.
+params: {}
+memory: {}
+budget:
+  max_recoveries: 0
+  max_steps: 8
+  max_time_s: 900
+start: PLAN
+states:
+  PLAN:
+    action: {name: stop}
+    expect: "False"
+    next: DONE
+    on_fail: PLAN
+escalate_when:
+  - "True"
+human_when:
+  - "obs.fell"
+  - "obs.last.status in ('fault', 'estop')"
+  - "llm_failures >= 2"

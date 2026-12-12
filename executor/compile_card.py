@@ -12,6 +12,7 @@ import yaml
 def compile_candidate(template, paths):
     successes = []
     ids = set()
+    policies = set()
     walk_ratios, turn_ratios = [], []
     for path in paths:
         records = [json.loads(line) for line in path.read_text().splitlines()]
@@ -19,6 +20,9 @@ def compile_candidate(template, paths):
         end = next(r for r in records if r["type"] == "episode")
         if start["split"] != "practice" or end["outcome"] != "success" or start["episode_id"] in ids:
             continue
+        if any(r.get("episode_id") != start["episode_id"] for r in records):
+            raise ValueError("mixed episode IDs")
+        policies.add(start["policy_id"])
         ids.add(start["episode_id"])
         successes.append(str(path))
         for row in records:
@@ -39,7 +43,10 @@ def compile_candidate(template, paths):
                         walk_ratios.append(progress/command)
     if len(successes) < 3:
         raise ValueError("three distinct independently scored practice successes are required")
+    if len(policies) != 1:
+        raise ValueError("practice episodes must use one policy")
     candidate = copy.deepcopy(template)
+    candidate["policy_id"] = next(iter(policies))
     candidate["version"] = int(template["version"]) + 1
     candidate["reviewed"] = False
     candidate["practice_evidence"] = {"episodes": successes, "walk_samples": len(walk_ratios),

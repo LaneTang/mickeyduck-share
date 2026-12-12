@@ -35,9 +35,12 @@ class CliPlanner:
 
 
 class CardRunner:
-    def __init__(self, card, backend, log, planner=None, memory=None, condition="card+llm"):
+    def __init__(self, card, backend, log, planner=None, memory=None, condition="card+llm",
+                 planner_timeout_s=30.0):
         self.card, self.backend, self.log, self.planner = card, backend, log, planner
         self.condition = condition
+        # Wall-clock limit per planner reply. Sim task time does not advance while waiting.
+        self.planner_timeout_s = float(planner_timeout_s)
         self.memory = dict(card.get("memory", {}), **(memory or {}))
         self.state = card["start"]
         self.visits, self.failures = Counter(), Counter()
@@ -57,7 +60,7 @@ class CardRunner:
                     params=self.card.get("params", {}), memory=self.memory,
                     steps_without_progress=self.steps_without_progress,
                     state_visits_exceeded=self.visits[self.state] >= states[self.state].get("max_visits", 40),
-                    llm_failures=self.llm_failures,
+                    llm_failures=self.llm_failures, state=self.state,
                     **{state: state for state in states}, DONE="DONE")
 
     def human(self, reason):
@@ -76,7 +79,8 @@ class CardRunner:
         outcome = "timeout"
         obs = {}
         try:
-            obs = self.backend.observe()
+            obs = dict(self.backend.observe())
+            obs.setdefault("last", {"status": "idle"})
             while self.steps < self.card["budget"]["max_steps"] and self.backend.now() < self.deadline:
                 if self.state == "DONE":
                     outcome = "card_complete"
@@ -99,11 +103,36 @@ class CardRunner:
                         break
                     request = dict(card=self.card, state=self.state, observation=obs,
                                    memory=self.memory, recent=self.recent[-3:])
+                    if self.condition == "llm-only":
+                        params = self.card.get("params", {})
+                        standoff = float(params.get("standoff_m", .2))
+                        tolerance = float(params.get("arrive_tol_m", .05))
+                        heading = math.degrees(float(params.get("face_tol_rad", math.radians(15))))
+                        request = dict(task="Approach the target ArUco tag; stop with mouth-to-plane distance "
+                                       f"{standoff-tolerance:.4g}–{standoff+tolerance:.4g} m, "
+                                       f"trunk lateral error <=0.05 m, heading error <={heading:.4g} degrees, "
+                                       "and speed <0.03 m/s for 2 seconds. No contact, fall or desk exit. "
+                                       "Use one primitive per reply, or done=true to request independent scoring.",
+                                       params=self.card.get("params", {}), observation=obs,
+                                       recent=self.recent[-3:], remaining_s=self.deadline-self.backend.now(),
+                                       primitives={"stand": {}, "home": {}, "stop": {},
+                                                   "turn": {"angle": "signed radians"},
+                                                   "walk": {"speed": "m/s, abs <=0.2", "duration": "seconds, 0..30"},
+                                                   "look": {"yaw": "radians", "pitch": "radians"}},
+                                       reply_format={"primitive": {"name": "stand", "args": {}}, "tokens": 0},
+                                       completion_reply={"done": True, "tokens": 0})
                     try:
-                        reply = self.planner(request, min(30, self.deadline-self.backend.now()))
+                        reply = self.planner(request, min(self.planner_timeout_s, self.deadline-self.backend.now()))
                         tokens = reply.get("tokens", 0)
                         if type(tokens) is not int or tokens < 0:
                             raise ValueError("invalid token count")
+                        if "done" in reply:
+                            if reply["done"] is not True or "primitive" in reply or "resume" in reply:
+                                raise ValueError("invalid completion reply")
+                            self.log.planner(request, reply, tokens)
+                            self.log.write("planner_completion", independently_scored=False)
+                            outcome = "planner_complete"
+                            break
                         if "resume" in reply:
                             if self.condition == "llm-only" or reply["resume"] not in self.card["states"]:
                                 raise ValueError("invalid resume")
@@ -146,8 +175,10 @@ class CardRunner:
                 if self.backend.now() >= self.deadline:
                     break
                 result = self.backend.execute(action, timeout=self.deadline-self.backend.now())
-                obs = self.backend.observe()
-                obs["last"] = result
+                obs = dict(self.backend.observe())
+                observed_status = obs.get("last", {}).get("status")
+                if observed_status not in ("fell", "fault", "estop"):
+                    obs["last"] = result
                 self.steps += 1
                 old_dist, new_dist = distance(before), distance(obs)
                 if old_dist is not None and new_dist is not None and old_dist-new_dist > .005:
@@ -159,6 +190,11 @@ class CardRunner:
                               observation=obs, before=before, tokens=0)
                 self.log.write("turn", **record)
                 self.recent.append(record)
+                if (obs.get("fell") or result["status"] in ("fell", "fault", "estop")
+                        or observed_status in ("fell", "fault", "estop")):
+                    self.log.falls += int(bool(obs.get("fell") or result["status"] == "fell"))
+                    outcome = self.human("safety fault after primitive")
+                    break
                 if decider == "llm":
                     self.takeover.append(record)
                     self.llm_failures = self.llm_failures+1 if result["status"] != "success" else 0
@@ -171,6 +207,8 @@ class CardRunner:
                 if passed:
                     self.failures[self.state] = 0
                     self.state = self.transition(definition["next"], context)
+                    self.last_progress = self.backend.now()
+                    self.steps_without_progress = 0
                 else:
                     self.failures[self.state] += 1
                     self.recoveries += 1
