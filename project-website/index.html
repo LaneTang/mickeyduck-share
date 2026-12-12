@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MickeyDuck: an agentic harness for robot skills</title>
 <meta name="claude:search" content="Project website for MickeyDuck, a 15-servo duck-shaped walking robot with an agentic planning harness built for a robotics course final project. It shows the abstract, system design, training method, simulation and real-robot results as bar and line charts, videos, conclusions and IEEE references. Laid out as a single long project page with a yellow title band, like an academic project page.">
+<meta name="description" content="MickeyDuck: a 15-servo duck robot with a learned walking policy and an agentic harness that turns a request into stages. ROB-GY 6003 final project, NYU Tandon.">
+<meta name="author" content="Laien Tang, Kevin Lam">
+<meta name="theme-color" content="#f5b800">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://lanetang.github.io/mickeyduck-share/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="MickeyDuck: an agentic harness for robot skills">
+<meta property="og:description" content="MickeyDuck: a 15-servo duck robot with a learned walking policy and an agentic harness that turns a request into stages. ROB-GY 6003 final project, NYU Tandon.">
+<meta property="og:url" content="https://lanetang.github.io/mickeyduck-share/">
+<meta property="og:image" content="https://lanetang.github.io/mickeyduck-share/img/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MickeyDuck title card with a photo of the robot stepping on a table">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -54,6 +67,21 @@ section.zone{background:var(--zone)}
 figure{margin:0}
 figcaption{color:var(--soft);font-size:14px;margin-top:8px}
 .pic{width:100%;display:block;border-radius:10px;background:#fff}
+.dg svg{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.dg .bx rect{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}.dg .bx .hi{stroke:var(--blue);fill:light-dark(#eef2ff,#141a2e)}
+.dg .bx .safe{stroke:var(--red)}.dg .bx .lib{stroke:var(--duckdeep);fill:var(--zone)}.dg .bx .sen{stroke:var(--soft);stroke-dasharray:5 3}
+.dg .t{font:600 15px "Space Grotesk",Inter,sans-serif;fill:var(--ink)}.dg .s{font:13px Inter,sans-serif;fill:var(--soft)}
+.dg .l{font:13px Inter,sans-serif;fill:var(--soft)}.dg .mono .l{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace}
+.dg .ar polyline{fill:none;stroke:var(--soft);stroke-width:2}.dg .ah{fill:var(--soft)}
+.dg .ct{fill:none;stroke:var(--gray);stroke-dasharray:6 5}
+.split{display:grid;gap:10px;margin:8px 0 0}
+.split .row2{display:grid;grid-template-columns:13em minmax(0,1fr) 6.5em;gap:14px;align-items:center;font-size:15px}
+.split .bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line)}
+.split .bar i{display:block;height:100%}.split .bar .a{background:var(--duck)}.split .bar .b{background:var(--blue)}
+.split .pct{font-variant-numeric:tabular-nums;color:var(--soft);font-size:14px;text-align:right}
+.split h4{font:600 13px "Space Grotesk",Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin:14px 0 0}
+@media(max-width:600px){.split .row2{grid-template-columns:minmax(0,1fr) 6em}.split .bar{grid-column:1/-1;order:3}}
+footer a{color:var(--soft)}
 .steps{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
 .steps span{background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;font:600 15px "Space Grotesk"}
 .steps i{align-self:center;color:var(--soft);font-style:normal}
@@ -117,7 +145,7 @@ footer{padding:28px 0;color:var(--soft);font-size:14px}
 </head>
 <body>
 <nav><div class="wrap"><b>MickeyDuck</b>
-<a href="#abstract">Abstract</a><a href="#problem">Problem</a><a href="#system">System</a><a href="#method">Method</a><a href="#results">Results</a><a href="#real">Real robot</a><a href="#videos">Videos</a><a href="#limits">Limitations</a><a href="#conclusions">Conclusions</a><a href="#refs">References</a></div></nav>
+<a href="#abstract">Abstract</a><a href="#problem">Problem</a><a href="#system">System</a><a href="#method">Method</a><a href="#results">Results</a><a href="#real">Real robot</a><a href="#videos">Videos</a><a href="#limits">Limitations</a><a href="#conclusions">Conclusions</a><a href="#team">Team</a><a href="#refs">References</a></div></nav>
 
 <header><div class="wrap">
 <div>
@@ -232,9 +260,9 @@ footer{padding:28px 0;color:var(--soft);font-size:14px}
 <div class="safe"><b>Local controller</b>Travel limits, rate limits, tilt checks, e-stop. Owns the servos.</div>
 </div>
 <div class="grid2" style="margin-top:28px">
-<figure><img src="img/architecture.png" alt="System architecture: user task to agentic planner, primitive executor, local controller and servo firmware, with a sensor node feeding IMU, joints, camera and ToF" class="pic"><figcaption>System architecture. The planner makes one LLM call per turn; the executor runs one primitive from the library at 50 Hz.</figcaption></figure>
+<figure class="dg"><svg viewBox="0 0 720 580" role="img" aria-label="System architecture: the user task goes to the agentic planner, which sends goals to the primitive executor; the executor uses the skill library and sends desired joint positions to the local controller, which drives the servo firmware. The sensor node feeds IMU and joints to the executor and camera and ToF to the planner."><defs><marker id="ma" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><g class="bx"><rect class="" x="200" y="14" width="220" height="44" rx="8"/><text class="t" x="310.0" y="41.0" text-anchor="middle">User task</text><rect class="hi" x="200" y="96" width="220" height="64" rx="8"/><text class="t" x="310.0" y="121.0" text-anchor="middle">agentic_planner</text><text class="s" x="310.0" y="142.0" text-anchor="middle">LLM, memory, one call per turn</text><rect class="hi" x="200" y="234" width="220" height="64" rx="8"/><text class="t" x="310.0" y="259.0" text-anchor="middle">primitive_executor</text><text class="s" x="310.0" y="280.0" text-anchor="middle">Runs one primitive, 50 Hz</text><rect class="lib" x="10" y="224" width="160" height="96" rx="8"/><text class="t" x="90.0" y="247.0" text-anchor="middle">Library (v1)</text><text class="s" x="90.0" y="268.0" text-anchor="middle">Policy: stand, walk, turn</text><text class="s" x="90.0" y="286.0" text-anchor="middle">Direct: look, nod,</text><text class="s" x="90.0" y="304.0" text-anchor="middle">home, joint, relax</text><rect class="safe" x="200" y="382" width="220" height="64" rx="8"/><text class="t" x="310.0" y="407.0" text-anchor="middle">local_controller</text><text class="s" x="310.0" y="428.0" text-anchor="middle">Pass-through, safety</text><rect class="" x="200" y="500" width="220" height="64" rx="8"/><text class="t" x="310.0" y="525.0" text-anchor="middle">Servo firmware</text><text class="s" x="310.0" y="546.0" text-anchor="middle">Position control, motors</text><rect class="sen" x="500" y="234" width="210" height="64" rx="8"/><text class="t" x="605.0" y="259.0" text-anchor="middle">sensor_node</text><text class="s" x="605.0" y="280.0" text-anchor="middle">IMU, joints, camera, ToF</text><rect class="" x="500" y="500" width="210" height="64" rx="8"/><text class="t" x="605.0" y="525.0" text-anchor="middle">IMU, camera, ToF</text><text class="s" x="605.0" y="546.0" text-anchor="middle">BNO08X, USB, VL53L0X</text></g><g class="ar"><polyline points="310,58 310,94" marker-end="url(#ma)"/><polyline points="280,160 280,232" marker-end="url(#ma)"/><polyline points="340,232 340,162" marker-end="url(#ma)"/><polyline points="170,266 198,266" marker-end="url(#ma)"/><polyline points="310,298 310,380" marker-end="url(#ma)"/><polyline points="310,446 310,498" marker-end="url(#ma)"/><polyline points="500,266 422,266" marker-end="url(#ma)"/><polyline points="605,234 605,128 422,128" marker-end="url(#ma)"/><polyline points="420,414 560,414 560,300" marker-end="url(#ma)"/><polyline points="650,500 650,300" marker-end="url(#ma)"/></g><g><text class="l" x="272" y="200" text-anchor="end">Goal, cancel</text><text class="l" x="348" y="200" text-anchor="start">Result, state</text><text class="l" x="461" y="258" text-anchor="middle">IMU, joints</text><text class="l" x="512" y="120" text-anchor="middle">Camera, ToF</text><text class="l" x="318" y="344" text-anchor="start">Desired joint positions</text><text class="l" x="490" y="406" text-anchor="middle">Joint readings</text></g></svg><figcaption>System architecture. The planner makes one LLM call per turn; the executor runs one primitive from the library at 50 Hz.</figcaption></figure>
 <div>
-<figure style="margin:0 0 18px"><img src="img/ros-nodes.png" alt="ROS 2 node graph with topics between agentic planner, primitive executor, sensor node, local controller and e-stop console" class="pic"><figcaption>ROS 2 node graph (v1): one component container at 50 Hz.</figcaption></figure>
+<figure class="dg" style="margin:0 0 18px"><svg viewBox="0 0 720 556" role="img" aria-label="ROS 2 node graph, version 1: agentic planner sends a primitive goal to the primitive executor action server and receives feedback, result and robot state. Sensor node publishes camera and ToF to the planner and IMU and joint states to the executor. The executor publishes joint targets to the local controller, which publishes raw servo data back to the sensor node. A console e-stop goes to the local controller. All nodes except the planner run in one component container at 50 Hz."><defs><marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><rect class="ct" x="10" y="172" width="700" height="372" rx="12"/><text class="l" x="26" y="530" text-anchor="start">One process (component container), 50 Hz</text><g class="bx"><rect class="hi" x="40" y="20" width="240" height="62" rx="8"/><text class="t" x="160.0" y="44.0" text-anchor="middle">agentic_planner</text><text class="s" x="160.0" y="65.0" text-anchor="middle">Later; console buttons in v1</text><rect class="hi" x="40" y="200" width="240" height="62" rx="8"/><text class="t" x="160.0" y="224.0" text-anchor="middle">primitive_executor</text><text class="s" x="160.0" y="245.0" text-anchor="middle">Action server /primitive</text><rect class="sen" x="450" y="200" width="240" height="62" rx="8"/><text class="t" x="570.0" y="224.0" text-anchor="middle">sensor_node</text><text class="s" x="570.0" y="245.0" text-anchor="middle">BNO08X, camera, ToF</text><rect class="safe" x="40" y="360" width="240" height="62" rx="8"/><text class="t" x="160.0" y="384.0" text-anchor="middle">local_controller</text><text class="s" x="160.0" y="405.0" text-anchor="middle">3 servo ports</text><rect class="" x="450" y="446" width="240" height="50" rx="8"/><text class="t" x="570.0" y="476.0" text-anchor="middle">console: /estop</text></g><g class="ar"><polyline points="130,82 130,198" marker-end="url(#mb)"/><polyline points="190,200 190,84" marker-end="url(#mb)"/><polyline points="570,200 570,51 282,51" marker-end="url(#mb)"/><polyline points="450,231 282,231" marker-end="url(#mb)"/><polyline points="160,262 160,358" marker-end="url(#mb)"/><polyline points="280,391 620,391 620,264" marker-end="url(#mb)"/><polyline points="450,471 220,471 220,424" marker-end="url(#mb)"/></g><g class="mono"><text class="l" x="122" y="140" text-anchor="end">/primitive goal</text><text class="l" x="198" y="132" text-anchor="start">feedback, result</text><text class="l" x="198" y="150" text-anchor="start">/robot_state</text><text class="l" x="426" y="43" text-anchor="middle">/camera/image/compressed, /tof/range</text><text class="l" x="366" y="223" text-anchor="middle">/imu, /joint_states</text><text class="l" x="168" y="316" text-anchor="start">/joint_targets</text><text class="l" x="450" y="383" text-anchor="middle">/servo_raw</text></g></svg><figcaption>ROS 2 node graph (v1): one component container at 50 Hz.</figcaption></figure>
 <h3>Compared to class methods</h3>
 <p>In class, the controller is model-based and the estimator is designed by hand. Here the policy learns the controller end to end from IMU and joints. A classic layer still surrounds it: safety limits, a rate limiter, and the camera-to-body tag geometry.</p>
 </div>
@@ -391,11 +419,19 @@ footer{padding:28px 0;color:var(--soft);font-size:14px}
 <li>Faster planning: cut LLM latency per turn</li>
 <li>Test whether task cards reduce repeat failures, under matched conditions</li>
 </ul>
-<h3>Team</h3>
-<div class="team">
-<div><b>Laien Tang</b></div>
-<div><b>Kevin Lam</b></div>
 </div>
+</div>
+</div></section>
+
+<section id="team"><div class="wrap">
+<h2>Team and contributions</h2>
+<div class="team" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:28px">
+<div><b>Laien Tang</b>Hardware lead: hardware selection, printing, assembly, troubleshooting and reprinting.</div>
+<div><b>Kevin Lam</b>Software lead: simulation, policy training and the agent planner.</div>
+</div>
+<p class="key">Share of the work, Laien / Kevin <i style="background:var(--duck)"></i>Laien <i style="background:var(--blue)"></i>Kevin</p>
+<div class="split">
+<div class="row2"><span><b>Overall</b></span><div class="bar" role="img" aria-label="Laien 55%, Kevin 45%"><i class="a" style="width:55%"></i><i class="b" style="width:45%"></i></div><span class="pct">55 / 45</span></div><h4>Hardware</h4><div class="row2"><span>Hardware selection</span><div class="bar" role="img" aria-label="Laien 100%, Kevin 0%"><i class="a" style="width:100%"></i><i class="b" style="width:0%"></i></div><span class="pct">100 / 0</span></div><div class="row2"><span>Mechanical part printing</span><div class="bar" role="img" aria-label="Laien 50%, Kevin 50%"><i class="a" style="width:50%"></i><i class="b" style="width:50%"></i></div><span class="pct">50 / 50</span></div><div class="row2"><span>Assembly</span><div class="bar" role="img" aria-label="Laien 80%, Kevin 20%"><i class="a" style="width:80%"></i><i class="b" style="width:20%"></i></div><span class="pct">80 / 20</span></div><div class="row2"><span>Troubleshooting</span><div class="bar" role="img" aria-label="Laien 90%, Kevin 10%"><i class="a" style="width:90%"></i><i class="b" style="width:10%"></i></div><span class="pct">90 / 10</span></div><h4>Software</h4><div class="row2"><span>Simulation and training</span><div class="bar" role="img" aria-label="Laien 0%, Kevin 100%"><i class="a" style="width:0%"></i><i class="b" style="width:100%"></i></div><span class="pct">0 / 100</span></div><div class="row2"><span>Agent planner</span><div class="bar" role="img" aria-label="Laien 30%, Kevin 70%"><i class="a" style="width:30%"></i><i class="b" style="width:70%"></i></div><span class="pct">30 / 70</span></div><h4>Shared</h4><div class="row2"><span>Analysis</span><div class="bar"><i class="a" style="width:50%;opacity:.55"></i><i class="b" style="width:50%;opacity:.55"></i></div><span class="pct">together</span></div><div class="row2"><span>Website</span><div class="bar" role="img" aria-label="Laien 50%, Kevin 50%"><i class="a" style="width:50%"></i><i class="b" style="width:50%"></i></div><span class="pct">50 / 50</span></div>
 </div>
 </div></section>
 
@@ -412,7 +448,7 @@ footer{padding:28px 0;color:var(--soft);font-size:14px}
 <p style="margin-top:20px">Robot geometry derives from Pollen Robotics' MicroDuck and the replica CAD by 机械行者Robo, used under CC BY-NC-SA 4.0. Code and logs: <a href="https://github.com/LaneTang/mickeyduck-share">github.com/LaneTang/mickeyduck-share</a></p>
 </div></section>
 
-<footer><div class="wrap">MickeyDuck · Laien Tang and Kevin Lam · ROB-GY 6003 Foundations of Robotics · NYU Tandon · December 2026</div></footer>
+<footer><div class="wrap">MickeyDuck · Laien Tang and Kevin Lam · ROB-GY 6003 Foundations of Robotics · NYU Tandon · December 2026<br><a href="https://github.com/LaneTang/mickeyduck-share">Code and logs</a> · <a href="files/MickeyDuck-final-presentation.pptx">Slides</a> · <a href="#refs">References</a> · Robot geometry from MicroDuck and the replica CAD, CC BY-NC-SA 4.0</div></footer>
 
 <script>
 {
