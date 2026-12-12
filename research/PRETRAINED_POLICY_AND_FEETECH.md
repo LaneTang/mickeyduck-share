@@ -35,10 +35,10 @@ The current upstream velocity environment config samples x velocity in `[-0.4,0.
 
 | Policy slots | Names | Intended physical IDs | MickeyDuck bus |
 |---|---|---|---|
-| 0–4 | Left hip yaw, hip roll, hip pitch, knee, ankle | 20–24 | Waveshare B |
-| 5–8 | Neck pitch, head pitch, head yaw, head roll | 30–33 | Waveshare C |
-| 9–13 | Right hip yaw, hip roll, hip pitch, knee, ankle | 10–14 | Waveshare A |
-| Excluded | Mouth | 34 | Waveshare C |
+| 0–4 | Left hip yaw, hip roll, hip pitch, knee, ankle | 20–24 | Waveshare L |
+| 5–8 | Neck pitch, head pitch, head yaw, head roll | 30–33 | Waveshare U |
+| 9–13 | Right hip yaw, hip roll, hip pitch, knee, ankle | 10–14 | Waveshare R |
+| Excluded | Mouth | 34 | Waveshare U |
 
 The model metadata verifies the named joint order. ID mapping follows the upstream/replica convention and our diagram, but signs, mechanical zeros, and installed joint identity still require physical calibration. Never sort by ID to build a policy tensor.
 

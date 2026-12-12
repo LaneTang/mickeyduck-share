@@ -76,9 +76,9 @@ PAYLOADS = {
     # on the face, IMU in the body, servo boards on the duck (spot TBD). Only the Pi 5
     # power cable goes off the duck.
     "onboard": [
-        ("LiPo A, right side", "base_link", ("at", (-0.010, -0.041, 0.016)), LIPO, (0.105, 0.018, 0.034)),
-        ("LiPo B, left side", "base_link", ("at", (-0.010, 0.041, 0.016)), LIPO, (0.105, 0.018, 0.034)),
-        ("LiPo C, back", "base_link", ("at", (-0.059, 0.0, 0.016)), LIPO, (0.018, 0.105, 0.034)),
+        ("LiPo R, right side", "base_link", ("at", (-0.010, -0.041, 0.016)), LIPO, (0.105, 0.018, 0.034)),
+        ("LiPo L, left side", "base_link", ("at", (-0.010, 0.041, 0.016)), LIPO, (0.105, 0.018, 0.034)),
+        ("LiPo U, back", "base_link", ("at", (-0.059, 0.0, 0.016)), LIPO, (0.018, 0.105, 0.034)),
         ("3 Waveshare servo boards (spot TBD: in trunk)", "base_link", ("part", 4, (0, 0, 0.010)), 0.030, (0.045, 0.030, 0.020)),
         ("BNO055 breakout (body)", "base_link", ("part", 11, (0, 0, 0)), 0.003, None),
         ("cables in body (USB x3, battery leads, servo bus)", "base_link", ("part", 4, (0, 0, 0)), 0.050, None),
