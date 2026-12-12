@@ -50,9 +50,9 @@ Sim model estimate: ~1.29 kg (Pollen's duck 0.82 kg). See `model/README.md`.
 | Raspberry Pi 5 | Main computer for the planned ROS 2, estimation, task planning, and policy runtime integration |
 | USB-C PSU | 5.1 V, 5 A; powers the Pi only |
 | microSD | OS, software, and policy storage |
-| Waveshare A / board 1 | Pi USB-A connection to board USB-C; right-leg servo chain |
-| Waveshare B / board 2 | Pi USB-A connection to board USB-C; left-leg servo chain |
-| Waveshare C / board 3 | Pi USB-A connection to board USB-C; head and neck servo chain |
+| Waveshare R | Pi USB-A connection to board USB-C; right-leg servo chain |
+| Waveshare L | Pi USB-A connection to board USB-C; left-leg servo chain |
+| Waveshare U | Pi USB-A connection to board USB-C; neck, head and mouth servo chain |
 | USB camera | Fourth Pi USB-A connection; UVC intended, exact model and compatibility unverified; mounted in head |
 | GY-BNO08X IMU | Own I²C bus 3 (i2c-gpio), address `0x4B`, INT on GPIO25; mounted in torso |
 | VL53L0X ToF | Pi I²C bus 1, address `0x29`; mounted on beak |
@@ -61,7 +61,7 @@ Sim model estimate: ~1.29 kg (Pollen's duck 0.82 kg). See `model/README.md`.
 
 USB-A #1–#4 in the diagram are logical assignments, not verified physical port numbering. All four USB-A connections are allocated: three servo boards and one camera. Map servo boards to persistent device identities during bring-up rather than relying on USB enumeration order.
 
-The labels **A/B/C identify the three board instances**. They do not establish distinct Waveshare product models. Each board is drawn with its jumper on **B**; the actual model, jumper function, and compatibility must be checked against the delivered boards before connection.
+The labels **R/L/U (right leg, left leg, upper body) identify the three board instances**; software finds each board by its USB serial number, not by port. They do not establish distinct Waveshare product models. Each board is drawn with its jumper on **B**; the actual model, jumper function, and compatibility must be checked against the delivered boards before connection.
 
 ## Servo groups and IDs
 
@@ -69,9 +69,9 @@ The design contains **15 Feetech HD-1910 servos**, divided into three independen
 
 | Group | Board label | Region | Intended servo IDs | Supply |
 |---|---|---|---|---|
-| Chain 1 | Waveshare A / 1 | Right leg | 10, 11, 12, 13, 14 | LiPo A / 1 |
-| Chain 2 | Waveshare B / 2 | Left leg | 20, 21, 22, 23, 24 | LiPo B / 2 |
-| Chain 3 | Waveshare C / 3 | Neck, head, mouth | 30, 31, 32, 33, 34 | LiPo C / 3 |
+| Chain 1 | Waveshare R (serial `5B79016651`) | Right leg | 10, 11, 12, 13, 14 | LiPo R |
+| Chain 2 | Waveshare L (serial `5B79015390`) | Left leg | 20, 21, 22, 23, 24 | LiPo L |
+| Chain 3 | Waveshare U (serial `5B8E115647`) | Neck, head, mouth | 30, 31, 32, 33, 34 | LiPo U |
 
 - IDs 10 and 20: hip yaw, inside the trunk.
 - IDs 30–31: neck.
@@ -87,9 +87,9 @@ The proposal's control diagram specifies **14 joint observations and 14 joint ta
 | Power source | Diagram specification | Intended destination |
 |---|---|---|
 | USB-C PSU | 5.1 V, 5 A | Pi only |
-| LiPo A | 2S, XT60, 2200 mAh | Waveshare A DC+ / DC− and right-leg group |
-| LiPo B | 2S, XT60, 2200 mAh | Waveshare B DC+ / DC− and left-leg group |
-| LiPo C | 2S, XT60, 2200 mAh | Waveshare C DC+ / DC− and head/neck group |
+| LiPo R | 2S, XT60, 2200 mAh | Waveshare R DC+ / DC− and right-leg group |
+| LiPo L | 2S, XT60, 2200 mAh | Waveshare L DC+ / DC− and left-leg group |
+| LiPo U | 2S, XT60, 2200 mAh | Waveshare U DC+ / DC− and neck/head group |
 
 Each battery feeds its own board only. The drawings do not join battery positive terminals or show a series/parallel battery arrangement. Red battery leads go to DC+; black battery leads go to DC−. Gray is the drawing's color for negative/ground wiring.
 
@@ -124,7 +124,7 @@ The BNO08X speaks SH-2/SHTP, not the BNO055 protocol: use `duck_core/adapters/bn
 
 ## Original reference diagrams
 
-Copies of the owner's supplied diagrams. Procurement legends are superseded by the current status above. Dec 11: the sensor labels were updated to the GY-BNO08X and VL53L0X, and the peripherals diagram was redrawn for the two I²C buses (source: `assets/hardware/src/pi5-peripherals.svg`).
+Copies of the owner's supplied diagrams. Procurement legends are superseded by the current status above. Dec 11: boards and batteries renamed to R/L/U (right leg, left leg, upper body), sensor labels updated to the GY-BNO08X and VL53L0X, and the peripherals diagram was redrawn for the two I²C buses (source: `assets/hardware/src/pi5-peripherals.svg`).
 
 ### Power and servo buses
 
