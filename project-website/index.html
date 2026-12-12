@@ -152,7 +152,7 @@ footer{padding:28px 0;color:var(--soft);font-size:14px}
 <header><div class="wrap">
 <div>
 <h1>MickeyDuck</h1>
-<p class="sub">An agentic harness for robot skills: a small duck robot that turns a request into stages, and a learned walking policy that carries them out.</p>
+<p class="sub">Prompt MickeyDuck, and Mickey will break down your task and carry it out.</p>
 <p class="meta">Laien Tang · Kevin Lam<br>ROB-GY 6003 Foundations of Robotics · NYU Tandon · December 11, 2026</p>
 <p class="btns"><a class="btn" href="https://github.com/LaneTang/mickeyduck-share">Code</a><a class="btn" href="files/MickeyDuck-final-presentation.pptx">Slides (PPTX)</a><a class="btn" href="#videos">Video</a><a class="btn" href="https://mickeyduck-assembly.vercel.app/">Assembly assistant</a></p>
 </div>
@@ -162,8 +162,8 @@ footer{padding:28px 0;color:var(--soft);font-size:14px}
 <section id="abstract"><div class="wrap grid2">
 <div>
 <h2>Abstract</h2>
-<p class="lead">One request, such as "bring this dish to the customer", has several stages, but robot policies are usually trained on one command. We built MickeyDuck, a 15-servo bipedal duck based on the open MicroDuck design, and wrapped a learned walking policy in an agentic harness: a planner picks stages (search, approach, align, done), a primitive executor runs them, and a local controller enforces safety.</p>
-<p>We fine-tuned Pollen Robotics' MicroDuck policy with PPO on our own robot model. In simulation, falls under hard pushes dropped from 74 to 15 (80% fewer), turning at 0.5 rad/s doubled, and the walk-to-tag task succeeded in 18 of 20 trials. On the real robot we deployed the fine-tuned policy and recorded stepping and body motion, cut servo tracking error about 3× with a stiffer gain, ran the full ROS 2 stack at 50 Hz on the Pi, and detected the tag. Unsupported standing did not yet hold, so no physical walk-to-tag run succeeded. We report both, with their limits.</p>
+<p class="lead">Agentic planners are useful when a robot's surroundings and goals keep changing. In the RoboCasa kitchen benchmark, for example, fetching a mug requires the robot to find the mug, locate the obstacles around it, plan a path, and stage a pose before handing control to a low-level primitive such as a vision-language-action (VLA) model. Because fridge doors, oven doors and mug handles each demand a different contact motion, the planner has to reason more and call these primitives more often. We bring this approach to MickeyDuck, a 15-servo bipedal duck built on the open MicroDuck design, where an agentic planner (Claude Code or Codex) chooses each stage, a primitive executor carries it out with a learned walking policy, and a local controller enforces safety. As a first, deliberately simple experiment, the robot starts in a squat and the planner plans a servo-angle trajectory that brings it into a pose from which the walking policy can take over.</p>
+<p>To build the walking policy, we fine-tuned Pollen Robotics' MicroDuck policy with PPO on our own robot model. In simulation, the fine-tuned policy fell 80% less often under hard pushes (15 falls versus 74), more than doubled its turning tracking at 0.5 rad/s, and completed the walk-to-tag task in 18 of 20 trials. On the real robot, we deployed the policy and recorded stepping and body motion, reduced servo tracking error about threefold with a stiffer gain, ran the full ROS 2 stack at 50 Hz on the Raspberry Pi, and detected the tag; however, the robot could not yet stand unsupported, so no physical walk-to-tag run succeeded. The squat-to-stage experiment is still in progress: in a first test with the robot held in the air, the planner brought it to its home pose, but ground runs were halted by servo power loss and sensor faults. We report both the simulated and the physical results, along with their limits.</p>
 </div>
 <div class="grid2" style="gap:24px;align-content:start">
 <div class="stat"><div class="big"><em>80%</em></div><p>fewer falls under pushes after fine-tuning (sim, 74 → 15)</p></div>
@@ -176,8 +176,8 @@ footer{padding:28px 0;color:var(--soft);font-size:14px}
 <section id="problem" class="zone"><div class="wrap grid2">
 <div>
 <h2>Motivation and problem</h2>
-<p>A waiter picks up, carries, then serves. A soccer shot is approach, line up, kick. Today's policies, whether VLA, imitation or RL, do one stage well, but they do not know which stage they are in, when it is done, or how to recover. Our test case: a small duck must walk to a fiducial tag on a desk and stop in front of it. We ask two questions:</p>
-<ol><li><b>Learn from practice:</b> can reusable task cards, written after each attempt, reduce repeat failures?</li><li><b>Transfer the policy:</b> how do servo gain and foot contact affect sim-to-real transfer?</li></ol>
+<p>A waiter takes your order, passes it to the kitchen staff in the back, and carries the food back through a busy front of house. Each step is a different job in a different setting. Robot policies, whether trained with reinforcement learning or by imitation, are reliable only in conditions close to their training: a specific environment, starting state and goal. An agentic planner bridges this gap by breaking a request into stages and staging the robot into a state each policy can handle before handing over control. Our test case: a small duck must walk to a fiducial tag on a desk and stop in front of it. We ask two questions:</p>
+<ol><li><b>Learn from practice:</b> can planned task cards capture a task well enough to raise success on later attempts?</li><li><b>Transfer the policy:</b> how can we bridge the sim-to-real gap to move Pollen Robotics' MicroDuck policy onto our robot?</li></ol>
 <div class="steps"><span>SEARCH</span><i>→</i><span>APPROACH</span><i>→</i><span>ALIGN</span><i>→</i><span>DONE</span></div>
 <p class="note">The planner picks the stage. The policy runs inside each stage. Safety never depends on the planner.</p>
 </div>
@@ -388,7 +388,8 @@ footer{padding:28px 0;color:var(--soft);font-size:14px}
 <ul>
 <li><b>No real walk-to-tag success.</b> The policy steps on hardware, but the ground stand tilted past 15° within 3 s, so the robot never reached the walking phase of the task.</li>
 <li><b>No completed benchmark.</b> The newer 50-seed run stopped after 22 episodes. The 18/20 result used an older policy and fixed layouts, so the two are not a controlled comparison.</li>
-<li><b>Task cards are unproven.</b> We did not test under matched conditions whether cards reduce repeat failures.</li>
+<li><b>Task cards are unproven.</b> We did not test under matched conditions whether planned task cards raise success on later attempts.</li>
+<li><b>Squat-to-stage not shown on the ground.</b> The planner staged the robot to its home pose once in the air, but ground runs were stopped by servo power loss and sensor faults.</li>
 <li><b>Weak sideways motion.</b> Sideways tracking is 30% of the command, so the planner has to turn first and walk forward.</li>
 <li><b>Gain effect not isolated.</b> The servo-gain test ran with the feet loaded unevenly and the gains tested one after the other.</li>
 </ul>
