@@ -488,7 +488,7 @@ const ro=new ResizeObserver(draw);ro.observe(svg);
 }
 {const c=document.getElementById('star-count');
 fetch('https://api.github.com/repos/LaneTang/mickeyduck-share',{headers:{Accept:'application/vnd.github+json'}})
-.then(r=>r.ok?r.json():Promise.reject()).then(d=>{const n=d.stargazers_count;if(typeof n==='number'){c.textContent=String(n);c.hidden=false;document.getElementById('star').setAttribute('aria-label','Star MickeyDuck on GitHub, '+n+(n===1?' star':' stars'))}}).catch(()=>{})}
+.then(r=>r.ok?r.json():Promise.reject()).then(d=>{const n=d.stargazers_count;if(typeof n==='number'&&n>0){c.textContent=String(n);c.hidden=false;document.getElementById('star').setAttribute('aria-label','Star MickeyDuck on GitHub, '+n+(n===1?' star':' stars'))}}).catch(()=>{})}
 </script>
 </body>
 </html>
