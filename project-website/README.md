@@ -1,9 +1,9 @@
 # Project website
 
-ROB-GY 6003 final project website. Open `index.html` in a browser. No build step.
+ROB-GY 6003 final project website, live at https://lanetang.github.io/mickeyduck-share/ (GitHub Pages redeploys on every push to `project-website/` on main). Open `index.html` in a browser. No build step.
 
 - `img/`: every picture and the video the page uses.
-- `renders/`: CAD renders of our sim model, plus the scripts that made them.
+- `renders/`: CAD renders of our sim model and the exploded view, plus the scripts that made them.
 
 ## Sim model render
 

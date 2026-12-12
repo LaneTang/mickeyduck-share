@@ -56,6 +56,22 @@ figcaption{color:var(--soft);font-size:14px;margin-top:8px}
 .block .hi{background:var(--duck);color:#16130a;border-color:var(--duck)}
 .block .safe{border-style:dashed}
 @media(max-width:820px){.block{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:999px;padding:3px;margin:10px 0 8px}
+.seg button{font:600 16px "Space Grotesk",Inter,sans-serif;min-height:44px;padding:0 22px;border:0;border-radius:999px;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.elec svg{width:100%;height:auto;display:block}
+.elec .zone rect{fill:var(--zone);stroke:var(--line)}
+.elec .zt{font:600 14px "Space Grotesk";fill:var(--soft)}.elec .tt{font:600 14px "Space Grotesk";fill:var(--soft)}
+.elec .box rect{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}.elec .box .pi{fill:var(--duck);stroke:var(--duck)}
+.elec .box .brd{stroke:var(--blue)}.elec .box .bat{stroke:var(--red)}
+.elec .lbl text{font:14px Inter;fill:var(--ink)}.elec .lbl .b{font:600 15px "Space Grotesk"}
+.elec .box+.lbl text[y="220"],.elec .box+.lbl text[y="242"]{fill:#16130a}
+.elec polyline,.elec line{fill:none;stroke-width:2.2}
+.elec .usb{stroke:var(--soft)}.elec .i2c{stroke:var(--blue);stroke-dasharray:6 4}.elec .pw{stroke:var(--red)}
+.elec .ll text{font:13px Inter;fill:var(--soft)}
+.k{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin:0 5px 0 12px}.k:first-child{margin-left:0}
+.k.pw{border-color:var(--red)}.k.usb{border-color:var(--soft)}.k.i2c{border-color:var(--blue);border-top-style:dashed}
 .bars{margin:14px 0 6px}
 .row{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:10px;align-items:center;margin:7px 0;font-size:14.5px}
 .track{display:flex;flex-direction:column;gap:3px}
@@ -131,7 +147,66 @@ footer{padding:28px 0;color:var(--soft);font-size:14px}
 
 <section id="system"><div class="wrap">
 <h2>System</h2>
-<p class="lead">Everything runs on a Raspberry Pi 5 in ROS 2. The robot is a replica of Pollen Robotics' open MicroDuck, rebuilt around HD-1910 servos on three Waveshare buses.</p>
+<p class="lead">MickeyDuck is a replica of Pollen Robotics' open MicroDuck, rebuilt around 15 Feetech HD-1910 servos on three Waveshare buses, with a Raspberry Pi 5 running ROS 2 at 50 Hz.</p>
+<div class="seg" role="tablist" aria-label="System view">
+<button role="tab" id="tab-hw" aria-selected="true" aria-controls="panel-hw">Hardware</button>
+<button role="tab" id="tab-sw" aria-selected="false" aria-controls="panel-sw">Software</button>
+</div>
+
+<div id="panel-hw" role="tabpanel" aria-labelledby="tab-hw">
+<h3>Electrical architecture</h3>
+<p>The Pi and the batteries sit on a bench; a tether carries USB, I²C and battery leads to the duck. Each 2S LiPo powers one servo board only, and the Pi has its own supply, so a servo current spike cannot brown out the computer.</p>
+<figure class="elec">
+<svg viewBox="0 0 900 530" role="img" aria-label="Electrical diagram: on the bench, a USB-C supply powers the Raspberry Pi 5 and three 2S LiPo batteries power three Waveshare servo boards on the duck. The Pi connects to the boards by USB, to the BNO08X IMU and VL53L0X distance sensor by I2C, and to the head camera by USB.">
+<g class="zone"><rect x="12" y="34" width="246" height="458" rx="10"/><rect x="584" y="96" width="250" height="396" rx="10"/></g>
+<text class="zt" x="24" y="58">Bench, off the duck</text><text class="zt" x="596" y="120">On the duck</text>
+<text class="tt" x="421" y="70" text-anchor="middle">Tether</text>
+<g class="box"><rect x="30" y="72" width="200" height="40" rx="6"/><rect class="pi" x="30" y="130" width="200" height="200" rx="8"/>
+<rect class="bat" x="30" y="410" width="66" height="60" rx="6"/><rect class="bat" x="104" y="410" width="66" height="60" rx="6"/><rect class="bat" x="178" y="410" width="66" height="60" rx="6"/>
+<rect x="600" y="125" width="220" height="40" rx="6"/><rect class="brd" x="600" y="195" width="220" height="40" rx="6"/><rect class="brd" x="600" y="265" width="220" height="40" rx="6"/><rect class="brd" x="600" y="335" width="220" height="40" rx="6"/><rect x="600" y="405" width="220" height="70" rx="6"/></g>
+<g class="lbl">
+<text x="130" y="97" text-anchor="middle">USB-C supply · 5.1 V 5 A</text>
+<text x="130" y="220" text-anchor="middle" class="b">Raspberry Pi 5</text><text x="130" y="242" text-anchor="middle">ROS 2 · policy at 50 Hz</text>
+<text x="63" y="436" text-anchor="middle" class="b">LiPo R</text><text x="137" y="436" text-anchor="middle" class="b">LiPo L</text><text x="211" y="436" text-anchor="middle" class="b">LiPo U</text>
+<text x="63" y="456" text-anchor="middle">2S 2200</text><text x="137" y="456" text-anchor="middle">2S 2200</text><text x="211" y="456" text-anchor="middle">2S 2200</text>
+<text x="710" y="150" text-anchor="middle">GY-BNO08X IMU · trunk</text>
+<text x="710" y="220" text-anchor="middle">Waveshare R · right leg 10–14</text>
+<text x="710" y="290" text-anchor="middle">Waveshare L · left leg 20–24</text>
+<text x="710" y="360" text-anchor="middle">Waveshare U · neck, head 30–34</text>
+<text x="710" y="432" text-anchor="middle">USB camera · 640×480</text><text x="710" y="456" text-anchor="middle">VL53L0X ToF · beak</text>
+</g>
+<line class="pw" x1="130" y1="112" x2="130" y2="130"/>
+<polyline class="i2c" points="230,150 440,150 440,145 600,145"/>
+<polyline class="usb" points="230,190 420,190 420,215 600,215"/>
+<polyline class="usb" points="230,230 400,230 400,285 600,285"/>
+<polyline class="usb" points="230,270 380,270 380,355 600,355"/>
+<polyline class="usb" points="230,300 360,300 360,428 600,428"/>
+<polyline class="i2c" points="230,320 340,320 340,452 600,452"/>
+<polyline class="pw" points="63,470 63,514 874,514 874,215 820,215"/>
+<polyline class="pw" points="137,470 137,502 862,502 862,285 820,285"/>
+<polyline class="pw" points="211,470 211,490 850,490 850,355 820,355"/>
+<g class="ll"><text x="450" y="140">I²C bus 3 · 0x4B</text><text x="450" y="210">USB</text><text x="450" y="280">USB</text><text x="450" y="350">USB</text><text x="450" y="423">USB</text><text x="450" y="447">I²C bus 1 · 0x29</text></g>
+</svg>
+<figcaption>The IMU interrupt runs on GPIO25. <span class="k pw"></span>battery and supply power <span class="k usb"></span>USB <span class="k i2c"></span>I²C. Each servo board drives one daisy chain of five HD-1910s over a half-duplex serial bus; boards are found by serial number.</figcaption>
+</figure>
+
+<div class="grid2" style="margin-top:36px">
+<figure><img src="img/exploded.jpg" alt="Exploded view of MickeyDuck from the CAD: red head shell with camera eye and jaw, teal neck, gray trunk and yellow legs and feet" class="pic" style="max-width:520px"><figcaption>Exploded view of the mechanical assembly, rendered in MuJoCo from our FT v2.2 CAD meshes. Yellow: legs and feet. Gray: trunk. Teal: neck. Red: head and jaw.</figcaption></figure>
+<div>
+<h3 style="margin-top:0">Mechanical build</h3>
+<p>Every structural part is 3D-printed from the MicroDuck replica CAD, adapted to the HD-1910 servo. We printed and bought parts in week 1 and assembled and integrated in week 2; fitting the ankle bearings, fasteners and power was the main hardware work.</p>
+<table>
+<tr><th>Actuators</th><td>15 × Feetech HD-1910, 7.4 V, 1.47 N·m stall</td></tr>
+<tr><th>Joints</th><td>5 per leg, neck pitch, head pitch / yaw / roll, jaw</td></tr>
+<tr><th>Sensors</th><td>GY-BNO08X IMU in the trunk; USB camera and VL53L0X ToF on the face</td></tr>
+<tr><th>Mass</th><td>0.84 kg with the Pi and batteries off the duck (1.29 kg onboard)</td></tr>
+<tr><th>Feet</th><td>Blue covers added for grip on the table</td></tr>
+</table>
+</div>
+</div>
+</div>
+
+<div id="panel-sw" role="tabpanel" aria-labelledby="tab-sw" hidden>
 <div class="block">
 <div><b>Sensors</b>BNO08X IMU, 15 joint encoders (50 Hz), USB head camera, VL53L0X ToF on the beak</div>
 <div><b>Planner</b>Picks one primitive per turn from the tag pose (ArUco) and ToF range</div>
@@ -141,14 +216,15 @@ footer{padding:28px 0;color:var(--soft);font-size:14px}
 <div class="grid2" style="margin-top:28px">
 <figure><img src="img/architecture.png" alt="System architecture: user task to agentic planner, primitive executor, local controller and servo firmware, with a sensor node feeding IMU, joints, camera and ToF" class="pic"><figcaption>System architecture. The planner makes one LLM call per turn; the executor runs one primitive from the library at 50 Hz.</figcaption></figure>
 <div>
-<h3 style="margin-top:0">Data</h3>
-<p>Mostly simulation: MuJoCo with 64 ducks in parallel, random pushes, action delays and battery voltage. Masses and joints come from our CAD; the actuator model matches the HD-1910.</p>
-<p>Real data: all 15 joints calibrated for zero, direction and travel, checked against a live servo dashboard; servo step responses; IMU tilt and joint telemetry from every hardware run.</p>
-<figure style="margin:18px 0"><img src="img/ros-nodes.png" alt="ROS 2 node graph with topics between agentic planner, primitive executor, sensor node, local controller and e-stop console" class="pic"><figcaption>ROS 2 node graph (v1): one component container at 50 Hz.</figcaption></figure>
+<figure style="margin:0 0 18px"><img src="img/ros-nodes.png" alt="ROS 2 node graph with topics between agentic planner, primitive executor, sensor node, local controller and e-stop console" class="pic"><figcaption>ROS 2 node graph (v1): one component container at 50 Hz.</figcaption></figure>
 <h3>Compared to class methods</h3>
 <p>In class, the controller is model-based and the estimator is designed by hand. Here the policy learns the controller end to end from IMU and joints. A classic layer still surrounds it: safety limits, a rate limiter, and the camera-to-body tag geometry.</p>
 </div>
 </div>
+</div>
+
+<h3 style="margin-top:44px">Data</h3>
+<p>Mostly simulation: MuJoCo with 64 ducks in parallel, random pushes, action delays and battery voltage. Masses and joints come from our CAD; the actuator model matches the HD-1910. Real data: all 15 joints calibrated for zero, direction and travel, checked against a live servo dashboard; servo step responses; IMU tilt and joint telemetry from every hardware run.</p>
 </div></section>
 
 <section id="method" class="zone"><div class="wrap grid2">
@@ -168,6 +244,21 @@ Fall rate = falls / run, fall when tilt &gt; 45°<br>
 Velocity tracking: e<sub>v</sub> = (1/N) Σ<sub>k</sub> ‖v<sub>cmd,k</sub> − v<sub>k</sub>‖<br>
 Task success: S = N<sub>success</sub> / N<sub>trials</sub>, plus lateral error |y<sub>T</sub>| at stop<br>
 Servo tracking: mean |θ<sub>goal</sub> − θ| in the 0.4–0.6 s window after a step
+</div>
+</div>
+</div>
+<div class="wrap" style="margin-top:44px">
+<h3 style="margin-top:0">Practice tool: the MickeyDuck assembly assistant</h3>
+<div class="grid2" style="align-items:start">
+<figure><img src="img/assembly-assistant.jpg" alt="Assembly assistant web app showing the MickeyDuck 3D model with explode, pose and part-visibility controls on the left and clearance checks on the right" class="pic"><figcaption>The assembly assistant: the full FT v2.2 CAD assembly with explode, pose and clearance controls.</figcaption></figure>
+<div>
+<p>Building a 72-part robot from a CAD folder is slow, so we built our own AI-assisted assembly website and kept it open on a laptop beside the bench. It loads the real CAD assembly (72 parts, 15 HD-1910 servos) in the browser and answers the questions that came up while building.</p>
+<ul>
+<li><b>Where does this part go?</b> Search a part, hide the shells, and explode the assembly to see it in place.</li>
+<li><b>Which way does this joint move?</b> Try poses (head down, leg lift, crouch) or move any of the 15 joints.</li>
+<li><b>Will it fit?</b> Clearance checks flag parts that collide in a pose, and placeholders test where boards and batteries could go.</li>
+</ul>
+<p>It comes with a step-by-step manual, and it flagged layout conflicts, such as a Pi placement that hit the neck, before we printed any mounts. It is an inspection tool, not a validated fit check: the banner keeps the open items in view.</p>
 </div>
 </div>
 </div></section>
@@ -295,6 +386,9 @@ bars('servo',[{l:'Left hip roll',v:[['them',1.05],['ok',0.26]]},{l:'Left knee',v
 const runs=[
 {c:'var(--duck)',p:[[.15,3.4],[.39,3.5],[.54,3.4],[.68,3.7],[.92,2.8],[1.06,3.8],[1.21,2.9],[1.44,2.7],[1.58,4.4],[1.73,7.1],[1.98,5.2],[2.12,6.7],[2.27,6],[2.49,15.1],[2.63,9.3],[2.78,15.6],[3,10.9],[3.15,9.5],[3.3,11.3]]},
 {c:'var(--red)',p:[[.14,15],[.38,14.3],[.54,14],[.69,14.1],[.9,11.6],[1.05,10.6],[1.19,7.7],[1.42,9.8],[1.57,5.8],[1.72,5.5],[1.94,8.1],[2.09,2.7],[2.24,8],[2.47,10.7],[2.62,15],[2.77,15.9],[2.99,28],[3.13,28.8]]}];
+const tabs=[...document.querySelectorAll('.seg button')];
+const pick=t=>{for(const b of tabs){const on=b===t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;document.getElementById(b.getAttribute('aria-controls')).hidden=!on}};
+for(const b of tabs){b.addEventListener('click',()=>pick(b));b.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const n=tabs[(tabs.indexOf(b)+1)%tabs.length];pick(n);n.focus()}})}
 const svg=document.getElementById('tilt');
 const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight,L=40,R=10,T=10,B=30;
 const x=t=>L+t/3.5*(W-L-R),y=v=>T+(1-v/30)*(H-T-B);

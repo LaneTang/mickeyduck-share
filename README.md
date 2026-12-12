@@ -1,5 +1,7 @@
 # MickeyDuck share
 
+**Project website:** https://lanetang.github.io/mickeyduck-share/ (source in [project-website/](project-website/))
+
 Shared checklists, walking-demo roadmap, printable parts and hardware references.
 
 - [Print and hardware checklist](CHECKLIST.md)
