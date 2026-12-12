@@ -2,7 +2,7 @@
 
 Recorded: 2026-11-28. Source: the three hardware diagrams supplied by the project owner in chat, plus the owner's current delivery status.
 
-Datasheet follow-up (2026-11-29): see [hardware adaptation review](research/DATASHEET_ADAPTATION.md). USB jumper B is confirmed by Waveshare documentation. The owner proposes reusing the Mickey17 camera; its wrist-camera pipeline requests OpenCV capture at 640×480 / 30 fps, but the exact camera model and Pi 5 compatibility remain unverified. Review the per-board 5 A power constraint and BNO055 address selection before assembly.
+Datasheet follow-up (2026-11-29): see [hardware adaptation review](research/DATASHEET_ADAPTATION.md). USB jumper B is confirmed by Waveshare documentation. The owner proposes reusing the Mickey17 camera; its wrist-camera pipeline requests OpenCV capture at 640×480 / 30 fps, but the exact camera model and Pi 5 compatibility remain unverified. Review the per-board 5 A power constraint before assembly. (The BNO055 was later replaced by a GY-BNO08X; see the I²C wiring below.)
 
 This is the project hardware baseline for the Raspberry Pi 5 port. It records the intended configuration, not a completed electrical or motion validation. Use this architecture when planning software and assembly rather than assuming the upstream replica's mainboard, HAT, or bus IMU arrangement.
 
@@ -11,7 +11,7 @@ This is the project hardware baseline for the Raspberry Pi 5 port. It records th
 Replaces the Dec 6 onboard layout below:
 
 - **Off the duck:** Pi 5 and the LiPos. They sit on the bench; cables run to the duck.
-- **On the power support** (new print, CAD part 1 in the trunk): servo boards + BNO055 IMU.
+- **On the power support** (new print, CAD part 1 in the trunk): servo boards + GY-BNO08X IMU.
   CAD: `MickeyDuck/output/power-support-waveshare/` (`build.py`, `power_support_waveshare_flat.stl`).
   The print has bosses for **one** Waveshare board (M2.5, 37 × 28 mm) and a wall for the IMU
   (zip-tie slots). The owner plans two boards there: the second board's mount is still open.
@@ -54,8 +54,8 @@ Sim model estimate: ~1.29 kg (Pollen's duck 0.82 kg). See `model/README.md`.
 | Waveshare B / board 2 | Pi USB-A connection to board USB-C; left-leg servo chain |
 | Waveshare C / board 3 | Pi USB-A connection to board USB-C; head and neck servo chain |
 | USB camera | Fourth Pi USB-A connection; UVC intended, exact model and compatibility unverified; mounted in head |
-| BNO055 IMU | Shared GPIO I²C bus; mounted in torso |
-| ToF sensor, labeled “L8CX” | Shared GPIO I²C bus; mounted on beak; full module designation to confirm |
+| GY-BNO08X IMU | Own I²C bus 3 (i2c-gpio), address `0x4B`, INT on GPIO25; mounted in torso |
+| VL53L0X ToF | Pi I²C bus 1, address `0x29`; mounted on beak |
 | Wireless gamepad | Bluetooth intended; pairing and runtime mapping unverified |
 | Active cooler | Optional in diagram; Pi fan header |
 
@@ -95,31 +95,28 @@ Each battery feeds its own board only. The drawings do not join battery positive
 
 USB connections to the Pi also exist, so separate battery packs should not be interpreted as proof of galvanically isolated circuits. Actual USB/servo power interaction, voltage compatibility, current capacity, and power-off behavior remain bring-up checks; they are not established by the diagrams.
 
-## Shared GPIO I²C wiring
+## I²C sensor wiring (wired and tested Dec 10)
 
-Physical header pin numbers, as shown in the supplied diagram:
+The IMU and the ToF are on **separate** I²C buses. Physical header pin numbers:
 
-| Pi 5 physical pin | Signal | BNO055 connection | ToF connection |
-|---|---|---|---|
-| 1 | 3V3 | VIN | VIN |
-| 3 | SDA | SDA | SDA |
-| 5 | SCL | SCL | SCL |
-| 6 | GND | GND | GND |
+| Sensor | Bus | Address | Power | Data | Other |
+|---|---|---|---|---|---|
+| GY-BNO08X IMU | 3, `i2c-gpio` overlay | `0x4B` | VCC → pin 17 (3V3), GND → pin 25 | SDA → pin 16 (GPIO23), SCL → pin 18 (GPIO24) | INT → pin 22 (GPIO25) |
+| VL53L0X ToF | 1 (Pi hardware I²C) | `0x29` | VIN → pin 1 (3V3), GND → pin 6 | SDA → pin 3, SCL → pin 5 | |
 
-Both sensors share these four nets in parallel, using shared breadboard rows or Y-splits. Their appearance in sequence on the drawing does not mean series wiring.
+Bus 3 comes from this line in `/boot/firmware/config.txt`:
 
-| Sensor | Intended I²C address in diagram |
-|---|---|
-| BNO055 | `0x28` |
-| ToF “L8CX” | `0x29` |
+```
+dtoverlay=i2c-gpio,bus=3,i2c_gpio_sda=23,i2c_gpio_scl=24,i2c_gpio_delay_us=2
+```
 
-These are diagram values, not scanned device results. Confirm the exact breakout boards, their supply and logic requirements, address conventions, and detected addresses before accepting the wiring as tested. The IMU is a GPIO I²C device in this design, not an additional servo-bus device.
+The BNO08X speaks SH-2/SHTP, not the BNO055 protocol: use `duck_core/adapters/bno08x`. Only `sensor_node` may open the IMU (see `software-design/ARCHITECTURE.md`). Its mounting direction must match the sim model.
 
 ## Consequences for the software port
 
 1. Support three serial servo buses with an explicit bus-to-ID mapping and a consistent timestamped robot state.
 2. Verify the proposal's 50 Hz control target across all three buses, including read/write latency and handling of a missing group.
-3. Add the BNO055 I²C acquisition path and define how its frame and output format feed the policy and estimator.
+3. Add the BNO08X I²C acquisition path and define how its frame and output format feed the policy and estimator.
 4. Add the ToF I²C path and verify camera capture on the chosen USB camera. Define the ToF's task role separately; the proposal's ball EKF is based on camera observations.
 5. Record camera-to-head and IMU-to-body transforms. Account for neck/head joint motion when projecting the ball into the body frame.
 6. Resolve the 14-policy-joint / 15-servo mapping, including mouth control, before enabling whole-body commands.
@@ -127,7 +124,7 @@ These are diagram values, not scanned device results. Confirm the exact breakout
 
 ## Original reference diagrams
 
-These copies preserve the owner's supplied diagrams without alteration. Procurement legends are superseded by the current status above.
+Copies of the owner's supplied diagrams. Procurement legends are superseded by the current status above. Dec 11: the sensor labels were updated to the GY-BNO08X and VL53L0X, and the peripherals diagram was redrawn for the two I²C buses (source: `assets/hardware/src/pi5-peripherals.svg`).
 
 ### Power and servo buses
 
@@ -135,7 +132,7 @@ These copies preserve the owner's supplied diagrams without alteration. Procurem
 
 ### Pi 5 peripherals and sensor wiring
 
-![Pi USB allocation and shared I²C sensor wiring](assets/hardware/pi5-peripherals.png)
+![Pi USB allocation and I²C sensor wiring on two buses](assets/hardware/pi5-peripherals.png)
 
 ### Physical arrangement and servo IDs
 
