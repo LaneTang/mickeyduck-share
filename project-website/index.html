@@ -39,6 +39,11 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 nav .wrap{display:flex;gap:18px;align-items:center;overflow-x:auto;white-space:nowrap;height:52px}
 nav b{font-family:"Space Grotesk";margin-right:10px;flex:none}
 nav a{color:var(--ink);text-decoration:none;font-size:14.5px;flex:none}nav a:hover{color:var(--blue)}
+nav .star{order:99;margin-left:auto;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 6px 0 12px;border:1px solid var(--line);border-radius:999px;font:600 13.5px Inter,sans-serif;color:var(--ink)}
+nav .star svg{fill:var(--duckdeep)}nav .star:hover{border-color:var(--duckdeep);color:var(--ink)}nav .star:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+nav .star .sc{background:var(--zone);border-radius:999px;padding:2px 8px;font-variant-numeric:tabular-nums}
+nav .star:not(:has(.sc:not([hidden]))){padding-right:12px}
+@media(max-width:900px){nav .star{order:0;margin-left:0}}
 @media(max-width:900px){nav{position:static}}
 header{background:var(--duck);color:#16130a}
 header .wrap{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:36px;align-items:center;padding-block:56px}
@@ -146,7 +151,7 @@ footer{padding:28px 0;color:var(--soft);font-size:14px}
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="renderMathInElement(document.getElementById('metrics'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})"></script>
 </head>
 <body>
-<nav><div class="wrap"><b>MickeyDuck</b>
+<nav><div class="wrap"><b>MickeyDuck</b><a class="star" id="star" href="https://github.com/LaneTang/mickeyduck-share" aria-label="Star MickeyDuck on GitHub"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 .9l2.2 4.5 4.9.7-3.6 3.5.9 4.9L8 12.2l-4.4 2.3.9-4.9L.9 6.1l4.9-.7z"/></svg><span>Star on GitHub</span><span class="sc" id="star-count" hidden></span></a>
 <a href="#abstract">Abstract</a><a href="#problem">Problem</a><a href="#system">System</a><a href="#method">Method</a><a href="#results">Results</a><a href="#real">Real robot</a><a href="#videos">Videos</a><a href="#limits">Limitations</a><a href="#conclusions">Conclusions</a><a href="#team">Team</a><a href="#refs">References</a></div></nav>
 
 <header><div class="wrap">
@@ -481,6 +486,9 @@ for(const r of runs)s+=`<polyline fill="none" stroke="${r.c}" stroke-width="2.5"
 svg.innerHTML=s};
 const ro=new ResizeObserver(draw);ro.observe(svg);
 }
+{const c=document.getElementById('star-count');
+fetch('https://api.github.com/repos/LaneTang/mickeyduck-share',{headers:{Accept:'application/vnd.github+json'}})
+.then(r=>r.ok?r.json():Promise.reject()).then(d=>{const n=d.stargazers_count;if(typeof n==='number'){c.textContent=String(n);c.hidden=false;document.getElementById('star').setAttribute('aria-label','Star MickeyDuck on GitHub, '+n+(n===1?' star':' stars'))}}).catch(()=>{})}
 </script>
 </body>
 </html>
