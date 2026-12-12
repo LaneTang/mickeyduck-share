@@ -8,13 +8,13 @@
 <meta name="description" content="MickeyDuck: a 15-servo duck robot with a learned walking policy and an agentic harness that turns a request into stages. ROB-GY 6003 final project, NYU Tandon.">
 <meta name="author" content="Laien Tang, Kevin Lam">
 <meta name="theme-color" content="#f5b800">
-<link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
+<link rel="icon" href="favicon.svg?v=4" type="image/svg+xml">
 <link rel="canonical" href="https://lanetang.github.io/mickeyduck-share/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="MickeyDuck: an agentic harness for robot skills">
 <meta property="og:description" content="MickeyDuck: a 15-servo duck robot with a learned walking policy and an agentic harness that turns a request into stages. ROB-GY 6003 final project, NYU Tandon.">
 <meta property="og:url" content="https://lanetang.github.io/mickeyduck-share/">
-<meta property="og:image" content="https://lanetang.github.io/mickeyduck-share/img/og.jpg?v=3">
+<meta property="og:image" content="https://lanetang.github.io/mickeyduck-share/img/og.jpg?v=4">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="MickeyDuck title card with a photo of the robot stepping on a table">
 <meta name="twitter:card" content="summary_large_image">
@@ -47,7 +47,7 @@ header .meta{font-size:14.5px;opacity:.85;margin-top:18px}
 header img,header video{width:100%;border-radius:10px;display:block;box-shadow:0 18px 40px rgba(0,0,0,.25);background:#16130a}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}
 .btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:#16130a;color:#fff6d6;text-decoration:none;font:600 15.5px "Space Grotesk",Inter,sans-serif}
-.btn:hover{background:#2c2614}.btn:focus-visible{outline:3px solid #16130a;outline-offset:3px}
+.btn:hover{background:#2c2614}.btn2{background:var(--ink);color:var(--bg)}.btn2:hover{background:var(--soft)}.btn:focus-visible{outline:3px solid #16130a;outline-offset:3px}
 .fn{font-weight:600;color:var(--ink)}header .fn{color:#16130a}
 .cite{text-decoration:none;white-space:nowrap}.cite:hover{text-decoration:underline}
 .refs li:target{background:var(--zone);outline:6px solid var(--zone)}
@@ -153,7 +153,7 @@ footer{padding:28px 0;color:var(--soft);font-size:14px}
 <h1>MickeyDuck</h1>
 <p class="sub">An agentic harness for robot skills: a small duck robot that turns a request into stages, and a learned walking policy that carries them out.</p>
 <p class="meta">Laien Tang · Kevin Lam<br>ROB-GY 6003 Foundations of Robotics · NYU Tandon · December 11, 2026</p>
-<p class="btns"><a class="btn" href="https://github.com/LaneTang/mickeyduck-share">Code</a><a class="btn" href="files/MickeyDuck-final-presentation.pptx">Slides (PPTX)</a><a class="btn" href="#videos">Video</a></p>
+<p class="btns"><a class="btn" href="https://github.com/LaneTang/mickeyduck-share">Code</a><a class="btn" href="files/MickeyDuck-final-presentation.pptx">Slides (PPTX)</a><a class="btn" href="#videos">Video</a><a class="btn" href="https://mickeyduck-assembly.vercel.app/">Assembly assistant</a></p>
 </div>
 <figure><video id="hero-vid" class="hero-media" autoplay muted loop playsinline preload="auto" poster="img/hero-poster.jpg" src="img/hero-loop.mp4" aria-label="The real MickeyDuck robot, with a red and white head and blue foot covers, stepping on a table while an operator holds the tether"></video><figcaption>The real MickeyDuck stepping with the fine-tuned walking policy, Dec. 11, 2026 (10 s loop, muted). 15 HD-1910 servos, tethered to a Raspberry Pi 5.</figcaption></figure>
 </div></header>
@@ -305,6 +305,7 @@ footer{padding:28px 0;color:var(--soft);font-size:14px}
 <li><b>Which way does this joint move?</b> Try poses (head down, leg lift, crouch) or move any of the 15 joints.</li>
 <li><b>Will it fit?</b> Clearance checks flag parts that collide in a pose, and placeholders test where boards and batteries could go.</li>
 </ul>
+<p class="btns" style="margin:4px 0 18px"><a class="btn btn2" href="https://mickeyduck-assembly.vercel.app/">Open the assembly assistant</a></p>
 <p>It comes with a step-by-step manual, and it flagged layout conflicts, such as a Pi placement that hit the neck, before we printed any mounts. It is an inspection tool, not a validated fit check: the banner keeps the open items in view.</p>
 </div>
 </div>
@@ -449,7 +450,7 @@ footer{padding:28px 0;color:var(--soft);font-size:14px}
 <p style="margin-top:20px">Robot geometry derives from Pollen Robotics' MicroDuck and the replica CAD by 机械行者Robo, used under CC BY-NC-SA 4.0. Code and logs: <a href="https://github.com/LaneTang/mickeyduck-share">github.com/LaneTang/mickeyduck-share</a></p>
 </div></section>
 
-<footer><div class="wrap">MickeyDuck · Laien Tang and Kevin Lam · ROB-GY 6003 Foundations of Robotics · NYU Tandon · December 2026<br><a href="https://github.com/LaneTang/mickeyduck-share">Code and logs</a> · <a href="files/MickeyDuck-final-presentation.pptx">Slides</a> · <a href="#refs">References</a> · Robot geometry from MicroDuck and the replica CAD, CC BY-NC-SA 4.0</div></footer>
+<footer><div class="wrap">MickeyDuck · Laien Tang and Kevin Lam · ROB-GY 6003 Foundations of Robotics · NYU Tandon · December 2026<br><a href="https://github.com/LaneTang/mickeyduck-share">Code and logs</a> · <a href="files/MickeyDuck-final-presentation.pptx">Slides</a> · <a href="https://mickeyduck-assembly.vercel.app/">Assembly assistant</a> · <a href="#refs">References</a> · Robot geometry from MicroDuck and the replica CAD, CC BY-NC-SA 4.0</div></footer>
 
 <script>
 {
