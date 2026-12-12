@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1346" height="1200" viewBox="0 0 1346 1200" font-family="Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif">
+  <!-- Source for pi5-peripherals.png. Render: Edge headless screenshot at 1346x1200. Facts: HARDWARE.md / ARCHITECTURE.md §8, wired Dec 10 2026. -->
+  <style>
+    .p{fill:#3c3489;stroke:#7f77dd;stroke-width:1.5}
+    .g{fill:#444441;stroke:#7a7974;stroke-width:1.5}
+    .gr{fill:#085041;stroke:#1d9e75;stroke-width:1.5}
+    .d{stroke-dasharray:8 6}
+    .t{fill:#e0ddfb;font-size:27px;font-weight:600}
+    .s{fill:#cecbf6;font-size:24px}
+    .gt{fill:#f1efe8;font-size:27px;font-weight:600}
+    .gs{fill:#d3d1c7;font-size:24px}
+    .grt{fill:#9fe1cb;font-size:27px;font-weight:600}
+    .grs{fill:#9fe1cb;font-size:24px}
+    .pin{fill:#cecbf6;font-size:24px}
+    .n{fill:#d3d1c7;font-size:24px}
+    .w{stroke:#8a8983;stroke-width:3;fill:none}
+    .dot{fill:#8a8983}
+    .r{stroke:#e24b4a}.b{stroke:#378add}.o{stroke:#ba7517}.k{stroke:#8a8983}.v{stroke:#d4537e}
+  </style>
+  <rect width="1346" height="1200" fill="#151515"/>
+
+  <!-- Pi -->
+  <rect class="p" x="395" y="35" width="320" height="1000" rx="12"/>
+  <text class="t" x="555" y="80" text-anchor="middle">Raspberry Pi 5</text>
+  <text class="pin" x="412" y="160">USB-C in</text>
+  <text class="pin" x="412" y="280">microSD</text>
+  <text class="pin" x="412" y="400">Fan header</text>
+  <text class="pin" x="412" y="520">Bluetooth</text>
+
+  <!-- left side -->
+  <rect class="gr" x="35" y="110" width="258" height="86" rx="10"/>
+  <text class="grt" x="164" y="148" text-anchor="middle">USB-C PSU</text><text class="grs" x="164" y="180" text-anchor="middle">5.1V 5A</text>
+  <rect class="g" x="35" y="230" width="258" height="86" rx="10"/>
+  <text class="gt" x="164" y="268" text-anchor="middle">microSD</text><text class="gs" x="164" y="300" text-anchor="middle">OS + policy</text>
+  <rect class="g d" x="35" y="350" width="258" height="86" rx="10"/>
+  <text class="gt" x="164" y="388" text-anchor="middle">Active cooler</text><text class="gs" x="164" y="420" text-anchor="middle">optional</text>
+  <rect class="g d" x="35" y="470" width="258" height="86" rx="10"/>
+  <text class="gt" x="164" y="508" text-anchor="middle">Gamepad</text><text class="gs" x="164" y="540" text-anchor="middle">wireless</text>
+  <path class="w" d="M293 153H395M293 273H395M293 393H395"/>
+  <path class="w d" d="M293 513H395"/>
+  <circle class="dot" cx="293" cy="153" r="6"/><circle class="dot" cx="395" cy="153" r="6"/>
+  <circle class="dot" cx="293" cy="273" r="6"/><circle class="dot" cx="395" cy="273" r="6"/>
+  <circle class="dot" cx="293" cy="393" r="6"/><circle class="dot" cx="395" cy="393" r="6"/>
+
+  <!-- USB right side -->
+  <text class="pin" x="698" y="160" text-anchor="end">USB-A</text>
+  <text class="pin" x="698" y="260" text-anchor="end">USB-A</text>
+  <text class="pin" x="698" y="360" text-anchor="end">USB-A</text>
+  <text class="pin" x="698" y="460" text-anchor="end">USB-A</text>
+  <rect class="p" x="893" y="110" width="400" height="86" rx="10"/>
+  <text class="t" x="1093" y="148" text-anchor="middle">Waveshare R</text><text class="s" x="1093" y="180" text-anchor="middle">right leg · IDs 10–14</text>
+  <rect class="p" x="893" y="210" width="400" height="86" rx="10"/>
+  <text class="t" x="1093" y="248" text-anchor="middle">Waveshare L</text><text class="s" x="1093" y="280" text-anchor="middle">left leg · IDs 20–24</text>
+  <rect class="p" x="893" y="310" width="400" height="86" rx="10"/>
+  <text class="t" x="1093" y="348" text-anchor="middle">Waveshare U</text><text class="s" x="1093" y="380" text-anchor="middle">neck, head, mouth · IDs 30–34</text>
+  <rect class="g" x="893" y="410" width="400" height="86" rx="10"/>
+  <text class="gt" x="1093" y="448" text-anchor="middle">USB camera</text><text class="gs" x="1093" y="480" text-anchor="middle">USB2.0 CAM1 · 640×480</text>
+  <path class="w" d="M715 153H893M715 253H893M715 353H893M715 453H893"/>
+  <circle class="dot" cx="715" cy="153" r="6"/><circle class="dot" cx="893" cy="153" r="6"/>
+  <circle class="dot" cx="715" cy="253" r="6"/><circle class="dot" cx="893" cy="253" r="6"/>
+  <circle class="dot" cx="715" cy="353" r="6"/><circle class="dot" cx="893" cy="353" r="6"/>
+  <circle class="dot" cx="715" cy="453" r="6"/><circle class="dot" cx="893" cy="453" r="6"/>
+
+  <!-- IMU on bus 3 -->
+  <text class="pin" x="698" y="607" text-anchor="end">Pin 17 3V3</text>
+  <text class="pin" x="698" y="647" text-anchor="end">Pin 25 GND</text>
+  <text class="pin" x="698" y="687" text-anchor="end">Pin 16 GPIO23</text>
+  <text class="pin" x="698" y="727" text-anchor="end">Pin 18 GPIO24</text>
+  <text class="pin" x="698" y="767" text-anchor="end">Pin 22 GPIO25</text>
+  <rect class="g" x="893" y="555" width="400" height="290" rx="10"/>
+  <text class="gt" x="1270" y="620" text-anchor="end">IMU: GY-BNO08X</text>
+  <text class="gs" x="915" y="607">VCC</text>
+  <text class="gs" x="915" y="647">GND</text>
+  <text class="gs" x="915" y="687">SDA</text>
+  <text class="gs" x="915" y="727">SCL</text>
+  <text class="gs" x="915" y="767">INT</text>
+  <text class="gs" x="1270" y="812" text-anchor="end">I²C bus 3 · addr 0x4B</text>
+  <path class="w r" d="M722 599H893"/><path class="w k" d="M722 639H893"/><path class="w b" d="M722 679H893"/><path class="w o" d="M722 719H893"/><path class="w v" d="M722 759H893"/>
+
+  <!-- ToF on bus 1 -->
+  <text class="pin" x="698" y="887" text-anchor="end">Pin 1 3V3</text>
+  <text class="pin" x="698" y="927" text-anchor="end">Pin 3 SDA</text>
+  <text class="pin" x="698" y="967" text-anchor="end">Pin 5 SCL</text>
+  <rect class="g" x="893" y="860" width="400" height="230" rx="10"/>
+  <text class="gs" x="915" y="887">VIN</text>
+  <text class="gs" x="915" y="927">SDA</text>
+  <text class="gs" x="915" y="967">SCL</text>
+  <text class="gs" x="915" y="1007">GND</text>
+  <text class="gt" x="1270" y="900" text-anchor="end">ToF: VL53L0X</text>
+  <text class="gs" x="1270" y="1060" text-anchor="end">I²C bus 1 · addr 0x29</text>
+  <path class="w r" d="M722 879H893"/><path class="w b" d="M722 919H893"/><path class="w o" d="M722 959H893"/>
+  <path class="w k" d="M722 999H893"/>
+  <text class="pin" x="698" y="1007" text-anchor="end">Pin 6 GND</text>
+
+  <!-- notes -->
+  <text class="n" x="53" y="1128">IMU on its own I²C bus 3 (i2c-gpio overlay, GPIO23/24); ToF on the Pi's bus 1.</text>
+  <text class="n" x="53" y="1166">Servo boards are found by USB serial number, not by port. Dashed: optional.</text>
+</svg>
