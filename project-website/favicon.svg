@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 <defs><g id="h">
-<path id="jaw" d="M26 46h32l-6 12H20z"/>
+<path id="jaw" d="M22 46h32l6 12H28z"/>
 <rect id="base" x="5" y="39" width="54" height="9" rx="3"/>
 <path id="shell" d="M7 40V27C7 15 16 9 28 9h15c10 0 16 7 16 17v14z"/>
 </g></defs>
 <g stroke="#fff" stroke-width="7" stroke-linejoin="round" fill="#fff"><use href="#h"/></g>
 <g stroke="#16130a" stroke-width="2.6" stroke-linejoin="round">
-<path d="M26 46h32l-6 12H20z" fill="#3d6bff"/>
+<path d="M22 46h32l6 12H28z" fill="#3d6bff"/>
 <path d="M7 40V27C7 15 16 9 28 9h15c10 0 16 7 16 17v14z" fill="#e0442a"/>
 <path d="M31 40c-2-10-2-21 1-31h11c10 0 16 7 16 17v14z" fill="#b8321d"/>
 <rect x="5" y="39" width="54" height="9" rx="3" fill="#f5b800"/>
 <circle cx="44" cy="25" r="9.5" fill="#f5b800"/>
 <circle cx="44" cy="25" r="5.2" fill="#16130a" stroke="none"/>
 </g>
-<circle cx="42" cy="23" r="1.8" fill="#fff"/>
+<circle cx="46" cy="23" r="1.8" fill="#fff"/>
 </svg>
