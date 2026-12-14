@@ -1,0 +1,91 @@
+{
+  "camera_centre": [
+    43.845,
+    32.0
+  ],
+  "camera_back_z": -11.4,
+  "pocket_depth": 12.5,
+  "exposed_depth": 12.55,
+  "camera_front_z": -36.45,
+  "min_gap_part_to_shells": 1.3,
+  "min_gap_camera_to_shells": 4.13,
+  "screw": "M3 x 14",
+  "grip_mm": 11.5,
+  "counterbore_depth": 1.2,
+  "counterbore_d": 6.0,
+  "insertion_mm": 2.5,
+  "hole_centres": [
+    [
+      21.345,
+      32.0
+    ],
+    [
+      66.345,
+      32.0
+    ]
+  ],
+  "fit_per_side": 0.3,
+  "wall": 2.0,
+  "floor": 2.4,
+  "camera_back_size": [
+    84.5,
+    20.0
+  ],
+  "part_bounds": [
+    [
+      -2.36,
+      0.0,
+      -23.9
+    ],
+    [
+      90.05,
+      45.8,
+      1.3
+    ]
+  ],
+  "part_volume_mm3": 29745.9,
+  "icp_err_mm": 0.0004,
+  "search_first_clear": [
+    [
+      18.0,
+      -13.4,
+      1.1
+    ],
+    [
+      20.0,
+      -13.4,
+      1.37
+    ],
+    [
+      22.0,
+      -13.4,
+      1.65
+    ],
+    [
+      24.0,
+      -13.4,
+      1.92
+    ],
+    [
+      26.0,
+      -12.4,
+      1.27
+    ],
+    [
+      28.0,
+      -12.4,
+      1.58
+    ],
+    [
+      30.0,
+      -12.4,
+      1.91
+    ],
+    [
+      32.0,
+      -11.4,
+      1.3
+    ]
+  ],
+  "source_sha256": "4fca2656bd369cc9cd3cd035023bdbd2e94bbb78039b85c86c2c2f60351fd484"
+}
