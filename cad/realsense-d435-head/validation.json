@@ -1,0 +1,54 @@
+{
+  "post_0_changed_mm3": 0.0,
+  "post_1_changed_mm3": 0.0,
+  "post_2_changed_mm3": 0.0,
+  "post_3_changed_mm3": 0.0,
+  "camera_centre": [
+    43.845,
+    23.79
+  ],
+  "hole_centres": [
+    [
+      21.345,
+      23.79
+    ],
+    [
+      66.345,
+      23.79
+    ]
+  ],
+  "hole_d": 3.4,
+  "standoff_mm": 12.2,
+  "pad_top_z": 5.3,
+  "grip_mm": 17.5,
+  "screw": "M3 x 20",
+  "insertion_mm": 2.5,
+  "spacer_to_outline_margin_mm": 5.22,
+  "face_bounds": [
+    [
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      87.651,
+      44.626,
+      12.5
+    ]
+  ],
+  "face_volume_mm3": 10497.9,
+  "spacer_bounds": [
+    [
+      12.845,
+      15.79,
+      -12.2
+    ],
+    [
+      74.845,
+      31.79,
+      0.0
+    ]
+  ],
+  "spacer_volume_mm3": 11815.4,
+  "source_sha256": "4fca2656bd369cc9cd3cd035023bdbd2e94bbb78039b85c86c2c2f60351fd484"
+}
